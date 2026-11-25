@@ -1406,10 +1406,12 @@ def test_only_the_instances_own_stamped_copies_are_spared_the_row(tmp_path):
     assert all(action == "DATA_LOSS" for action, _s, _d in result["rows"])
 
 
-def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
-    """When the Patient's name cannot be written either, the file fails
-    and the instance's `DATA_LOSS` row for its own copy stands beside
-    the `ERROR` row, as it did: a PN row is not one the gate added."""
+def test_a_file_that_fails_on_its_stamp_has_only_the_error_row(tmp_path):
+    """When the Patient's name cannot be written either, the stamp fails
+    the file and its `ERROR` row names the tag and the reason. Until #1029
+    (owner ruling Q4 of 2026-11-25) a `DATA_LOSS` row for the instance's
+    own copy stood beside it, saying an element of a file never written
+    was lost; now the copy has no row, as when the file is written."""
     folder = tmp_path / "both"
     folder.mkdir()
     (folder / "in").mkdir()
@@ -1420,6 +1422,7 @@ def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
         session.ingest(str(folder / "in"))
         inst, patient = _instance(session), _owner(session, "patient")
         name, copy = patient.patient_name, inst.attributes["0010,0010"]
+        uid = inst.sop_instance_uid
         inst.attributes["0010,0010"] = 7
         patient.patient_name = 7
         with pytest.raises(ExportError):
@@ -1432,12 +1435,11 @@ def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
         rows = [(action, details or "") for action, details in conn.execute(
             "SELECT action_type, details FROM audit_log WHERE action_type "
             "IN ('ERROR', 'DATA_LOSS') ORDER BY rowid")]
-    losses = [details for action, details in rows if action == "DATA_LOSS"]
-    assert len(losses) == 1 and len(rows) == 2, rows
-    assert losses[0].startswith(
-        "Tag 0010,0010 not exported (data loss): TypeError: a int is not "
-        "text, and PN holds text")
-    assert "The file itself was not written" in losses[0]
+    assert rows == [(
+        "ERROR",
+        f"Export failed for instance {uid}: ValueError: the owner's value "
+        "for 0010,0010 cannot be written (TypeError: a int is not text, and "
+        "PN holds text); the file is not written")], rows
 
 
 # -- A file's own binary number under a text tag is a plain number ------------
