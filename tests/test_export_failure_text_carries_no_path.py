@@ -444,10 +444,12 @@ def test_a_writer_refusal_is_spelled_without_its_traceback(nested, sentence):
         assert word not in reason, reason
 
 
-def test_a_traceback_in_the_cause_alone_is_cut_there():
-    """Our own sentence raised `from` a writer refusal keeps its cause.
+def test_a_traceback_in_the_cause_alone_is_not_appended():
+    """Our own sentence raised `from` a writer refusal is its own sentence.
 
-    Killing mutation (t3): only the exception's own message is cut.
+    Owner ruling Q1 of 2026-11-25 (#1083): a cause is never appended. It
+    was, cut at its traceback, until X6. Killing mutation (t3): the cause
+    appended.
     """
     from isocenter.io_handlers import _export_failure_reason
 
@@ -457,10 +459,7 @@ def test_a_traceback_in_the_cause_alone_is_cut_there():
     except RuntimeError as exc:
         reason = _export_failure_reason(exc)
 
-    assert reason == (
-        "RuntimeError: the file could not be written (caused by "
-        "AttributeError: With tag (0008,1090) got exception: "
-        f"{_root_words(inner)})")
+    assert reason == "RuntimeError: the file could not be written"
 
 
 @pytest.mark.parametrize("exc", [
@@ -480,7 +479,8 @@ def test_a_reason_with_no_traceback_is_spelled_as_before(exc):
     assert _export_failure_reason(exc) == describe_exception_without_paths(exc)
 
 
-def test_a_chained_reason_with_no_traceback_is_spelled_as_before():
+def test_a_chained_reason_with_no_traceback_has_no_cause_tail():
+    """#1083, owner ruling Q1: the cause is never appended."""
     from isocenter.io_handlers import _export_failure_reason
 
     try:
@@ -490,7 +490,7 @@ def test_a_chained_reason_with_no_traceback_is_spelled_as_before():
             raise RuntimeError("channel table is malformed") from inner
     except RuntimeError as exc:
         assert _export_failure_reason(exc) == (
-            "RuntimeError: channel table is malformed (caused by KeyError: 'x')")
+            "RuntimeError: channel table is malformed")
 
 
 def test_the_workers_console_line_carries_no_traceback(tmp_path, capfd):

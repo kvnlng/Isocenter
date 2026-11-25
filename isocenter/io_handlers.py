@@ -7548,57 +7548,57 @@ def _without_traceback(text: str) -> str:
 def _export_failure_reason(exc: BaseException) -> str:
     """How an export worker's failure is spelled wherever it is recorded.
 
-    `describe_exception_without_paths`, and that exactly for every
-    exception whose text holds no formatted traceback. One that does (a
-    refusal by pydicom's writer) is spelled by its class and its message
-    up to where the traceback starts, which keeps pydicom's own sentence
-    naming the element: `TypeError: With tag (0042,0011) got exception: a
-    bytes-like object is required, not 'str'`. Its cause is then not
-    appended, because the message already quotes it. A cause that holds
-    a traceback under a message that does not is appended, cut the same
-    way.
+    The exception's class and its message, up to where a formatted Python
+    traceback starts in it, with an `OSError` spelled by its `strerror`
+    and no path (`NotADirectoryError: Not a directory`). Its cause is
+    never appended (#1083, owner ruling Q1 of 2026-11-25).
 
-    The export's `ERROR` row, `ExportError`'s message and the worker's
-    console line are all spelled by this. Never raises.
+    The export's `ERROR` row, `ExportError`'s message, the worker's
+    console line and `write_tree()`'s `RuntimeError` are all spelled by
+    this. Never raises.
 
     Args:
         exc (BaseException): The exception the worker caught, or the one
             a lost worker arrived as.
 
     Returns:
-        str: The one-line reason, with no traceback and no `OSError`
-        path in it.
+        str: The one-line reason, with no traceback, no cause and no
+        `OSError` path in it.
     """
     # #1053. A traceback names every frame's file by its absolute path
     # (`.../site-packages/pydicom/tag.py`), so the install's location and
     # the home directory's name reached the audit trail, the compliance
-    # report and `ExportError`. Measured for every refusal whose class
-    # pydicom can rebuild from one string, and for every refusal inside
-    # a sequence item, where the item's own re-raise is the cause and
-    # holds a second traceback: hence both halves are cut.
+    # report and `ExportError`. pydicom's writer puts one in the message
+    # of every refusal it re-raises (`tag_in_exception`), hence the cut.
+    #
+    # **No cause, ever** (#1083). `__cause__` does not survive the pickle
+    # that carries the exception out of a worker process, so the worker
+    # (which spells the live exception for its console line) and the
+    # parent (which spells the pickled one for the row) wrote two texts
+    # for one failure: a truncated sidecar's console line ended `(caused
+    # by RuntimeError: Integrity Error: ...)`, a repeat of its message.
+    # Every chained raise measured in the export worker either quotes
+    # its cause in its message (the pixel loader, `_verify_readback`'s
+    # wrappers, pydicom's `tag_in_exception`) or chains the interpreter's
+    # own words; none says a fact only in its cause.
     #
     # Here and not in `logger.describe_exception_without_paths`: that
-    # helper spells ingest, scan and redaction reasons too, none of which
-    # was measured to hold one, and this is the place a writer's refusal
-    # is turned into text.
-    #
-    # No cause after a cut message, for a second reason: `__cause__` does
-    # not survive the pickle that carries the exception out of a worker
-    # process, so with it the same failure would read differently under
-    # threads (`write_tree()` on a free-threaded build) and processes.
+    # helper spells ingest, scan and redaction reasons too, which keep
+    # their `(caused by ...)` tail.
     #
     # Not covered: an exception that writes a path into its own message
     # with no traceback (`describe_exception_without_paths` says the
-    # same of itself), and the words after `got exception:`, which are
-    # pydicom's or the interpreter's.
-    reason = describe_exception_without_paths(exc)
-    if _TRACEBACK_OPENS not in reason:
-        return reason
-    own = _type_and_reason(exc)
-    cause = exc.__cause__
-    if cause is None or _TRACEBACK_OPENS in own:
-        return _without_traceback(own)
-    return f"{own} (caused by {_without_traceback(_type_and_reason(cause))})"
+    # same of itself).
+    return _without_traceback(_type_and_reason(exc))
+
+
+def _ended(reason) -> str:
+    """`reason` ending in one period: one added only when it has none."""
+    # A reason that is a sentence already ends in one (a truncated
+    # sidecar's `Expected 14, got 0.`), and `ExportError` wrote `.. See`
+    # after it (#1083).
+    text = str(reason)
+    return text if text.endswith(".") else f"{text}."
 
 
 class ExportError(RuntimeError):
@@ -7655,8 +7655,8 @@ class ExportError(RuntimeError):
         super().__init__(
             f"Export{where} wrote 0 of {attempted} planned instances; "
             f"{len(self.failures)} failed and none is reported as written. "
-            f"First: {first[0]}: {first[1]}. See the audit log for the "
-            "rest.")
+            f"First: {first[0]}: {_ended(first[1])} See the audit log for "
+            "the rest.")
         # "none is reported as written", where it said "nothing reached
         # disk" until #1020: instances whose file names the volume resolved
         # to one file, which then could not be read back as any of them,
@@ -10180,7 +10180,8 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # The parent's `ERROR` row, `_report_export_failures`', has the
         # same shape, and both spell the reason with
         # `_export_failure_reason`, which also leaves out the traceback
-        # pydicom's writer puts in its message (#1053).
+        # pydicom's writer puts in its message (#1053), and the cause,
+        # which the parent's pickled copy no longer holds (#1083).
         named = f"instance {uid}" if uid else _NO_SOP_UID
         print(f"ERROR: Export failed for {named}: "
               f"{_export_failure_reason(e)}", file=sys.stderr)
@@ -14021,8 +14022,8 @@ class DicomExporter:
                 # carried by `ExportError.failures`. The exception can
                 # repeat the path too -- an `OSError`'s `str()` appends
                 # its filename -- which is why the reason goes through
-                # `describe_exception_without_paths`, inside
-                # `_export_failure_reason`, which also cuts the traceback
+                # `_export_failure_reason`, which spells an `OSError` by
+                # its `strerror` and also cuts the traceback
                 # pydicom's writer puts in its message: every frame of
                 # one names a file by its absolute path (#1053). The same
                 # shape as the WFDB row and the worker's console line. The caller
