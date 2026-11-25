@@ -499,9 +499,6 @@ HEADER_REFUSALS = [
      "'ybr_full_422'"),
     ("label-empty", _labelled(""), ValueError,
      "Unknown (0028,0004) 'Photometric Interpretation' value ''"),
-    # Its words are the interpreter's and differ on 3.12 and 3.14t (#942):
-    # `main`'s row, which this sentence is not to replace either.
-    ("label-two-values", _labelled(["RGB", "RGB"]), TypeError, "MultiValue"),
 ]
 
 
@@ -531,6 +528,26 @@ def test_a_header_pydicom_refuses_is_refused_in_pydicoms_words(
     row = ingest_worker(path)[-1]
     assert row.startswith(f"Decompression Failed: {kind.__name__}: "), row
     assert holds in row and "Pixel Data holds" not in row
+
+
+def test_a_label_of_two_values_is_named_by_the_worker_not_this_sentence(
+        tmp_path):
+    """pydicom answers two values in the label in the interpreter's words,
+    which differ on 3.12 and 3.14t: a `TypeError`. That row was `main`'s
+    until #942, which this sentence was not to replace; the worker's own
+    refusal names the element now, and the 1-bit sentence still says
+    nothing."""
+    ds = _file(3, 3, 4, 18, samples=3)
+    _labelled(["RGB", "RGB"])(ds)
+    path = write(tmp_path, ds)
+    theirs = _pydicom(pydicom.dcmread(path))
+    assert type(theirs) is TypeError and "MultiValue" in str(theirs), theirs
+
+    assert bit_packed_excess_words(pydicom.dcmread(path)) is None
+    assert ingest_worker(path)[-1] == (
+        "ValueError: PhotometricInterpretation (0028,0004) holds 2 values "
+        "and takes one; the image's pixels are read by it, and none is "
+        "chosen for it.")
 
 
 def test_a_short_buffer_is_left_to_pydicom():
