@@ -420,12 +420,38 @@ def test_a_read_that_ends_its_worker_in_redact_is_read_as_unread(
         session.save(sync=True)
         uids = sorted(i.sop_instance_uid for i in _instances(session))
         culprit = uids[1]
+        # Each read as the parent pairs it with its instance. The record
+        # holds no UID, and the four copies hold the same pixels, so a
+        # record cannot say whose read it was: the read's own `entity_uid`
+        # (set by the worker from the instance it read) can.
+        paired = []
+        real_read_of = session_module._read_of  # pylint: disable=protected-access
+
+        lengths = []
+
+        def spying_read_of(reads, instances):
+            instances = list(instances)
+            outcomes = list(real_read_of(reads, instances))
+            lengths.append((len(instances), len(outcomes)))
+            paired.extend((inst.sop_instance_uid, out.entity_uid)
+                          for inst, out in zip(instances, outcomes))
+            return iter(outcomes)
+
         with monkeypatch.context() as patch:
             _killing(patch, functools.partial(_end_reading, culprit, how))
+            patch.setattr(session_module, "_read_of", spying_read_of)
             outcome = _run_bounded(
                 lambda: session.redact(show_progress=False), 300)
         assert not outcome["hung"], outcome
         assert "error" not in outcome, outcome.get("error")
+        # The first read covers all four, one read per instance, and every
+        # read names the instance it is zipped with: the marker kept its
+        # place, and no later read moved up into the culprit's.
+        assert lengths and lengths[0] == (4, 4), lengths
+        assert all(n_in == n_out for n_in, n_out in lengths), lengths
+        assert culprit in {inst_uid for inst_uid, _ in paired[:4]}, paired
+        assert all(inst_uid == read_uid for inst_uid, read_uid in paired), \
+            paired
         session.store_backend.flush_audit_queue()
         unread = [r for r in _rows(db, "WARNING") if r[1] == culprit
                   and r[2].startswith(f"redact() could not read {culprit}")]
