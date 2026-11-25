@@ -1207,15 +1207,23 @@ def _without_the_table(ds):
     return clone
 
 
-def _header_verdict(ds, *, without_extended_offset_table=False) -> str:
-    """pydicom's own validation of the header, as one of three answers.
+def _header_refusal(ds, *, without_extended_offset_table=False):
+    """pydicom's own validation of the header: the verdict, and what it raised.
 
-    `HEADER_REFUSED` for any exception from `set_source` or
+    `(HEADER_REFUSED, exc)` for any exception `exc` from `set_source` or
     `_validate_options`, because the decode raises the same;
-    `HEADER_UNASKED` only where the question could not be put: the
-    runner class did not import, or has no `_validate_options`, which is
-    checked before the call, never inferred from an `AttributeError`
-    raised inside it; `HEADER_ACCEPTED` otherwise. Never raises.
+    `(HEADER_UNASKED, None)` only where the question could not be put:
+    the runner class did not import, or has no `_validate_options`,
+    which is checked before the call, never inferred from an
+    `AttributeError` raised inside it; `(HEADER_ACCEPTED, None)`
+    otherwise. Never raises.
+
+    The exception is handed back for one reader:
+    `io_handlers._refuse_a_pixel_description_that_does_not_read` reads
+    its **class** (#942). A `TypeError` from these two calls is CPython's
+    words (two values compared or hashed); pydicom's own sentences, which
+    name the element, are `ValueError` and `AttributeError`. Never its
+    text.
 
     Args:
         ds (pydicom.Dataset): The dataset about to be decoded.
@@ -1227,22 +1235,42 @@ def _header_verdict(ds, *, without_extended_offset_table=False) -> str:
             the table, it is about every other element.
 
     Returns:
-        str: `HEADER_ACCEPTED`, `HEADER_REFUSED` or `HEADER_UNASKED`.
+        tuple: The verdict (`HEADER_ACCEPTED`, `HEADER_REFUSED` or
+        `HEADER_UNASKED`) and the exception pydicom raised, or None.
     """
     try:
         from pydicom.pixels.decoders.base import DecodeRunner as runner_class  # pylint: disable=import-outside-toplevel
     except Exception:  # pylint: disable=broad-except
-        return HEADER_UNASKED
+        return HEADER_UNASKED, None
     if not callable(getattr(runner_class, "_validate_options", None)):
-        return HEADER_UNASKED
+        return HEADER_UNASKED, None
     try:
         source = _without_the_table(ds) if without_extended_offset_table else ds
         runner = runner_class(ds.file_meta.TransferSyntaxUID)
         runner.set_source(source)
         runner._validate_options()  # pylint: disable=protected-access
-    except Exception:  # pylint: disable=broad-except
-        return HEADER_REFUSED
-    return HEADER_ACCEPTED
+    except Exception as exc:  # pylint: disable=broad-except
+        return HEADER_REFUSED, exc
+    return HEADER_ACCEPTED, None
+
+
+def _header_verdict(ds, *, without_extended_offset_table=False) -> str:
+    """pydicom's own validation of the header, as one of three answers.
+
+    The verdict of `_header_refusal`, read from it so the two cannot
+    drift: `HEADER_REFUSED` for any exception from `set_source` or
+    `_validate_options`; `HEADER_UNASKED` only where the question could
+    not be put; `HEADER_ACCEPTED` otherwise. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+        without_extended_offset_table (bool): As for `_header_refusal`.
+
+    Returns:
+        str: `HEADER_ACCEPTED`, `HEADER_REFUSED` or `HEADER_UNASKED`.
+    """
+    return _header_refusal(
+        ds, without_extended_offset_table=without_extended_offset_table)[0]
 
 
 def _pydicom_refuses_the_header(ds) -> bool:

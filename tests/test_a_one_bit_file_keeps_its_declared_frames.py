@@ -143,7 +143,9 @@ def test_a_number_of_frames_holding_no_value_is_read_as_one(tmp_path):
 
 
 def test_an_empty_string_set_in_memory_is_still_pydicoms_to_refuse():
-    """pydicom refuses `''` in its own words; nothing is counted for it."""
+    """`''` is refused in Python's `int()` words, inside pydicom; nothing
+    is counted for it. A file reaches the worker's own sentence first
+    (#1056); this calls `_decode_pixels` directly, which is not that door."""
     ds = _file(3, 3, 1, 4)
     ds.NumberOfFrames = ""
 

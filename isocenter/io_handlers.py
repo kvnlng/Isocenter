@@ -132,7 +132,8 @@ from .pixel_geometry import (
 )
 from .blob_kind import serialize_blob_kind
 from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
-                                  T81_SYNTAXES,
+                                  T81_SYNTAXES, HEADER_REFUSED,
+                                  _header_refusal,
                                   _j2k_irreversible,
                                   _jpeg_frame_type, _sign_extend,
                                   _jpegls_near, _stream_precision,
@@ -5309,6 +5310,12 @@ def _refuse_an_infinite_frame_count(ds) -> None:
     of #900, F3). A file with no Pixel Data is not refused: the count lays
     nothing out there.
 
+    Until 1.1 the sentence quoted the file's text (`('inf')`) and ended in
+    CPython's `(caused by OverflowError: cannot convert float infinity to
+    integer)`. Both are gone (owner ruling 2026-11-25, X8-Q3, #1056): no
+    refusal of this library's quotes a file's bytes (#747, #1022, #1097),
+    and the tail was the interpreter's words, not ours.
+
     Raises:
         ValueError: The image's NumberOfFrames reads as infinite.
     """
@@ -5316,15 +5323,105 @@ def _refuse_an_infinite_frame_count(ds) -> None:
         return
     try:
         ds.get("NumberOfFrames")
-    except OverflowError as exc:
-        text = ds.get_item(0x00280008).value
-        if isinstance(text, (bytes, bytearray)):
-            text = bytes(text).decode("ascii", "replace")
+    except OverflowError:
+        # `from None`: a cause would be appended to the row by
+        # `describe_exception`, in CPython's words.
         raise ValueError(
-            f"NumberOfFrames (0028,0008) reads as infinite "
-            f"({str(text).strip()!r}); the frame count divides Pixel Data "
-            f"into frames, so the image cannot be read without a finite "
-            f"one") from exc
+            "NumberOfFrames (0028,0008) reads as infinite; the frame count "
+            "divides Pixel Data into frames, so the image cannot be read "
+            "without a finite one") from None
+
+
+#: The pixel-description elements read before any pixel is, each of which
+#: takes one value, in the order a file holding two of them is named by
+#: (#942). The keyword, and the name the refusal spells it by: the form
+#: every group 0028 sentence of this library uses. HighBit and Planar
+#: Configuration are not here: a file with two values in either is
+#: ingested, and adding them would refuse files that ingest today.
+#: Samples per Pixel and Pixel Representation are not here either: pydicom
+#: refuses two values in each in its own sentence naming the element,
+#: which is kept (the 2026-10-11 ruling).
+_PIXEL_DESCRIPTION_NAMES = (
+    ("PhotometricInterpretation", "PhotometricInterpretation (0028,0004)"),
+    ("NumberOfFrames", "NumberOfFrames (0028,0008)"),
+    ("Rows", "Rows (0028,0010)"),
+    ("Columns", "Columns (0028,0011)"),
+    ("BitsAllocated", "BitsAllocated (0028,0100)"),
+    ("BitsStored", "BitsStored (0028,0101)"),
+)
+
+
+def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
+    """Refuse an image whose pixel description pydicom reads in CPython's words.
+
+    Two rules, both only for a file holding Pixel Data (`_FRAMED_PIXEL_TAGS`):
+    a file without it is ingested whatever these elements hold.
+
+    **Rule B, a frame count that is not a number (#1056).** NumberOfFrames
+    that pydicom hands over as a `str` (it could not convert it: `1A`,
+    `nan`, or `''` from a value of spaces) was refused by Python's `int()`
+    inside pydicom, quoting the file's value. It is refused here unasked:
+    pydicom's answer for these values is a `ValueError`, the class of its
+    own sentences, and only the message text could tell them apart. An
+    absent or zero-length count (read as 1), `0` and a negative count are
+    not this rule's.
+
+    **Rule A, two values (#942).** When one of `_PIXEL_DESCRIPTION_NAMES`
+    holds more than one value, pydicom's own reader is asked first
+    (`imagecodecs_handler._header_refusal`). Only when it answers with a
+    `TypeError`, which is CPython's words (two values compared or
+    hashed), is the first such element named here. Where it answers in
+    its own sentence, or could not be asked, this returns and the decode
+    says what it says today.
+
+    Both are exceptions to the 2026-10-11 ruling that a refusal made
+    before the decode yields to pydicom's, by owner ruling of 2026-11-25
+    (X8-Q1, X8-Q2). Neither sentence quotes a value.
+
+    Raises:
+        ValueError: Naming the element; never its value.
+    """
+    if not any(tag in ds for tag in _FRAMED_PIXEL_TAGS):
+        return
+    # Rule B first, so a file holding both faults gets its sentence. Read
+    # with `ds.get`, never `int()` of the element: a zero-length count is
+    # None and read as 1 (`declared_frame_count`). A read that raises
+    # (`OverflowError` for an infinite count, #870's) is left to whoever
+    # names it; nothing here speaks for it.
+    try:
+        frames = ds.get("NumberOfFrames")
+    except Exception:  # pylint: disable=broad-except
+        return
+    if isinstance(frames, str):
+        raise ValueError(
+            "NumberOfFrames (0028,0008) does not hold a whole number; the "
+            "frame count divides Pixel Data into frames, so the image "
+            "cannot be read without one.")
+    # `VM` and not `isinstance(..., MultiValue)`: pydicom hands two US
+    # values over as a plain `list`. pydicom is asked only when an
+    # element holds two values, so an ordinary file costs nothing and
+    # draws no warning from its runner.
+    held = []
+    for keyword, name in _PIXEL_DESCRIPTION_NAMES:
+        try:
+            if keyword in ds and ds[keyword].VM > 1:
+                held.append((name, ds[keyword].VM))
+        except Exception:  # pylint: disable=broad-except
+            return
+    if not held:
+        return
+    # By class, never by text: a `TypeError` is CPython's, a `ValueError`
+    # or `AttributeError` is pydicom's own sentence naming an element
+    # (measured on native, RLE, JPEG 2000 and JPEG-LS sources). A runner
+    # that cannot be asked, or that refuses the transfer syntax itself,
+    # answers something else, and the decode speaks as before.
+    verdict, exc = _header_refusal(ds)
+    if verdict != HEADER_REFUSED or not isinstance(exc, TypeError):
+        return
+    name, count = held[0]
+    raise ValueError(
+        f"{name} holds {count} values and takes one; the image's pixels "
+        f"are read by it, and none is chosen for it.")
 
 
 #: The four elements ingest links a file by, each of which takes one value.
@@ -5595,6 +5692,10 @@ def ingest_worker(fp: str) -> Tuple:
         # hand the parent an unhashable Patient ID or a list's text.
         _refuse_a_multi_valued_key(ds)
         _refuse_an_infinite_frame_count(ds)
+        # After #870's, which names an infinite count (the read here
+        # returns on the `OverflowError` it raises, so the order is
+        # belt and braces). Before every decode-side refusal (#942, #1056).
+        _refuse_a_pixel_description_that_does_not_read(ds)
         # After the linkage-key refusals, so their rows speak first for a
         # file both would refuse (#1097). Asked of the dataset alone, by
         # presence: the read door's own two facts.
