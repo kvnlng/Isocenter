@@ -7841,6 +7841,21 @@ def _write_pixel_geometry(ds, geom, attributes, *, float_element: bool,
     # `_full_sample_label`'s, shared with an icon item's pixel door (#646).
     photometric = _full_sample_label(photometric, geom.samples)
     if photometric:
+        # A label over pixels is Type 1, so one the file cannot encode
+        # fails the file (#1063, #1078), in this library's words.
+        # `_merge` wrote no element and no row for it (the label is in
+        # `_ENCODED_ELSEWHERE`). Before X6 a `str` above U+00FF failed in
+        # `dcmwrite` with `TypeError: function takes exactly 5 arguments
+        # (1 given)`, and undecodable `bytes` failed at this assignment
+        # with CPython's sentence, which quotes a byte and its offset.
+        try:
+            _refuse_text_the_file_cannot_encode(
+                "CS", _export_value(photometric))
+        except ValueError as exc:
+            raise ValueError(
+                f"the label for 0028,0004 cannot be written over pixels "
+                f"({describe_exception(exc)}); the file is not "
+                f"written") from None
         ds.PhotometricInterpretation = photometric
 
     # **The label is held against the syntax being written, and
@@ -8609,7 +8624,7 @@ def _resolve_ds_item(ds, path):
 
 
 def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
-                              corrections) -> None:
+                              corrections, withheld=None) -> None:
     """Put each carried nested payload back into its sequence item.
 
     A post-pass over the dataset `_merge_sequences` has already built.
@@ -8645,6 +8660,10 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
         corrections (list): Appended to with width notes, and with
             the #1134 note for an icon whose Planar Configuration was inferred
             at ingest. Keyword-only, no default.
+        withheld (dict, optional): `{id(item): reason}` from
+            `_merge_sequences` for icon items whose label could not be
+            written: each is removed under one row, its pixels not
+            restored (owner ruling Q6).
     """
     # A post-pass rather than a change to `_merge_sequences`: the merge
     # walks `{tag: DicomSequence}` with no notion of a path, and this
@@ -8694,6 +8713,14 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
         if redacted is not None:
             removals.append((parent, seq_tag, item))
             losses.append((LOSS_SCOPE_SIGNAL, redacted))
+            continue
+
+        # An icon whose label could not be written (Q6): withheld, its
+        # pixels not restored, under its one row. After the redaction
+        # gate, whose SIGNAL row grades.
+        if withheld and id(item) in withheld:
+            removals.append((parent, seq_tag, item))
+            losses.append(_withheld_icon_row(path, withheld[id(item)]))
             continue
 
         # The shifted-index guard. Position is the only identity a sequence
@@ -8836,7 +8863,8 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
     # the file's as built; an item already decided is not reported twice.
     _drop_icons_without_pixels(
         ds, removals, losses,
-        decided={id(item) for _parent, _tag, item in removals})
+        decided={id(item) for _parent, _tag, item in removals},
+        withheld=withheld)
 
     for parent, seq_tag, item in removals:
         sequence = parent[seq_tag].value
@@ -8856,7 +8884,46 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
 ICON_IMAGE_SEQUENCE = "0088,0200"
 
 
-def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
+def _label_not_written(attributes, ds_item, rows) -> Optional[str]:
+    """Why an item's declared (0028,0004) is not on `ds_item`, or None.
+
+    None when the item declares no label (absent, `None` or empty), or
+    the merge wrote it. Otherwise the reason its loss row carries, and
+    that row is taken out of `rows` (edited in place).
+
+    Args:
+        attributes (Mapping): What the item's merge read.
+        ds_item (pydicom.Dataset): The item the merge built.
+        rows (list): That merge's `(scope, detail)` rows.
+    """
+    # The discriminator is the declaration, never the dataset alone: an
+    # icon that never declared a label is written as it always was.
+    declared = attributes.get("0028,0004")
+    if declared is None or _is_zero_length(declared) \
+            or "PhotometricInterpretation" in ds_item:
+        return None
+    reason = "it could not be written"
+    for entry in list(rows):
+        detail = entry[1]
+        if detail.startswith("Tag ") and \
+                "0028,0004 not exported (data loss): " in detail:
+            reason = detail.split("(data loss): ", 1)[1]
+            rows.remove(entry)
+    return reason
+
+
+def _withheld_icon_row(path, reason) -> Tuple[str, str]:
+    """The one row for an icon item withheld because its label could not
+    be written (owner ruling Q6 of 2026-11-25)."""
+    return (LOSS_SCOPE_STANDARD, (
+        f"Icon Image Sequence item at {_item_path_words(path)} was not "
+        f"exported: its Photometric Interpretation (0028,0004) could not "
+        f"be written ({reason}), and an icon item's pixels without their "
+        f"label describe no image (PS3.3 C.7.6.1.1.6)."))
+
+
+def _drop_icons_without_pixels(ds, removals, losses, *, decided,
+                               withheld=None) -> None:
     """Mark for removal every icon item holding no Pixel Data, with its row (#1082).
 
     Walks `ds` at every depth. An Icon Image Sequence item with no
@@ -8873,6 +8940,10 @@ def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
         losses (list): Appended to with `(scope, detail)`.
         decided (set): `id()` of items already marked for removal; neither
             reported again nor walked into.
+        withheld (dict, optional): `{id(item): reason}` for icon items
+            whose label could not be written (`_merge_sequences`); each
+            is removed under `_withheld_icon_row`, whether or not it
+            holds Pixel Data.
     """
     def walk(node, path):
         for elem in list(node):
@@ -8883,6 +8954,11 @@ def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
                 if id(item) in decided:
                     continue
                 step = path + ((seq_tag, index),)
+                if seq_tag == ICON_IMAGE_SEQUENCE and withheld \
+                        and id(item) in withheld:
+                    removals.append((node, elem.tag, item))
+                    losses.append(_withheld_icon_row(step, withheld[id(item)]))
+                    continue
                 if seq_tag == ICON_IMAGE_SEQUENCE and "PixelData" not in item:
                     removals.append((node, elem.tag, item))
                     losses.append((LOSS_SCOPE_STANDARD, (
@@ -9076,6 +9152,45 @@ class _Built:
     written_waveform: Any
 
 
+#: The top-level tags the encode gate in `_merge` leaves to the worker
+#: (#1063). The two SOP UIDs: the file meta repeats each (`_create_ds`), so
+#: neither may be dropped from the dataset alone, and a UID the file cannot
+#: encode fails the instance before the dataset is built (#1037). The
+#: label (0028,0004): over pixels `_write_pixel_geometry` writes it again,
+#: and a label over pixels is Type 1, so it is judged after the pixel arms,
+#: and only for an instance none of them wrote
+#: (`_drop_a_pixel_less_label_the_file_cannot_encode`).
+_ENCODED_ELSEWHERE = frozenset({"0008,0016", "0008,0018", "0028,0004"})
+
+
+def _drop_a_pixel_less_label_the_file_cannot_encode(ds, attributes,
+                                                    losses) -> None:
+    """Drop a pixel-less instance's top-level (0028,0004) that the file
+    cannot encode, under one STANDARD row (#1063, #1078).
+
+    A label without pixels describes nothing, so the closest honest
+    output is the file without it (the owner's tie-breaker, ruling of
+    2026-11-20 on #1018); before X6 no file was written. `_merge` wrote
+    no element and no row for such a label (`_ENCODED_ELSEWHERE`), so this
+    row is the tag's only one.
+
+    Args:
+        ds (pydicom.Dataset): The dataset being built; edited in place.
+        attributes (Mapping): What the instance's top-level merge read.
+        losses (list): The worker's rows; appended to.
+    """
+    try:
+        _refuse_text_the_file_cannot_encode(
+            "CS", _export_value(attributes.get("0028,0004")))
+        return
+    except ValueError as exc:
+        reason = describe_exception(exc)
+    if "PhotometricInterpretation" in ds:
+        del ds.PhotometricInterpretation
+    losses.append((LOSS_SCOPE_STANDARD,
+                   f"Tag 0028,0004 not exported (data loss): {reason}"))
+
+
 def _build_export_dataset(ctx: ExportContext, losses, corrections,
                           warnings) -> _Built:
     """Build the dataset the DICOM export writes for one instance (#783).
@@ -9153,15 +9268,17 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     DicomExporter._merge(ds, attributes, losses,
                          vrs=getattr(inst, 'attribute_vrs', None),
                          revrs=revrs, corrections=corrections,
-                         warnings=warnings)
+                         warnings=warnings,
+                         encoded_elsewhere=_ENCODED_ELSEWHERE)
     # Before the items are merged, so that an item's own row for the
     # same tag is not deduped against one about to be taken away.
     DicomExporter._take_copies_a_stamp_replaces(
         losses, own_from, ctx.patient_attributes, ctx.study_attributes,
         ctx.series_attributes)
+    withheld: Dict[int, str] = {}
     DicomExporter._merge_sequences(ds, inst.sequences, losses,
                                    revrs=revrs, corrections=corrections,
-                                   warnings=warnings)
+                                   warnings=warnings, withheld=withheld)
     re_vr = _re_vr_warning(revrs)
     if re_vr is not None:
         warnings.append(re_vr)
@@ -9172,7 +9289,7 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     # so it cannot be reached by an `export_batch` caller separately,
     # and so both export paths get it from the one worker they share.
     _write_back_nested_pixels(ds, inst, ctx, losses, warnings=warnings,
-                              corrections=corrections)
+                              corrections=corrections, withheld=withheld)
 
     # 1. Patient Level. The three stamps go through `_merge_stamp`:
     # one that cannot be written fails the file, rather than export
@@ -9294,6 +9411,13 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     # which is where a contradiction belongs.
     geom = resolve_pixel_geometry(arr.shape, inst.attributes) \
         if arr is not None else None
+    # No pixel arm will write a label: the one `_merge` wrote is judged
+    # here, where that is known (#1063). Nothing after the top-level merge
+    # writes (0028,0004) at the top level of a pixel-less dataset, so the
+    # merge's value is the one the file would hold.
+    if geom is None:
+        _drop_a_pixel_less_label_the_file_cannot_encode(
+            ds, attributes, losses)
 
     if arr is not None:
         # Apply redaction zones before any pixel element is written.
@@ -13108,6 +13232,84 @@ def _refuse_a_number_as_text(vr, value):
                             f"holds text")
 
 
+#: The text VRs pydicom 3.0.2 encodes in its `default_encoding` (ISO 8859-1)
+#: whatever the file's Specific Character Set `(0008,0005)` says, and
+#: whose `bytes` `add_new` decodes as UTF-8. Measured (X6 brief, `p_enc`):
+#: under `ISO_IR 100`, `ISO_IR 192` and no character set alike, a character
+#: above U+00FF fails the whole write under each of these. Not `_TEXT_VRS`:
+#: under LO, LT, PN, SH, ST, UC and UT pydicom encodes by the character set
+#: and writes `?` for what it cannot encode (#1212, not this gate's).
+_ENCODED_AS_LATIN_1_VRS = frozenset({"AE", "AS", "CS", "DA", "DT", "TM",
+                                     "UI", "UR"})
+
+
+def _holds_only_latin_1(text: str) -> bool:
+    """Whether every character of `text` is at or below U+00FF."""
+    return text.isascii() or max(text) <= "\xff"
+
+
+def _refuse_text_the_file_cannot_encode(vr, value):
+    """Raise when `value`, about to be written under `vr`, is text the
+    file cannot encode.
+
+    Only under `_ENCODED_AS_LATIN_1_VRS`. Each atom (the value, or each
+    member of a list, tuple or `MultiValue`) is refused when it is a `str`
+    holding a character above U+00FF, or `bytes` that do not decode as
+    UTF-8, or decode to text holding such a character. `bytes` whose
+    UTF-8 text is at or below U+00FF pass: pydicom decodes them and
+    writes the text re-encoded in ISO 8859-1, as it always did (owner
+    ruling Q7 of 2026-11-25).
+
+    Args:
+        vr (str): The VR about to be written.
+        value: The value, after `_export_value`.
+
+    Raises:
+        ValueError: Naming the VR, never a character, a byte or the
+            value. Raised inside `_merge`'s per-element `try`, so it
+            becomes that element's `DATA_LOSS` row.
+    """
+    # #1063, #1037, #1078 (owner rulings of 2026-11-25). pydicom writes
+    # these VRs in ISO 8859-1, so a `str` holding a character above U+00FF
+    # raises `UnicodeEncodeError` inside `dcmwrite`, past `_merge`'s `try`,
+    # and its `tag_in_exception` cannot rebuild that class from one string
+    # (`type(exc)(msg)`): the whole file failed with `TypeError: function
+    # takes exactly 5 arguments (1 given)`, naming nothing. `add_new`
+    # decodes `bytes` under these VRs as UTF-8 (`dataelem._convert`), so
+    # `bytes` whose text holds such a character failed the same way, and
+    # `bytes` that do not decode lost their element under CPython's
+    # sentence, which quotes a byte of the value and its offset. One
+    # sentence covers both `bytes` cases.
+    #
+    # - **Reached** by a caller's `set_attr`, by a pass that wrote a
+    #   caller's value, by a source file that states OB for one of these
+    #   tags (the store then holds `bytes`, X5's ruling Q2), and by a
+    #   configuration's REPLACE value on a private element recorded under
+    #   one of these VRs (Q8). Not by a configuration on a standard tag:
+    #   both loaders refuse such a value. Not by a source file that
+    #   states the dictionary's VR: pydicom reads these VRs as ISO 8859-1,
+    #   so the text it hands back always re-encodes.
+    # - **`isascii()` first**, so the common value is one C-level pass and
+    #   the value is never encoded to be judged.
+    if vr not in _ENCODED_AS_LATIN_1_VRS:
+        return
+    atoms = value if isinstance(value, (list, tuple, MultiValue)) \
+        else (value,)
+    for atom in atoms:
+        if isinstance(atom, str):
+            if not _holds_only_latin_1(atom):
+                raise ValueError(f"a str holding a character above U+00FF "
+                                 f"is not text {vr} can hold")
+        elif isinstance(atom, (bytes, bytearray)):
+            try:
+                text = bytes(atom).decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            if text is None or not _holds_only_latin_1(text):
+                raise ValueError(f"bytes that do not decode as UTF-8 to "
+                                 f"text {vr} can hold")
+
+
 #: The six binary VRs, derived from the word table so there is one list.
 _BINARY_VRS = frozenset(_BINARY_VR_WORD)
 
@@ -14479,7 +14681,7 @@ class DicomExporter:
 
     @staticmethod
     def _merge(ds, attrs, losses=None, vrs=None, *, revrs=None, within="",
-               corrections=None, warnings=None):
+               corrections=None, warnings=None, encoded_elsewhere=()):
         """Merges a dictionary of attributes into a pydicom Dataset.
 
         Keys that are not `gggg,eeee` (the `_`-prefixed bookkeeping keys)
@@ -14510,6 +14712,12 @@ class DicomExporter:
                 float set into a DS that was rounded to fit (#723). With
                 None, it is logged here instead. The three owner-stamp
                 merges pass neither.
+            encoded_elsewhere (Collection[str]): Tags that
+                `_refuse_text_the_file_cannot_encode` does not judge here,
+                because the worker writes or refuses them on its own
+                terms. The instance's top-level merge only: the two SOP
+                UIDs, which the file meta repeats, and a label over
+                pixels, which `_write_pixel_geometry` writes again.
         """
         # `losses` and `revrs` are accumulators rather than return values
         # because `_merge` is called five times per instance and once per
@@ -14661,6 +14869,28 @@ class DicomExporter:
                 if standard:
                     v = _file_text_under_a_text_vr(vr, v)
                     _refuse_what_the_vr_cannot_hold(vr, v)
+                # Text the file cannot encode (#1063, #1078), under the
+                # dictionary's VR or a private element's recorded one
+                # (owner ruling Q8: the element is lost under a PRIVATE
+                # row, never written under LO, which writes `?` for it in
+                # most files). Here, inside the per-element `try`: the
+                # recorded VR is chosen in the `except` above, where a
+                # raise would fail the file. Not for the fallback
+                # encoder's VR (`encoded`), which is LO, UT or UN.
+                if encoded is None and t not in encoded_elsewhere:
+                    _refuse_text_the_file_cannot_encode(vr, v)
+                elif encoded is None and t == "0028,0004":
+                    # The top-level label is the worker's to judge, once
+                    # it knows whether pixels are written: no element and
+                    # no row here. A row here would sit beside a file
+                    # `_write_pixel_geometry` writes with a label, or
+                    # beside one never written (a failed file keeps its
+                    # loss rows), and `add_new` would have spelled
+                    # undecodable bytes in CPython's words.
+                    try:
+                        _refuse_text_the_file_cannot_encode(vr, v)
+                    except ValueError:
+                        continue
                 # A caller's float in a standard DS, spelled to fit its 16
                 # characters (#723). Here, inside the loss arm's `try`, so
                 # a non-finite float is this element's DATA_LOSS row; and
@@ -14939,7 +15169,7 @@ class DicomExporter:
     @staticmethod
     def _merge_sequences(ds, sequences: Dict[str, Any], losses=None, *,
                          revrs=None, within="", corrections=None,
-                         warnings=None):
+                         warnings=None, withheld=None):
         """Write the graph's sequences into `ds`, recursing into each item.
 
         Args:
@@ -14956,6 +15186,12 @@ class DicomExporter:
                 handed to every item's `_merge` for its #723 notes.
             warnings (list, optional): Handed to every item's `_merge`
                 for its #723 WARNING sentences.
+            withheld (dict, optional): Collects `{id(item): reason}` for
+                every Icon Image Sequence item whose declared (0028,0004)
+                could not be written, with the reason its loss row would
+                have carried. That row is not appended, and the item's
+                label notes are not either: the worker withholds the item
+                (`_write_back_nested_pixels`) under one row of its own.
         """
         for tag_str, dicom_seq in sequences.items():
             g, e = map(lambda x: int(x, 16), tag_str.split(','))
@@ -14974,20 +15210,42 @@ class DicomExporter:
                 # respelling afterwards would be too late. A copy, never
                 # `item.attributes` -- under threads that is the live graph.
                 attributes, respelled = _label_as_written(item.attributes)
-                if respelled is not None and corrections is not None:
-                    corrections.append(f"{path} item {index}: {respelled}")
                 fell_back = _label_fallback_warning(item.attributes)
-                if fell_back is not None and warnings is not None:
-                    warnings.append(f"{path} item {index}: {fell_back}")
-                DicomExporter._merge(ds_item, attributes, losses,
+                # An icon's rows are gathered apart first, so a label the
+                # merge could not write can be told from them (Q6).
+                icon = tag_str == ICON_IMAGE_SEQUENCE and withheld is not None
+                own = [] if icon else losses
+                DicomExporter._merge(ds_item, attributes, own,
                                      vrs=getattr(item, 'attribute_vrs', None),
                                      revrs=revrs, within=path,
                                      corrections=corrections,
                                      warnings=warnings)
+                reason = (_label_not_written(attributes, ds_item, own)
+                          if icon else None)
+                if reason is not None:
+                    # Owner ruling Q6 (2026-11-25): an icon item whose
+                    # label could not be written is withheld whole, under
+                    # one row naming it, as #1082 withholds an icon whose
+                    # pixels were not ingested. Its pixels without a label
+                    # describe no image (PS3.3 C.7.6.1.1.6). The label's
+                    # own row and notes would speak of an item the file
+                    # does not hold, so they are not kept.
+                    withheld[id(ds_item)] = reason
+                else:
+                    if respelled is not None and corrections is not None:
+                        corrections.append(
+                            f"{path} item {index}: {respelled}")
+                    if fell_back is not None and warnings is not None:
+                        warnings.append(f"{path} item {index}: {fell_back}")
+                if icon:
+                    for entry in own:
+                        if entry not in losses:
+                            losses.append(entry)
                 DicomExporter._merge_sequences(ds_item, item.sequences, losses,
                                                revrs=revrs, within=path,
                                                corrections=corrections,
-                                               warnings=warnings)
+                                               warnings=warnings,
+                                               withheld=withheld)
 
                 pydicom_seq.append(ds_item)
 

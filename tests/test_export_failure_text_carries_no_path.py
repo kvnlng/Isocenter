@@ -537,21 +537,17 @@ def _icon_session(tmp_path, edit):
 
 
 @pytest.mark.parametrize("edit, sentence, reason", [
-    # The issue's case: a label the file's character set cannot encode.
-    # pydicom cannot rebuild the `UnicodeEncodeError` from one string, so
-    # the reason is the interpreter's `TypeError` for that; its words are
-    # not pinned (they are CPython's), the absence of a traceback is.
-    (lambda inst: inst.sequences["0088,0200"].items[0].set_attr(
-        "0028,0004", "ＲＧＢ"),
-     "TypeError: With tag (0088,0200) got exception: ", None),
+    # The issue's case, an icon item's label the file cannot encode, is
+    # no longer a failure: since X6 that icon item is withheld with a row
+    # and the file written (#1063, owner ruling Q6;
+    # `test_an_icon_that_loses_its_label_is_withheld`).
     (lambda inst: inst.set_attr("0008,1090", list(NONE_IN_A_TEXT_LIST)),
      "AttributeError: With tag (0008,1090) got exception: ", "words"),
     (lambda inst: inst.sequences["0088,0200"].items[0].set_attr(
         "0008,1090", list(NONE_IN_A_TEXT_LIST)),
      "AttributeError: With tag (0088,0200) got exception: "
      "With tag (0008,1090) got exception: ", "words")],
-    ids=["icon-label-not-encodable", "none-in-a-text-list",
-         "none-in-a-text-list-nested"])
+    ids=["none-in-a-text-list", "none-in-a-text-list-nested"])
 def test_no_error_row_and_no_export_error_carries_a_traceback(
         tmp_path, edit, sentence, reason):
     """The row as stored, `ExportError`, its failures and the report (#1053).

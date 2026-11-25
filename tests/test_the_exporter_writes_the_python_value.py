@@ -1338,7 +1338,10 @@ def _rows_before_the_gate(make_kind):
     replaced them. The sentence for a number is the gate's own since
     #939."""
     if make_kind == "bytes":
-        return sorted(f"Tag {tag} not exported (data loss): UnicodeDecodeError"
+        # In this library's words since X6 (#1078), CPython's before.
+        return sorted(f"Tag {tag} not exported (data loss): ValueError: "
+                      f"bytes that do not decode as UTF-8 to text {vr} can "
+                      f"hold"
                       for tag, vr, _value in _STAMPED if vr in ("DA", "UI"))
     return sorted(f"Tag {tag} not exported (data loss): TypeError: a "
                   f"{make_kind} is not text, and {vr} holds text"

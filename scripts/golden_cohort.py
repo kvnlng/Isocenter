@@ -1498,6 +1498,29 @@ def private_creators(out: Path):
     write(third, out / "private_creators-3.dcm")
 
 
+def text_the_file_cannot_encode(out: Path):
+    """Two CTs, each stating OB for one tag the dictionary calls text:
+    Body Part Examined `(0018,0015)`, a CS, holding the UTF-8 bytes of `W`
+    and U+212B ANGSTROM SIGN; Patient's Age `(0010,1010)`, an AS, holding
+    the UTF-8 bytes of fullwidth `063` and `Y`. No configuration replaces
+    either (no Table E.1-1 row names Body Part Examined, and every
+    configuration KEEPs Patient's Age), so the store holds `bytes`.
+    pydicom decodes `bytes` under these VRs as UTF-8 and writes the text
+    in ISO 8859-1, so each file failed whole with `TypeError: function
+    takes exactly 5 arguments (1 given)`. Since X6 (#1063, owner ruling
+    Q7) each is written without that element, under one STANDARD
+    `DATA_LOSS` row: `bytes that do not decode as UTF-8 to text CS can
+    hold` (AS for the age)."""
+    member = "text_the_file_cannot_encode"
+    for n, (label, tag, raw) in enumerate((
+            ("body_part", 0x00180015, "W\u212b".encode("utf-8")),
+            ("age", 0x00101010,
+             "\uff10\uff16\uff13Y".encode("utf-8"))), start=1):
+        ds = ct(member, study=n, pid=f"GOLD-{member}-{label}")
+        ds[tag] = pydicom.DataElement(tag, "OB", raw)
+        write(ds, out / f"{member}-{label}.dcm")
+
+
 MEMBERS = {f.__name__: f for f in (
     longitudinal, private_nested, redacted, curve_overlay, implicit, ecg,
     lut_ambiguous, big_endian_words, float_pixels, no_study_date,
@@ -1515,7 +1538,8 @@ MEMBERS = {f.__name__: f for f in (
     text_or_number_vr_on_a_binary_or_numeric_tag,
     decode_refusal_words, icon_label_samples,
     whole_codestreams, trailing_bytes, signed_bad_header,
-    icon_without_pixels, pixels_elsewhere, ybr_ict_source)}
+    icon_without_pixels, pixels_elsewhere, ybr_ict_source,
+    text_the_file_cannot_encode)}
 
 
 def build(out: Path = COHORT, only=None) -> list:

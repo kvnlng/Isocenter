@@ -257,6 +257,9 @@ COMMITTED = {
     "structured_report": ["structured_report-1.dcm"],
     "text_or_number_vr_on_a_binary_or_numeric_tag": [
         "text_or_number_vr_on_a_binary_or_numeric_tag-1.dcm"],
+    "text_the_file_cannot_encode": [
+        "text_the_file_cannot_encode-age.dcm",
+        "text_the_file_cannot_encode-body_part.dcm"],
     "trailing_bytes": ["trailing_bytes.dcm"],
     "unstated_private_vr": ["unstated_private_vr-explicit-un.dcm",
                             "unstated_private_vr-implicit.dcm",
