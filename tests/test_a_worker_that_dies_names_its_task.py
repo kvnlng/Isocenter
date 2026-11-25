@@ -394,7 +394,8 @@ class _FakeProcess:
 
 class _FakeExecutor:
     """A one-worker executor. `script` is a list, one entry per executor
-    opened, each a dict: `"canary"` is `"returns"` or `"dies"`, and an item
+    opened, each a dict: `"canary"` (a submit of an empty chunk) is
+    `"returns"` or `"dies"`, and an item
     maps to `"returns"` or `"dies"` (default `"returns"`). A death fails
     every future of the executor with `BrokenProcessPool`, as a real one
     does."""
@@ -419,14 +420,14 @@ class _FakeExecutor:
         future = concurrent.futures.Future()
         future.set_running_or_notify_cancel()
         self.futures.append(future)
-        if not args:          # the canary: `os.getpid`
+        _func, chunk = args
+        if not chunk:         # the canary: `_run_chunk(func, [])`
             self.canaries += 1
             if self.plan.get("canary", "returns") == "dies":
                 self._die()
             else:
-                future.set_result(self.process.pid)
+                future.set_result([])
             return future
-        _func, chunk = args
         if any(self.plan.get(item) == "dies" for item in chunk):
             self._die()
         else:

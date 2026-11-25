@@ -147,6 +147,7 @@ from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
                                   read_one_per_fragment,
                                   refusal_before_decode,
                                   validate_without_the_table)
+from . import parallel as _parallel
 from .parallel import (run_parallel, _resolve_strategy,
                        new_spawn_process_pool, resolve_task_timeout,
                        stop_process_pool, _RanPastTheBound,
@@ -4598,13 +4599,9 @@ _RAN_PAST_THE_BOUND = (
     "worker process given this file alone, as its first file, did not "
     "return it within the bound either and was stopped")
 
-#: The least time the trivial task ahead of a one-at-a-time round gets,
-#: whatever the bound (#673). It runs on a worker that has only just been
-#: spawned, and a spawn that imports numpy and pydicom has been measured
-#: at seconds under load: starting a process is not reading a file, and a
-#: short bound must not make every file left "not read". No variable;
-#: tests patch it.
-_CANARY_FLOOR_S = 60
+# The least time a one-at-a-time round's trivial task gets is
+# `parallel._CANARY_FLOOR_S`, read there at call time (#668 moved it, so the
+# slot pool's canary and this one have one place to patch).
 
 
 def _failed_result(fp, reason):
@@ -4708,7 +4705,8 @@ def _ingest_results(files, executor, strategy, on_executor_broken=None):
     # one-at-a-time round entered on a death, not on a stop, holds a file
     # no stop has been made on yet, and its first stop is its first.
     stopped_once = set()
-    canary_bound = None if bound is None else max(bound, _CANARY_FLOOR_S)
+    canary_floor = _parallel._CANARY_FLOOR_S  # pylint: disable=protected-access
+    canary_bound = None if bound is None else max(bound, canary_floor)
     pending = list(files)
     first = True
     alone = 0          # > 0: read this many of `pending` one at a time
@@ -4866,7 +4864,7 @@ def _ingest_results(files, executor, strategy, on_executor_broken=None):
                 "An ingest worker process given one file alone was stopped "
                 "past the %g s bound (ISOCENTER_TASK_TIMEOUT); reading that "
                 "file once more, first, on another fresh worker before it is "
-                "reported (#673).", bound)
+                "reported.", bound)
             continue
         if alone and isinstance(failure, _RanPastTheBound):
             # One worker, behind the canary, and this file first: the file

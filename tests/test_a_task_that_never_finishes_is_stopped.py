@@ -490,8 +490,8 @@ def test_a_worker_that_dies_on_a_task_run_alone_fails_the_stream(
         tmp_path, recorded_pools, ordered):
     """Item 2 is stopped past the bound, and its run alone ends its worker.
     That is a death like any other (#887): the stream fails with
-    `BrokenProcessPool`, after the results already delivered, and its
-    `lost` names the item run alone by its own index.
+    `BrokenProcessPool`, after the results already delivered. Without
+    `isolate` a death still ends the stream (#668 isolates only when asked).
 
     Killing mutation: a run alone keyed by a tuple sequence that the death
     path or the ordered buffer cannot read (a `TypeError`, or a hang).
@@ -509,7 +509,6 @@ def test_a_worker_that_dies_on_a_task_run_alone_fails_the_stream(
     broken = values[-1]
     assert type(broken) is BrokenProcessPool, values
     assert not [v for v in values[:-1] if isinstance(v, BaseException)], values
-    assert (2, [items[2]]) in broken.lost, broken.lost
     if ordered:
         assert values[:-1] == [0, 1], values
     else:

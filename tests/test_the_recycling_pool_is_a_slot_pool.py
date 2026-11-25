@@ -242,20 +242,17 @@ def test_an_idle_worker_killed_from_outside_fails_the_stream_with_no_thread_left
     assert _no_child_left(), multiprocessing.active_children()
 
 
-def test_a_death_names_the_chunks_it_lost(tmp_path, monkeypatch,
-                                          recorded_pools):
-    """T5: the trailing `BrokenProcessPool` carries `lost`: exactly the
-    `(first index, chunk)` pairs the dead worker held, and nothing another
-    worker held. Its message names the pid and `exit code 13`.
+def test_a_death_names_its_worker_and_exit_code(tmp_path, monkeypatch,
+                                                recorded_pools):
+    """T5: the trailing `BrokenProcessPool` names the dead worker's pid and
+    `exit code 13`.
 
     Two workers, chunksize 2, depth 2: worker A holds chunks 0 and 2, B
     holds 1 and 3, and the item -4 in chunk 1 ends B once chunks 0 and 2
-    have run. Killing mutation: `lost` left empty, or taken from a chunk
-    the worker did not hold. Neither `lost` taken from every live slot
-    (A's last chunk has returned by then; see
-    `test_a_death_does_not_name_a_chunk_a_healthy_worker_still_holds`) nor
-    the exit code read before the sentinel is ready (the executor fails the
-    future only once it has seen the worker end) is killed here.
+    have run. Killing mutation: the exit code read before the sentinel is
+    ready is not killed here (the executor fails the future only once it
+    has seen the worker end); a message without the pid or the code is.
+    It carried `lost` until X4 (owner ruling Q9): nothing read it.
     """
     markers = tmp_path / "markers"
     markers.mkdir()
@@ -280,9 +277,7 @@ def test_a_death_names_the_chunks_it_lost(tmp_path, monkeypatch,
     message, pid, code = _broken_message(exc)
     assert code == 13 and "exit code 13" in message, message
     assert pid in {p.pid for p in recorded_pools}
-    assert exc.lost == ((2, items[2:4]), (6, items[6:8])), exc.lost
-    lost_values = {v for _, chunk in exc.lost for v, _ in chunk}
-    assert not lost_values & {r // 2 for r in results[:-1]}, results
+    assert not hasattr(exc, "lost")
     assert _gone(recorded_pools), "a worker of the pool is still running"
 
 
@@ -651,29 +646,6 @@ def test_a_finished_worker_that_cannot_leave_is_ended_while_the_stream_runs(
     assert _gone(recorded_pools), "a worker of the pool is still running"
 
 
-def test_a_death_does_not_name_a_chunk_a_healthy_worker_still_holds(
-        recorded_pools):
-    """`lost` names only what the dead worker held: a chunk another, healthy
-    worker is still running is not lost, and is not run again by #668.
-
-    Two workers: item 0 ends its worker after 0.5 s; item 1 runs 8 s in the
-    other and is still running when the death is seen.
-
-    Killing mutation: `lost` taken from every live slot's chunks.
-    """
-    items = [(0, 0.5, 0), (1, 8.0, None)]
-    outcome = _run_bounded(lambda: parallel.run_parallel(
-        _sleep_then_die_at, items, max_workers=2, maxtasksperchild=25,
-        show_progress=False, yield_exceptions=True), 60)
-
-    assert not outcome["hung"], outcome
-    exc = outcome["value"][-1]
-    _, _, code = _broken_message(exc)
-    assert code == 13, exc
-    assert exc.lost == ((0, [items[0]]),), exc.lost
-    assert _gone(recorded_pools), "a worker of the pool is still running"
-
-
 class _FakeProcess:
     """A worker process whose sentinel is a pipe: it has ended once the
     write end is closed."""
@@ -762,46 +734,10 @@ def _fake_pool():
         2, recycle_after=None, disable_gc=False, depth=1)
 
 
-def test_every_worker_that_died_in_the_same_wake_has_its_chunks_in_lost(
-        fake_slots):
-    """Two workers' futures fail together: `lost` is the union of what
-    both held, not the first worker's alone (Q-B on #1199). The second
-    worker's sentinel is not ready yet, so only its failed future says it
-    died.
-
-    Killing mutation: only the first dead slot read by `_settle`.
-    """
-    _, use = fake_slots
-    use({10: "broken", 20: "broken, not yet ended"})
-
-    values, exc = _drain(_fake_pool().run(identity, [10, 20], 1, False))
-
-    assert values == []
-    assert exc is not None and exc.lost == ((0, [10]), (1, [20])), exc
-
-
-def test_a_worker_found_ended_beside_a_death_has_its_chunks_in_lost(
-        fake_slots):
-    """One worker's future fails; the other's worker has ended too, but its
-    future is not failed yet (the executor's manager thread marks it). Both
-    workers' chunks are lost, so both are named (Q-B on #1199).
-
-    Killing mutation: the sentinel read of the other live slots removed
-    from the death's handling.
-    """
-    _, use = fake_slots
-    use({10: "broken", 20: "pending, ended"})
-
-    values, exc = _drain(_fake_pool().run(identity, [10, 20], 1, False))
-
-    assert values == []
-    assert exc is not None and exc.lost == ((0, [10]), (1, [20])), exc
-
-
 def test_a_result_returned_as_a_death_is_seen_is_delivered_before_it(
         fake_slots, monkeypatch):
     """A result another worker returned just after the wait that saw a
-    death is delivered before `BrokenProcessPool`, and is not in `lost`.
+    death is delivered before `BrokenProcessPool`.
 
     The wait is wrapped so worker B's future completes the moment worker
     A's failed one is handed back, as the executors' threads race in a real
@@ -827,7 +763,7 @@ def test_a_result_returned_as_a_death_is_seen_is_delivered_before_it(
     values, exc = _drain(_fake_pool().run(identity, [10, 20], 1, False))
 
     assert values == [40]
-    assert exc is not None and exc.lost == ((0, [10]),), exc
+    assert exc is not None, values
 
 
 def test_a_result_returned_before_a_refused_submit_is_delivered_before_it(
@@ -857,7 +793,7 @@ def test_a_result_returned_before_a_refused_submit_is_delivered_before_it(
     values, exc = _drain(_fake_pool().run(identity, [10, 20, 30], 1, False))
 
     assert sorted(values) == [20, 40]
-    assert exc is not None and exc.lost == ((2, [30]),), exc
+    assert exc is not None, values
     assert len(made) == 2
 
 

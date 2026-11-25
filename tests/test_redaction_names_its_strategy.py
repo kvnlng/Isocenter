@@ -208,9 +208,9 @@ def test_the_banner_is_the_strategy_the_pool_was_built_from(
     dispatched = []
     real_executor_path = parallel._run_on_new_executor
 
-    def spy(func, items, strategy):
+    def spy(func, items, strategy, **kwargs):
         dispatched.append((strategy.desc, strategy.use_threads))
-        return real_executor_path(func, items, strategy)
+        return real_executor_path(func, items, strategy, **kwargs)
 
     monkeypatch.setattr(parallel, "_run_on_new_executor", spy)
 

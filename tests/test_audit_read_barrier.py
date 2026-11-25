@@ -224,13 +224,13 @@ def test_store_still_pickles_and_the_copy_logs_and_reads(tmp_path):
     catches a missing `keys_to_remove` entry depends on the build, and
     both halves matter because the CI gate runs both:
 
-    - **On a GIL build (3.12, 3.13, 3.14)** `redact()` reaches
-      `_run_on_new_executor`, which builds a `ProcessPoolExecutor`, so
-      the bound method `service.execute_redaction_task` pickles
+    - **On a GIL build (3.12, 3.13, 3.14)** `redact()` runs in
+      processes, on the slot pool since #668 (`run_parallel(isolate=True)`),
+      so the bound method `service.execute_redaction_task` pickles
       `RedactionService.store_backend` into every worker. Dropping the
       two entries turns eight other tests red as well as this one.
     - **On the free-threaded build (3.14t)**
-      `def _resolve_execution_choice(` at parallel.py line 565 returns a
+      `def _resolve_execution_choice(` at parallel.py line 623 returns a
       choice whose `use_threads` is True, `redact()` runs in threads,
       and nothing is pickled. Those eight tests pass with the entries
       missing. **This test is the only thing that fails.**
