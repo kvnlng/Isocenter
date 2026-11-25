@@ -1000,3 +1000,72 @@ def test_a_memoryview_in_an_item_is_written_as_its_bytes(tmp_path, caplog):
     written = pydicom.dcmread(str(path))
     assert written[0x00081140][0][0x00091001].value == b"\x01\x02"
     assert item.attributes["0009,1001"] is view
+
+
+def test_the_copy_keeps_the_instances_icon_pixels(tmp_path, caplog):
+    """Q10's copy is the instance's own fields, not an audit clone: an
+    ingested instance with an icon holding pixels, and a `memoryview` at
+    the top level, is written with its icon and the icon's Pixel Data."""
+    import logging
+
+    from isocenter.io_handlers import DicomExporter
+
+    folder = tmp_path / "src"
+    (folder / "in").mkdir(parents=True)
+    given = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    _with_icon(given)
+    given.save_as(str(folder / "in" / "a.dcm"))
+    session = DicomSession(str(folder / "s.db"))
+    try:
+        assert session.ingest(str(folder / "in")).ingested == 1
+        inst = _instance(session)
+        view = memoryview(b"\x01\x02")
+        inst.set_attr("0009,0010", "ACME")
+        inst.attribute_vrs["0009,1001"] = "OB"
+        inst.set_attr("0009,1001", view)
+        with caplog.at_level(logging.WARNING):
+            DicomExporter.write_tree(session.store.patients[0],
+                                     str(tmp_path / "tree"),
+                                     show_progress=False)
+        assert inst.attributes["0009,1001"] is view
+        # So the session can close on values the store holds.
+        del inst.attributes["0009,1001"]
+    finally:
+        session.close()
+    (path,) = (tmp_path / "tree").rglob("*.dcm")
+    written = pydicom.dcmread(str(path))
+    assert written[0x00091001].value == b"\x01\x02"
+    (icon,) = written.IconImageSequence
+    assert icon.PixelData == bytes(range(4))
+
+
+# -- T20: no row in this file's runs quotes an object or a traceback ----------
+
+_NOT_OUR_WORDS = ("<", "object at", "0x", "MEMORY", "Traceback",
+                  "got exception", "function takes exactly")
+
+
+@pytest.fixture(autouse=True)
+def _every_row_is_in_our_words(request, tmp_path, caplog):
+    """T20. After each test, every `ERROR`, `WARNING` and `DATA_LOSS` row
+    any store under `tmp_path` holds, and every WARNING or ERROR logged,
+    is free of an object's
+    `repr`, an address, a traceback and pydicom's writer words."""
+    yield
+    said = [record.getMessage() for record in caplog.records
+            if record.levelno >= 30]
+    for db in tmp_path.rglob("*.db"):
+        try:
+            with sqlite3.connect(str(db)) as conn:
+                said += [details or "" for (details,) in conn.execute(
+                    "SELECT details FROM audit_log WHERE action_type IN "
+                    "('ERROR', 'WARNING', 'DATA_LOSS')")]
+        except sqlite3.DatabaseError:
+            continue
+    # The test's own folder can hold `0x` (macOS temp names); a row that
+    # names an output folder is not quoting a value.
+    for root in {str(tmp_path), os.path.realpath(str(tmp_path))}:
+        said = [text.replace(root, "{D}") for text in said]
+    quoted = [text for text in said
+              if any(word.lower() in text.lower() for word in _NOT_OUR_WORDS)]
+    assert quoted == [], quoted
