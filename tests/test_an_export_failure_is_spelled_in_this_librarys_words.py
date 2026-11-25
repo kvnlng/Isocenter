@@ -873,3 +873,130 @@ def test_two_items_losing_one_tag_for_one_reason_are_one_row(tmp_path):
     assert sorted(result["rows"]) == sorted([
         _str_row("(0008,1140) > 0008,0061", "CS"),
         _str_row("0008,0061", "CS")])
+
+
+# -- #1079, Q10: a bytes-like label is read as the bytes it holds -------------
+
+def _rgb_tree(*labels):
+    """A hand-built patient with one RGB instance per label, under one
+    series, for `write_tree()`. Each label is set as given."""
+    import datetime
+
+    import numpy as np
+
+    from isocenter.builders import DicomBuilder
+
+    builder = DicomBuilder.start_patient("PAT1079", "Doe^Jane")
+    series = (builder.add_study("1.2.826.0.2.1079", datetime.date(2023, 1, 2))
+              .add_series("1.2.826.0.3.1079", "OT", 1))
+    for index, _label in enumerate(labels, start=1):
+        instance = series.add_instance(f"1.2.826.0.1.1079.{index}",
+                                       "1.2.840.10008.5.1.4.1.1.7", index)
+        instance.set_attribute("0028,0002", 3)
+        instance.set_pixel_data(np.full((8, 8, 3), (100, 123, 214), np.uint8))
+        instance.end_instance()
+    series.end_series().end_study()
+    patient = builder.build()
+    instances = patient.studies[0].series[0].instances
+    for inst, label in zip(instances, labels):
+        inst.set_attr("0028,0004", label)
+    return patient, instances
+
+
+def _written_tree(tmp_path, patient, caplog):
+    """`write_tree()` of `patient`: `(error or None, {uid: label bytes as
+    the file holds them}, the warnings logged)`."""
+    import logging
+
+    from isocenter.io_handlers import DicomExporter
+
+    out = tmp_path / "tree"
+    error = None
+    with caplog.at_level(logging.WARNING):
+        try:
+            DicomExporter.write_tree(patient, str(out), show_progress=False)
+        except RuntimeError as exc:
+            error = str(exc)
+    held = {}
+    for path in sorted(out.rglob("*.dcm")):
+        ds = pydicom.dcmread(str(path))
+        held[str(ds.SOPInstanceUID)] = ds["PhotometricInterpretation"].value
+    warned = [record.getMessage() for record in caplog.records
+              if record.levelno >= logging.WARNING]
+    return error, held, warned
+
+
+@pytest.mark.parametrize("make", [bytearray, memoryview],
+                         ids=["bytearray", "memoryview"])
+@pytest.mark.parametrize("listed", [True, False], ids=["in-a-list", "bare"])
+def test_a_bytes_like_label_is_written_as_its_bytes_are(
+        tmp_path, caplog, make, listed):
+    """T17, T18, T19. `write_tree()` writes a `bytearray` or `memoryview`
+    label exactly as it writes the `bytes` it holds: the same label in the
+    file, and the same warnings (none).
+
+    Red before (9646b338): `[bytearray(b"YBR_FULL_422")]` was written
+    under a WARNING quoting `"BYTEARRAY(B'YBR_"`, a label the file does
+    not hold; a bare `bytearray` was refused as 12 values (`'89', '66',
+    ...`); a `memoryview` was lost with its whole chunk on 3.12 (`cannot
+    pickle memoryview objects`) and quoted as `'<MEMORY AT 0X...'` on
+    3.14t.
+    """
+    raw = b"YBR_FULL_422"
+    twin_patient, _ = _rgb_tree([raw] if listed else raw)
+    twin = _written_tree(tmp_path / "twin", twin_patient, caplog)
+    caplog.clear()
+    patient, _ = _rgb_tree([make(raw)] if listed else make(raw))
+    got = _written_tree(tmp_path / "got", patient, caplog)
+    assert twin[0] is None and len(twin[1]) == 1, twin
+    assert got == twin
+    assert not any(word in message.upper() for message in got[2]
+                   for word in ("BYTEARRAY", "MEMORY", "<"))
+
+
+@pytest.mark.parametrize("raw", [b"RGB", b"RGB ", b"YBR_FULL"],
+                         ids=["odd", "padded", "even"])
+def test_a_memoryview_does_not_cost_its_siblings_or_the_graph(
+        tmp_path, caplog, raw):
+    """T19, Q10. Two instances, one holding `[memoryview(...)]`: both files
+    are written, on both interpreters, with the label the bytes hold, and
+    the live graph still holds the `memoryview` at the revision it had.
+
+    Red before (9646b338): on 3.12 the chunk failed at pickling and
+    neither file was written (`1 failed`); on 3.14t an odd-length view
+    failed its file (`unsupported operand type(s) for +=: 'memoryview'
+    and 'str'`).
+    """
+    view = memoryview(raw)
+    patient, (clean, held) = _rgb_tree("RGB", [view])
+    revision = held._revision
+    error, labels, warned = _written_tree(tmp_path, patient, caplog)
+    assert error is None, error
+    assert labels == {clean.sop_instance_uid: "RGB",
+                      held.sop_instance_uid: raw.decode().strip()}, labels
+    assert not any("MEMORY" in message.upper() for message in warned), warned
+    assert held.attributes["0028,0004"] == [view]
+    assert held.attributes["0028,0004"][0] is view
+    assert held._revision == revision
+
+
+def test_a_memoryview_in_an_item_is_written_as_its_bytes(tmp_path, caplog):
+    """Q10 reaches every item of the instance: a `memoryview` under an
+    item's binary element is written as its bytes, and the item in the
+    graph still holds the view."""
+    from isocenter.entities import DicomItem
+
+    patient, (inst,) = _rgb_tree("RGB")
+    item = DicomItem()
+    inst.add_sequence_item("0008,1140", item)
+    item.set_attr("0008,1150", "1.2.840.10008.5.1.4.1.1.7")
+    view = memoryview(b"\x01\x02")
+    item.set_attr("0009,0010", "ACME")
+    item.attribute_vrs["0009,1001"] = "OB"
+    item.set_attr("0009,1001", view)
+    error, labels, _warned = _written_tree(tmp_path, patient, caplog)
+    assert error is None and list(labels) == [inst.sop_instance_uid], error
+    (path,) = (tmp_path / "tree").rglob("*.dcm")
+    written = pydicom.dcmread(str(path))
+    assert written[0x00081140][0][0x00091001].value == b"\x01\x02"
+    assert item.attributes["0009,1001"] is view
