@@ -620,9 +620,9 @@ def test_write_trees_error_carries_no_traceback(tmp_path):
     """`write_tree()` raises on the first failure, quoting its message.
 
     The serializer's `RuntimeError` is no row and no `ExportError`, and it
-    quoted the same message whole. Its text is otherwise as before (the
-    message with no class); only the traceback is cut. Killing mutation
-    (t7): `First error:` left quoting the message whole.
+    quoted the same message whole. Since #1077 it is spelled as the row
+    spells it: the class, then the message cut at its traceback. Killing
+    mutation (t7): `First error:` left quoting the message whole.
     """
     from datetime import date
 
@@ -645,5 +645,6 @@ def test_write_trees_error_carries_no_traceback(tmp_path):
 
     words = _root_words(_refused_by_pydicoms_writer(_none_in_a_text_list()))
     assert str(raised.value) == (
-        "Export incomplete. 1 failed. First error: With tag (0008,1090) "
+        "Export incomplete. 1 failed. First error: AttributeError: With "
+        "tag (0008,1090) "
         f"got exception: {words}")

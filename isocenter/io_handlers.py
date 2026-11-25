@@ -14182,14 +14182,19 @@ class DicomExporter:
 
         if failures:
             # The serializer has no summary to return: any failure raises,
-            # naming the count and the first error. That error's message
-            # as it is, less the traceback pydicom's writer puts in one
-            # (#1053): the text is otherwise unchanged, class-less as it
-            # always was, and an `OSError`'s still names its file.
+            # naming the count and the first error. That error is spelled
+            # as the export's `ERROR` row spells it (#1077, one spelling
+            # per behaviour, #1053): its class, its message cut at a
+            # traceback, an `OSError` by its `strerror` and never its
+            # path, which is `Subject_<Patient ID>/...`. An error that is
+            # already prose (a task stopped by `ISOCENTER_TASK_TIMEOUT`)
+            # is quoted as it stands.
+            first = failures[0]
+            spelled = (_export_failure_reason(first)
+                       if isinstance(first, BaseException) else str(first))
             raise RuntimeError(
-                f"Export incomplete. {
-                    len(failures)} failed. First error: {
-                    _without_traceback(str(failures[0]))}")
+                f"Export incomplete. {len(failures)} failed. "
+                f"First error: {spelled}")
 
     @staticmethod
     def export_batch(
