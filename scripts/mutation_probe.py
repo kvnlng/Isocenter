@@ -198,7 +198,7 @@ TARGETS = {
     # twelve files (18.5s per pass). It holds nineteen now, one of them
     # test_the_exporter_writes_the_python_value.py, which alone runs for
     # minutes; neither figure has been measured again since.
-    "isocenter/builders.py": (["tests/test_a_failed_background_save_is_heard_at_the_next_drain.py", "tests/test_a_series_number_rule_reaches_the_export.py", "tests/test_entities.py", "tests/test_export_contract.py", "tests/test_an_empty_patient_id_is_still_a_patient.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
+    "isocenter/builders.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_failed_background_save_is_heard_at_the_next_drain.py", "tests/test_a_series_number_rule_reaches_the_export.py", "tests/test_entities.py", "tests/test_export_contract.py", "tests/test_an_empty_patient_id_is_still_a_patient.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
                                "tests/test_both_write_doors_stamp_one_answer.py",
                                "tests/test_full_logging.py", "tests/test_io.py",
                                "tests/test_phi_retention.py", "tests/test_phi_status.py",
@@ -468,7 +468,7 @@ TARGETS = {
                                   "tests/test_a_report_acts_on_the_live_graph.py",
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
-    "isocenter/io_handlers.py": (["tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/io_handlers.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                                   "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088
                                   "tests/test_bytes_beyond_the_frames_that_are_no_frame_are_said.py",  # #1090
                                   "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
@@ -797,7 +797,7 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/session.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                               "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
                               "tests/test_an_icon_without_pixels_is_not_exported.py",  # #1082
                               "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
@@ -1105,7 +1105,7 @@ TARGETS = {
     # survives: no reader, no contract -- equivalent.
     #
     # Cost: ~1.8 h of a default run as an upper bound.
-    "isocenter/entities.py": (["tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
+    "isocenter/entities.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
                                "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
                                "tests/test_a_one_bit_file_keeps_its_declared_frames.py",  # #1094: a 1-bit excess keeps the declared frames
                                "tests/test_write_str_if_changed_reads_the_code_string_spelling.py",  # #1084

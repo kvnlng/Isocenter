@@ -65,6 +65,13 @@ save refuses a `Decimal`, and only a value written straight into
 a `bytearray` as the `bytes` it equals. `export()` changes none of these
 values in `attributes`.
 
+A Code String, date, time, UID or URL (AE, AS, CS, DA, DT, TM, UI or UR)
+is written one byte to a character, in ISO 8859-1, whatever Specific
+Character Set the file states. So a `str` with a character above U+00FF
+(`set_attr("0008,0060", "\uff23\uff34")`) is not written. The file is
+exported without that element, under one `DATA_LOSS` row
+([#1063](https://github.com/kvnlng/Isocenter/issues/1063)).
+
 A number under a standard element whose VR holds text
 (`set_attr("0008,1090", 7)`) is not written. The file is exported
 without that element, under one `DATA_LOSS` row that names the tag, the

@@ -9279,8 +9279,8 @@ def _views_as_bytes(item):
 
 
 def _with_views_as_bytes(task: "ExportContext") -> "ExportContext":
-    """`task`, or a copy of it whose instance holds the `bytes` each of
-    its `memoryview`s views (#1079, owner ruling Q10 of 2026-11-25).
+    """`task`, or a copy of it whose instance holds `bytes` where the
+    instance holds a `memoryview` (#1079, owner ruling Q10 of 2026-11-25).
 
     `write_tree()` only: `session.export()`'s save refuses a `memoryview`
     first (`persistence._refuse_unstorable`), so none reaches its tasks.
