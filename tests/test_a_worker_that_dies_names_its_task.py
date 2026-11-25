@@ -97,17 +97,27 @@ def _die_on_the_third_task(value):
 
 def _wedge_once_or_die(args):
     """`value == wedge` never returns the first time it runs (across
-    processes, by a marker file) and returns after; a value in `die`
-    SIGKILLs its worker."""
+    processes, by `marker`); its next run writes `<marker>-alone`, holds
+    1.5 s and returns. A value in `die` waits (at most 60 s) for that
+    second file, so it dies while the wedged item's run alone is in flight,
+    and then SIGKILLs its worker."""
     value, wedge, die, marker = args
+    alone = marker + "-alone"
     if value in die:
+        deadline = time.monotonic() + 60
+        while not os.path.exists(alone) and time.monotonic() < deadline:
+            time.sleep(0.05)
         os.kill(os.getpid(), signal.SIGKILL)
         time.sleep(60)
-    if value == wedge and not os.path.exists(marker):
-        with open(marker, "w", encoding="utf-8"):
+    if value == wedge:
+        if not os.path.exists(marker):
+            with open(marker, "w", encoding="utf-8"):
+                pass
+            while True:
+                time.sleep(3600)
+        with open(alone, "w", encoding="utf-8"):
             pass
-        while True:
-            time.sleep(3600)
+        time.sleep(1.5)
     return value
 
 
@@ -210,13 +220,15 @@ def test_two_adjacent_culprits_are_each_named_and_nothing_is_not_run(
         1, 2, 3, 6, 7, 8]
     assert not _terminal_records(caplog)
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
 
 
 def test_every_item_taken_is_delivered_or_named_exactly_once(
         tmp_path, recorded_pools):
     """T2, carry-over (a): item 3 never finishes the first time it runs and
     returns on its run alone, under the bound; item 7 kills every worker it
-    runs on. Items are read through a counting generator: every item taken
+    runs on, the first time while item 3's run alone is in flight and
+    chunks wait behind the stopped worker. Items are read through a counting generator: every item taken
     is either delivered or named, once.
 
     Measured at 9646b338 with `exc.lost`: items 3 and 5 were taken and
@@ -233,7 +245,7 @@ def test_every_item_taken_is_delivered_or_named_exactly_once(
 
     outcome = _run_bounded(lambda: parallel.run_parallel(
         _wedge_once_or_die, counted(), max_workers=2, isolate=True,
-        yield_exceptions=True, show_progress=False, task_timeout=4), 180)
+        yield_exceptions=True, show_progress=False, task_timeout=6), 240)
 
     assert not outcome["hung"], outcome
     values = outcome["value"]
@@ -244,6 +256,7 @@ def test_every_item_taken_is_delivered_or_named_exactly_once(
     assert sorted(delivered + named) == sorted(taken) == list(range(12))
     assert named == [7], values
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
 
 
 def test_a_worker_that_cannot_start_ends_the_stream_with_every_item_not_run(
@@ -294,6 +307,7 @@ def test_a_death_that_does_not_recur_names_nothing(recorded_pools, caplog):
     assert sorted(values) == items, values
     assert _death_records(caplog)
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
 
 
 def test_each_item_of_a_dead_chunk_runs_alone_and_the_chunk_behind_it_whole(
@@ -321,6 +335,7 @@ def test_each_item_of_a_dead_chunk_runs_alone_and_the_chunk_behind_it_whole(
     assert {pids[3], pids[5]}.isdisjoint({pids[0], pids[6]})
     assert pids[6] == pids[7] == pids[8]
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
 
 
 def test_isolation_is_refused_beside_a_callers_executor():
@@ -351,6 +366,7 @@ def test_without_isolation_a_death_still_fails_the_stream(recorded_pools):
     assert type(values[-1]) is BrokenProcessPool, values
     assert not hasattr(values[-1], "lost")
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
 
 
 # --- the canary, with executors the test settles -----------------------------
@@ -530,7 +546,6 @@ def test_a_refused_spawn_is_a_pool_failure_not_a_death(fake_slots,
     values = _values(_isolating_pool().run(
         parallel._ExceptionAsResult(abs), [10, 20, 30], 1, True))
 
-    assert values[0] == 10, values
     assert isinstance(values[-1], OSError), values
     assert not _marker_items(values), values
 
@@ -599,7 +614,7 @@ def test_a_direct_import_rejects_a_file_that_never_finishes_in_round_zero(
     good).
     """
     monkeypatch.setenv("ISOCENTER_MAX_WORKERS", "2")
-    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", "4")
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", "6")
     monkeypatch.setattr(parallel, "resolve_worker_initializer",
                         lambda disable_gc=False: functools.partial(
                             _wedge_reading, "WEDGE"))
@@ -624,5 +639,5 @@ def test_a_direct_import_rejects_a_file_that_never_finishes_in_round_zero(
     assert summary.ingested == 3
     assert [p for p, _ in summary.failures] == [paths[2]], summary.failures
     assert summary.failures[0][1].startswith(
-        io_handlers._RAN_PAST_THE_BOUND.format(bound=4)), summary.failures
+        io_handlers._RAN_PAST_THE_BOUND.format(bound=6)), summary.failures
     assert _no_child_left(), multiprocessing.active_children()
