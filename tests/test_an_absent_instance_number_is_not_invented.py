@@ -159,8 +159,12 @@ def test_an_infinite_number_of_frames_over_pixels_is_refused_by_name(tmp_path, t
     path = _source(tmp_path / "src", _raw_is(0x00280008, text))
     _meta, inst, *_rest, error = ingest_worker(str(path))
     assert inst is None
-    assert error.startswith("ValueError: NumberOfFrames (0028,0008) reads as "
-                            "infinite"), error
+    # The file's text and CPython's `(caused by OverflowError: ...)` tail
+    # are gone from the reason (owner ruling 2026-11-25, X8-Q3).
+    assert error == ("ValueError: NumberOfFrames (0028,0008) reads as "
+                     "infinite; the frame count divides Pixel Data into "
+                     "frames, so the image cannot be read without a finite "
+                     "one"), error
 
 
 def test_an_infinite_number_of_frames_with_no_pixels_is_ingested(tmp_path):
