@@ -3530,7 +3530,35 @@ class DicomSession:
         A file can be refused after its pixels or waveform samples were read
         (`Linkage Failed`). Such a file may leave them in the sidecar as dead
         space until `compact()`, which reclaims them in a store that holds
-        at least one instance (#943).
+        at least one instance (#943). Such a file has no row but its
+        `ERROR`, and nothing of it is in the session: the rows its header
+        owes (a `WARNING` for HighBit other than BitsStored - 1, say) are
+        written only for a file that is linked (#997, #995).
+
+        **An ingest that raises.** Ctrl-C, or a failure of the worker
+        pool that is not a dead worker, raises out of this call. The files
+        it had linked before that are saved first, with their rows, and one
+        `WARNING` line names the exception and the count. Then the same
+        exception is raised (#666). Call `ingest()` on the folder again to
+        read the rest: the files already in the store are skipped. When the
+        call had linked nothing, nothing is saved or logged. When the save
+        fails, the exception is raised with a note that names the failure,
+        and the files are not saved. No audit row is written for an
+        interruption. An interrupt can leave these:
+
+        - A Ctrl-C between the moment a file's rows are written and the
+          moment it is linked: the rows of a file the store does not hold.
+          They bar a `PASS` grade, and the next ingest reads the file and
+          writes its rows again.
+        - A Ctrl-C after a file is linked and before it is counted: when
+          this call counted another file, the save stores this one too,
+          with its rows. Otherwise nothing is saved, and `close()` drops
+          it with a `WARNING`.
+        - A Ctrl-C while a file's study moves from a patient with no
+          Patient ID onto one with that ID: the save can store a patient
+          with no studies.
+        - The frame of a file read and not linked stays in the sidecar
+          until `compact()`.
 
         **A file linked by something that is not one text value.** A file
         is linked by its SOP Instance UID, Study Instance UID, Series
@@ -3626,6 +3654,9 @@ class DicomSession:
         Raises:
             RuntimeError: If the ingest cannot start within 180 s because a
                 `compact()` is still saving or rewriting the sidecar.
+            Exception: A failure of the worker pool that is not a dead
+                worker, as the pool raised it, after the files this call
+                linked are saved (see "An ingest that raises").
         """
         print(f"Ingesting from '{directory}'...")
         # The pass-lock, shared, around the import and not the
