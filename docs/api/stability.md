@@ -485,6 +485,9 @@ unless its entry says otherwise.
   file that could not be read back,
   [Export output](../export-output.md#where-files-land).)
 - `compact()`: `RuntimeError` while a pass is open (below).
+- `audit()` and `scan_pixel_content()`: a plain `RuntimeError` when one
+  task ran past `ISOCENTER_TASK_TIMEOUT` in worker processes. It is
+  raised after the work began, and nothing is recorded or returned.
 - `save(sync=True)`, `compact()` and `export()` (both formats begin with
   a save): `TypeError` when an instance with unsaved changes holds an
   attribute value that the store cannot hold. An attribute's value is

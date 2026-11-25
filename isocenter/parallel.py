@@ -484,9 +484,9 @@ class _TaskDidNotFinish(_TaskNotDone):
 
 class _TaskEndedItsWorker(_TaskNotDone):
     """A task whose worker process ended while it ran alone, on a fresh
-    worker on which a trivial task had already returned (#668). That is
-    #654's rule for a death: a task is named only when a fresh worker, given
-    it alone, ends on it.
+    worker on which a trivial task had already returned (#668). That is the
+    rule of #654 for a death: a task is named only when a fresh worker,
+    given it alone, ends on it.
 
     Attributes:
         item: The item whose task ended its worker.
@@ -507,7 +507,7 @@ class _TaskEndedItsWorker(_TaskNotDone):
 class _TaskNotRun(_TaskNotDone):
     """A task the pool never ran: two fresh worker processes in a row ended
     before they could run a trivial task, so no worker could start (#668;
-    #654's rule for ingest).
+    the rule of #654 for ingest).
 
     Attributes:
         item: The item whose task was not run.

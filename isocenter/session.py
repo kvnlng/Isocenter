@@ -7340,10 +7340,19 @@ class DicomSession:
             redacted: no rules loaded and no `burned_in_text` policy, no
             image matched one, every match was already redacted under
             this configuration, no zone landed, or the policy's action is
-            `report` or `withhold`.
+            `report` or `withhold`. An instance skipped because its
+            redaction ended a fresh worker process alone, did not finish
+            within `ISOCENTER_TASK_TIMEOUT` twice, or was never run because
+            no worker process could start, is not counted. It gets one
+            `ERROR` row keyed on its SOP Instance UID and a mark that
+            `export()` reads to withhold it while a configured zone covers
+            it. A skip alone raises nothing. In threads (a free-threaded
+            build, a `:memory:` store) nothing is isolated or stopped.
 
         Raises:
             RedactionError: If any instance's zone could not be applied.
+                A skipped instance is then listed in `.failures` and in the
+                count too.
                 It is raised at the *end* of the pass, not at the first
                 failure. By then the instances that could be redacted are
                 redacted, the failures are already `ERROR` rows in the audit
