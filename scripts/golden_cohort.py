@@ -1195,6 +1195,111 @@ def pixels_elsewhere(out: Path):
     write(ds, out / f"{member}-url.dcm")
 
 
+def _write_frame_count(ds, path: Path, text: str):
+    """Write `ds` with NumberOfFrames stated as `text`, unconverted.
+
+    pydicom's writer converts every element it writes, and `inf` raises
+    `OverflowError` there, so the element is written as `7531` and its
+    bytes, found by tag, VR and length, are replaced in the file.
+    """
+    ds.NumberOfFrames = 7531
+    write(ds, path)
+    raw = text.encode("ascii")
+    if len(raw) % 2:
+        raw += b" "
+    stated = b"\x28\x00\x08\x00IS\x04\x007531"
+    data = path.read_bytes()
+    assert data.count(stated) == 1, path
+    path.write_bytes(data.replace(
+        stated, b"\x28\x00\x08\x00IS" + struct.pack("<H", len(raw)) + raw))
+
+
+def pixel_description_not_one_value(out: Path):
+    """An ordinary CT and twelve of other patients, each a pixel description
+    that does not read (#942, #1056, #870). `-pi-two` holds two values in
+    Photometric Interpretation over Pixel Data: it was refused in CPython's
+    words, which differ between 3.12 (`unhashable type: 'MultiValue'`) and
+    3.14t, so no recording could hold it. `-rows-two` was refused in
+    CPython's `'<' not supported between instances of 'int' and 'list'`.
+    Both now name the element. `-samples-two` keeps pydicom's own sentence,
+    which names Samples per Pixel. `-frames-1a` and `-frames-blank` were
+    refused by Python's `int()`, quoting the value; `-frames-inf` by #870's
+    sentence, which quoted the text and ended in CPython's words. Each now
+    names NumberOfFrames and quotes nothing. Four controls are ingested,
+    as before: `-high-bit-two` (two values in HighBit), `-pi-two-no-pixels`
+    and `-frames-1a-no-pixels` (no Pixel Data, which these elements lay
+    nothing out over) and `-frames-one-and-a-half-jpegls` (NumberOfFrames
+    `1.5` under JPEG-LS Lossless, #1215). The cohort's guard: a later
+    interpreter's wording in any of these rows is a `check` difference."""
+    member = "pixel_description_not_one_value"
+
+    def image(study, label):
+        return ct(member, study=study, pid=f"GOLD-{member}-{label}")
+
+    write(image(1, "good"), out / f"{member}-good.dcm")
+    two = pydicom.config.IGNORE
+    ds = image(2, "pi-two")
+    ds[0x00280004] = pydicom.DataElement(
+        0x00280004, "CS", ["MONOCHROME2", "MONOCHROME1"], validation_mode=two)
+    write(ds, out / f"{member}-pi-two.dcm")
+    ds = image(3, "rows-two")
+    ds[0x00280010] = pydicom.DataElement(0x00280010, "US", [16, 16],
+                                         validation_mode=two)
+    write(ds, out / f"{member}-rows-two.dcm")
+    ds = image(4, "samples-two")
+    ds[0x00280002] = pydicom.DataElement(0x00280002, "US", [1, 1],
+                                         validation_mode=two)
+    write(ds, out / f"{member}-samples-two.dcm")
+    for study, label, text in ((5, "frames-1a", "1A"),
+                               (6, "frames-blank", "  "),
+                               (7, "frames-inf", "inf")):
+        _write_frame_count(image(study, label), out / f"{member}-{label}.dcm",
+                           text)
+    ds = image(8, "high-bit-two")
+    ds[0x00280102] = pydicom.DataElement(0x00280102, "US", [15, 15],
+                                         validation_mode=two)
+    write(ds, out / f"{member}-high-bit-two.dcm")
+    ds = image(9, "pi-two-no-pixels")
+    del ds.PixelData
+    ds[0x00280004] = pydicom.DataElement(
+        0x00280004, "CS", ["MONOCHROME2", "MONOCHROME1"], validation_mode=two)
+    write(ds, out / f"{member}-pi-two-no-pixels.dcm")
+    ds = image(10, "frames-1a-no-pixels")
+    del ds.PixelData
+    _write_frame_count(ds, out / f"{member}-frames-1a-no-pixels.dcm", "1A")
+
+    from pydicom.encaps import encapsulate  # pylint: disable=import-outside-toplevel
+    label = "frames-one-and-a-half-jpegls"
+    ds = ct(member, study=11, rows=4, cols=5, pid=f"GOLD-{member}-{label}",
+            syntax="1.2.840.10008.1.2.4.80")
+    ds.file_meta.MediaStorageSOPClassUID = ds.SOPClassUID = (
+        "1.2.840.10008.5.1.4.1.1.7")
+    ds.Modality = "OT"
+    ds.SamplesPerPixel, ds.PlanarConfiguration = 3, 0
+    ds.PhotometricInterpretation = "RGB"
+    ds.BitsAllocated, ds.BitsStored, ds.HighBit = 8, 8, 7
+    ds[0x7FE00010] = pydicom.DataElement(
+        0x7FE00010, "OB", encapsulate([_PLANAR_JPEGLS], has_bot=True))
+    ds[0x7FE00010].is_undefined_length = True
+    _write_frame_count(ds, out / f"{member}-{label}.dcm", "1.5")
+
+
+def control_character_in_a_refusal(out: Path):
+    """An ordinary CT and one of another patient whose Photometric
+    Interpretation is `MO<ESC>NO`, over Pixel Data (#1076). pydicom refuses
+    it in a sentence quoting the label, and the raw ESC (0x1b) went into
+    the `ERROR` row, `IngestSummary.failures`, the console line and the
+    report. Each now holds `\\x1b`, as `repr()` writes it; the row's key
+    is the path as walked."""
+    member = "control_character_in_a_refusal"
+    write(ct(member, study=1, pid=f"GOLD-{member}-good"),
+          out / f"{member}-good.dcm")
+    ds = ct(member, study=2, pid=f"GOLD-{member}-esc")
+    ds[0x00280004] = pydicom.DataElement(
+        0x00280004, "CS", "MO\x1bNO", validation_mode=pydicom.config.IGNORE)
+    write(ds, out / f"{member}-esc.dcm")
+
+
 def ybr_ict_source(out: Path):
     """A 4x5 three-sample Secondary Capture labelled `YBR_ICT` over native
     8-bit samples, Planar Configuration 0 (#1080). The JPEG 2000 export
@@ -1539,7 +1644,8 @@ MEMBERS = {f.__name__: f for f in (
     decode_refusal_words, icon_label_samples,
     whole_codestreams, trailing_bytes, signed_bad_header,
     icon_without_pixels, pixels_elsewhere, ybr_ict_source,
-    text_the_file_cannot_encode)}
+    text_the_file_cannot_encode, pixel_description_not_one_value,
+    control_character_in_a_refusal)}
 
 
 def build(out: Path = COHORT, only=None) -> list:
