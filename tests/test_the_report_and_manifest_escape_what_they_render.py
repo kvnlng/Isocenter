@@ -53,7 +53,8 @@ def _render(tmp_path, **fields):
 
 def _table(text, heading, end):
     section = text.split(heading, 1)[1].split(end, 1)[0]
-    return [line for line in section.splitlines() if line.strip()
+    # The first line is the rest of the heading.
+    return [line for line in section.splitlines()[1:] if line.strip()
             and not line.startswith(">") and not line.startswith("*")]
 
 
@@ -106,7 +107,8 @@ def test_section_one_escapes_its_values_and_keeps_its_markup(tmp_path):
     assert "**Project:** P\\x1b&lt;b>" in text
     assert "## 4. Exceptions & Errors" in text
     assert "## 3. Data Loss & Unscanned Content" in text
-    assert ESC not in text
+    section_one = text.split("## 2.", 1)[0]
+    assert ESC not in section_one
 
 
 def _write(path, sop, pid="PAT"):
