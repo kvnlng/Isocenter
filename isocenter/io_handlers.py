@@ -10232,6 +10232,44 @@ def _write_through_plugin(ds, ctx: ExportContext) -> Optional[str]:
     return path
 
 
+#: The two SOP UIDs: the instance's field, and the element the dataset
+#: is merged from. `(0008,0016)` and `(0008,0018)`, in tag order.
+_SOP_UIDS = (("SOP Class UID", "0008,0016", "sop_class_uid"),
+             ("SOP Instance UID", "0008,0018", "sop_instance_uid"))
+
+
+def _refuse_a_sop_uid_the_file_cannot_encode(inst) -> None:
+    """Refuse an instance whose SOP Class or SOP Instance UID holds text a
+    UI cannot hold (#1037, owner ruling Q2 of 2026-11-25).
+
+    Both the field (`inst.sop_class_uid`, `inst.sop_instance_uid`) and the
+    attribute (`(0008,0016)`, `(0008,0018)`) are asked: the file meta is
+    written from the fields, the dataset's elements from the attributes,
+    and `set_attr` writes the attribute alone.
+
+    Raises:
+        ValueError: Naming the element, never a character or the value.
+    """
+    # Not the per-element gate in `_merge`: the file meta repeats each
+    # UID (`_create_ds`), so the element cannot be dropped alone, and a
+    # file written with a file meta but no SOP element would not be a
+    # DICOM file. Before X6 the whole file failed inside `dcmwrite` with
+    # `TypeError: function takes exactly 5 arguments (1 given)`: pydicom's
+    # `tag_in_exception` cannot rebuild a `UnicodeEncodeError` from one
+    # string. #1037 put that on the parent's unpickle; it was measured in
+    # the worker, and under threads, on both interpreters. `_merge` leaves
+    # both tags alone (`_ENCODED_ELSEWHERE`), because this has run.
+    for name, tag, field in _SOP_UIDS:
+        for value in (getattr(inst, field, None), inst.attributes.get(tag)):
+            try:
+                _refuse_text_the_file_cannot_encode("UI", _export_value(value))
+            except ValueError:
+                raise ValueError(
+                    f"{name} ({tag}) holds text that a UI cannot hold, and "
+                    f"the file meta repeats it; the file is not "
+                    f"written") from None
+
+
 def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
     """
     Worker function to export a single instance.
@@ -10268,6 +10306,9 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # reads `ctx.output_path`, which is `""` for it.
         if ctx.refusal is not None:
             raise ctx.refusal
+        # After #1019's refusal (a UID that cannot name the file answers
+        # first) and before the dataset is built (#1037).
+        _refuse_a_sop_uid_the_file_cannot_encode(ctx.instance)
 
         built = _build_export_dataset(ctx, losses, corrections, warnings)
         # A plugin gets the dataset the DICOM export would write and writes
