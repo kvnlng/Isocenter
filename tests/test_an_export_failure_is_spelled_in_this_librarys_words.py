@@ -13,6 +13,19 @@ recommended option):
   ending `(caused by RuntimeError: Integrity Error: ...)`, a repeat of the
   message the row did not carry. `ExportError` wrote `.. See` after a
   reason ending in a period.
+- **#1077.** `write_tree()`'s closing `RuntimeError` quoted `str()` of the
+  first exception: no class, and an `OSError`'s path. It is spelled as the
+  row spells it.
+- **#1063, #1078, Q6, Q7, Q8.** Under AE, AS, CS, DA, DT, TM, UI and UR
+  pydicom 3.0.2 encodes text in ISO 8859-1 whatever `(0008,0005)` says,
+  and decodes `bytes` as UTF-8 at `add_new`. A `str` holding a character
+  above U+00FF, or `bytes` whose UTF-8 text holds one, failed the whole
+  file with `TypeError: function takes exactly 5 arguments (1 given)`,
+  naming nothing; `bytes` that do not decode were lost under a row in
+  CPython's words, quoting a byte and its offset. Each now costs its
+  element under one row in this library's words. An icon item that loses
+  its label is withheld (Q6); a private element recorded under one of
+  the eight loses its element under a PRIVATE row (Q8).
 """
 import glob
 import os
@@ -20,11 +33,29 @@ import re
 import shutil
 import sqlite3
 
+import pydicom
 import pytest
 from pydicom.data import get_testdata_file
+from pydicom.dataset import Dataset
+from pydicom.sequence import Sequence
 
 from isocenter.io_handlers import ExportError, _export_failure_reason
 from isocenter.session import DicomSession
+from test_the_exporter_writes_the_python_value import (
+    _PASS, TEXT_TAGS, _element, _merged, _run, _through_set_attr)
+
+_REVIEW = ["REVIEW_REQUIRED"]
+
+#: The eight VRs pydicom encodes in ISO 8859-1 whatever the file's
+#: character set says, one standard tag each that CT_small's IOD does not
+#: require (so losing it draws no Type 1 or Type 2 WARNING).
+LATIN_1_TAGS = {vr: TEXT_TAGS[vr]
+                for vr in ("AE", "AS", "CS", "DA", "DT", "TM", "UI", "UR")}
+
+#: U+FF21, FULLWIDTH LATIN CAPITAL LETTER A.
+FULLWIDTH_A = "\uff21"
+#: U+212B, ANGSTROM SIGN: a `\w` character above U+00FF.
+ANGSTROM = "\u212b"
 
 
 @pytest.fixture(autouse=True)
@@ -248,3 +279,332 @@ def test_write_tree_quotes_a_string_error_as_it_stands(tmp_path, monkeypatch):
                                  show_progress=False)
     assert str(raised.value) == (f"Export incomplete. 1 failed. First error: "
                                  f"{said}")
+
+
+# -- #1063, #1078: text the file cannot encode costs its element --------------
+
+def _str_row(tag, vr):
+    return ("DATA_LOSS", "STANDARD",
+            f"Tag {tag} not exported (data loss): ValueError: a str holding "
+            f"a character above U+00FF is not text {vr} can hold")
+
+
+def _bytes_row(tag, vr, scope="STANDARD"):
+    return ("DATA_LOSS", scope,
+            f"Tag {tag} not exported (data loss): ValueError: bytes that do "
+            f"not decode as UTF-8 to text {vr} can hold")
+
+
+@pytest.mark.parametrize("vr, tag", sorted(LATIN_1_TAGS.items()))
+def test_a_str_above_latin_1_costs_its_element(tmp_path, vr, tag):
+    """T5. Red before: the whole file failed with `TypeError: function
+    takes exactly 5 arguments (1 given)`."""
+    result = _run(tmp_path / "out", _through_set_attr(tag, FULLWIDTH_A))
+    assert result["written"] == 1, result
+    assert _element(result, tag) is None
+    assert result["rows"] == [_str_row(tag, vr)]
+    assert result["grade"] == _PASS
+
+
+@pytest.mark.parametrize("vr, tag", sorted(LATIN_1_TAGS.items()))
+def test_bytes_whose_text_is_above_latin_1_cost_their_element(tmp_path, vr,
+                                                              tag):
+    """T5b. UTF-8 bytes of `W` and U+212B: pydicom decodes them at
+    `add_new`, and the write failed as the `str` did. (U+00C5 would not
+    test the rule: its text re-encodes, and is written transcoded.)"""
+    given = ("W" + ANGSTROM).encode("utf-8")
+    result = _run(tmp_path / "out", _through_set_attr(tag, given))
+    assert result["written"] == 1, result
+    assert _element(result, tag) is None
+    assert result["rows"] == [_bytes_row(tag, vr)]
+    assert result["grade"] == _PASS
+
+
+@pytest.mark.parametrize("vr, tag", sorted(LATIN_1_TAGS.items()))
+def test_bytes_that_do_not_decode_are_named_in_this_librarys_words(tmp_path,
+                                                                  vr, tag):
+    """T13 (#1078). The element was lost before too, under CPython's
+    sentence: `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in
+    position 1: unexpected end of data`, a byte of the value and its
+    offset."""
+    result = _run(tmp_path / "out", _through_set_attr(tag, b"C\xdf"))
+    assert result["written"] == 1, result
+    assert _element(result, tag) is None
+    assert result["rows"] == [_bytes_row(tag, vr)]
+    detail = result["rows"][0][2]
+    for word in ("0x", "position", "utf-8' codec", "\\xdf"):
+        assert word not in detail, detail
+
+
+@pytest.mark.parametrize("tag, vr", [("0008,1090", "LO"), ("0008,0094", "SH")])
+def test_bytes_that_do_not_decode_under_lo_or_sh_are_written_as_held(
+        tmp_path, tag, vr):
+    """T14 (X5 ruling Q2, unchanged): outside the eight VRs pydicom keeps
+    the bytes, and they are written as given."""
+    result = _run(tmp_path / "out", _through_set_attr(tag, b"C\xdf"))
+    assert result["written"] == 1, result
+    assert _element(result, tag) == (vr, b"C\xdf")
+    assert result["rows"] == []
+
+
+def _merged_alone(tag, value):
+    raw, losses, notes = _merged({tag: value})
+    assert notes == []
+    return raw(tag), losses
+
+
+@pytest.mark.parametrize("tag, value, written", [
+    ("0008,0061", "\xc5", ("CS", b"\xc5 ")),
+    ("0008,0061", ["A", "B"], ("CS", b"A\\B ")),
+    # Under LO pydicom writes `?` for each such character, with no row:
+    # not this gate's (filed as #1212).
+    ("0008,1090", FULLWIDTH_A + "B", ("LO", b"?B")),
+    # UTF-8 text at or below U+00FF under the eight VRs is written
+    # re-encoded in ISO 8859-1, as before (owner ruling Q7).
+    ("0008,0061", "WX\xc5".encode("utf-8"), ("CS", b"WX\xc5 ")),
+    ("0008,1090", "WX\xc5".encode("utf-8"), ("LO", b"WX\xc3\x85"))],
+    ids=["latin-1-letter", "a-list", "lo-above-latin-1",
+         "cs-utf-8-latin-1", "lo-utf-8-latin-1"])
+def test_what_the_file_can_encode_is_written_as_before(tag, value, written):
+    """T7. The controls: a gate that over-reaches is red here."""
+    got, losses = _merged_alone(tag, value)
+    assert got == written
+    assert losses == []
+
+
+@pytest.mark.parametrize("empty", [None, "", []], ids=["None", "str", "list"])
+@pytest.mark.parametrize("vr, tag", sorted(LATIN_1_TAGS.items()))
+def test_the_zero_length_element_is_written_under_each_of_the_eight(
+        vr, tag, empty):
+    """T7. The zero-length element passes the gate."""
+    got, losses = _merged_alone(tag, empty)
+    assert got == (vr, b"")
+    assert losses == []
+
+
+@pytest.mark.parametrize("vr, tag", sorted(LATIN_1_TAGS.items()))
+def test_a_list_member_above_latin_1_costs_the_element(vr, tag):
+    """A member of a list is judged as the value is."""
+    got, losses = _merged_alone(tag, ["A", FULLWIDTH_A])
+    assert got is None
+    assert [("DATA_LOSS",) + loss for loss in losses] == [_str_row(tag, vr)]
+
+
+def _with_ob(*elements):
+    """A `source` editor: each `(tag, bytes)` stated OB in the input file,
+    so the store holds `bytes` for a tag the dictionary calls text."""
+    def edit(ds):
+        for tag, raw in elements:
+            ds.add_new(tag, "OB", raw)
+    return edit
+
+
+def _no_edit(_inst, _item, _session):
+    return None
+
+
+_BODY_PART_ABOVE = ("W" + ANGSTROM).encode("utf-8")
+_CONTENT_DATE_FULLWIDTH = "２０２００１０１" \
+    .encode("utf-8")
+
+
+@pytest.mark.parametrize("reopen", [False, True], ids=["live", "reopened"])
+@pytest.mark.parametrize("tag, raw, vr", [
+    ("0018,0015", _BODY_PART_ABOVE, "CS"),
+    ("0008,0023", _CONTENT_DATE_FULLWIDTH, "DA")],
+    ids=["body-part-examined", "content-date"])
+def test_a_source_file_stating_ob_for_such_text_is_exported(tmp_path, tag, raw,
+                                                            vr, reopen):
+    """T5c (owner ruling Q7). Red before: the whole file failed."""
+    g, e = (int(part, 16) for part in tag.split(","))
+    result = _run(tmp_path / "out", _no_edit, reopen=reopen,
+                  source=_with_ob(((g << 16) | e, raw)))
+    assert result["instance"].attributes[tag] == raw
+    assert result["written"] == 1, result
+    assert _element(result, tag) is None
+    assert result["rows"] == [_bytes_row(tag, vr)]
+
+
+@pytest.mark.parametrize("reopen", [False, True], ids=["live", "reopened"])
+def test_a_source_file_stating_ob_for_latin_1_text_is_written_as_before(
+        tmp_path, reopen):
+    """T5d (owner ruling Q7: the re-encoding stays). Under CS the UTF-8
+    bytes of `WX` and U+00C5 are written re-encoded in ISO 8859-1; under
+    LO they are written as held. No row either way."""
+    raw = "WX\xc5".encode("utf-8")
+    result = _run(tmp_path / "out", _no_edit, reopen=reopen,
+                  source=_with_ob((0x00180015, raw), (0x00081090, raw)))
+    assert result["written"] == 1, result
+    assert _element(result, "0018,0015") == ("CS", b"WX\xc5 ")
+    assert _element(result, "0008,1090") == ("LO", raw)
+    assert result["rows"] == []
+
+
+def test_a_study_uid_owner_above_latin_1_fails_the_file_in_our_words(
+        tmp_path):
+    """T9. The owner's stamp goes through `_merge_stamp`, which fails the
+    file in its own words (#1009). Red before: `function takes exactly 5
+    arguments (1 given)`."""
+    def edit(inst, _item, session):
+        (patient,) = session.store.patients
+        patient.studies[0].study_instance_uid = "1.2." + ANGSTROM
+        return inst.sop_instance_uid
+
+    result = _run(tmp_path / "out", edit)
+    uid = result["edit"]
+    assert isinstance(result["written"], ExportError), result
+    assert result["file"] is None
+    assert result["rows"] == [(
+        "ERROR", None,
+        f"Export failed for instance {uid}: ValueError: the owner's value for "
+        f"0020,000d cannot be written (ValueError: a str holding a character "
+        f"above U+00FF is not text UI can hold); the file is not written")]
+
+
+# -- The label (0028,0004) ---------------------------------------------------
+
+SR_STORAGE = "1.2.840.10008.5.1.4.1.1.88.11"
+
+
+def _sr_without_pixels(ds):
+    """Make CT_small a pixel-less SR-shaped instance: no pixel element and
+    no image descriptors, so the pixel-less arm writes it."""
+    for keyword in ("PixelData", "Rows", "Columns", "BitsAllocated",
+                    "BitsStored", "HighBit", "PixelRepresentation",
+                    "SamplesPerPixel", "PhotometricInterpretation",
+                    "SmallestImagePixelValue", "LargestImagePixelValue"):
+        if keyword in ds:
+            delattr(ds, keyword)
+    ds.SOPClassUID = SR_STORAGE
+    ds.file_meta.MediaStorageSOPClassUID = SR_STORAGE
+    ds.Modality = "SR"
+
+
+def test_a_pixel_less_label_above_latin_1_costs_its_element(tmp_path):
+    """T6c. A label without pixels describes nothing; it is dropped with
+    one row and the file written. Red before: no file
+    (`test_a_fallback_no_file_can_hold_is_left_to_fail`)."""
+    fullwidth = "ＲＧＢ"
+    result = _run(tmp_path / "out", _through_set_attr("0028,0004", fullwidth),
+                  source=_sr_without_pixels)
+    assert result["written"] == 1, result
+    assert _element(result, "0028,0004") is None
+    assert result["rows"] == [_str_row("0028,0004", "CS")]
+
+
+ICON = "0088,0200"
+
+
+def _with_icon(ds):
+    icon = Dataset()
+    icon.Rows = icon.Columns = 2
+    icon.BitsAllocated = icon.BitsStored = 8
+    icon.HighBit, icon.SamplesPerPixel, icon.PixelRepresentation = 7, 1, 0
+    icon.PhotometricInterpretation = "MONOCHROME2"
+    icon.add_new(0x7FE00010, "OB", bytes(range(4)))
+    ds.IconImageSequence = Sequence([icon])
+
+
+def _icon_label(value):
+    def edit(inst, _item, _session):
+        inst.sequences[ICON].items[0].set_attr("0028,0004", value)
+    return edit
+
+
+def _icon_row(reason):
+    return ("DATA_LOSS", "STANDARD",
+            f"Icon Image Sequence item at 0088,0200[0] "
+            f"was not exported: its Photometric Interpretation "
+            f"(0028,0004) could not be written ({reason}), and an icon item's "
+            f"pixels without their label describe no image (PS3.3 "
+            f"C.7.6.1.1.6).")
+
+
+@pytest.mark.parametrize("value, reason", [
+    ("ＲＧＢ", "ValueError: a str holding a character above "
+                           "U+00FF is not text CS can hold"),
+    (b"rg\xdf", "ValueError: bytes that do not decode as UTF-8 to text CS "
+                "can hold")],
+    ids=["fullwidth", "undecodable-bytes"])
+def test_an_icon_that_loses_its_label_is_withheld(tmp_path, value, reason):
+    """T6b (owner ruling Q6). Red before: the fullwidth label failed the
+    whole file, and the undecodable bytes (#1078 case C) wrote the icon
+    with its pixels and no label."""
+    result = _run(tmp_path / "out", _icon_label(value), source=_with_icon)
+    assert result["written"] == 1, result
+    assert "IconImageSequence" not in result["ds"]
+    assert result["rows"] == [_icon_row(reason)]
+
+
+def test_an_icon_with_its_label_is_written_as_before(tmp_path):
+    """The control: an icon whose label is written keeps its item."""
+    result = _run(tmp_path / "out", _no_edit, source=_with_icon)
+    assert result["written"] == 1, result
+    (icon,) = result["ds"].IconImageSequence
+    assert icon.PhotometricInterpretation == "MONOCHROME2"
+    assert result["rows"] == []
+
+
+# -- Q8: a private element recorded under one of the eight --------------------
+
+PRIVATE_TAG = "0011,1001"
+
+
+def _private_cs(ds):
+    ds.add_new(0x00110010, "LO", "ACME")
+    ds.add_new(0x00111001, "CS", "A")
+
+
+def test_a_private_element_recorded_cs_loses_its_element_under_a_private_row(
+        tmp_path):
+    """T8 (owner ruling Q8: no re-VR). Red before: the recorded VR was
+    kept (`_value_fits_vr` skips the repertoire) and the whole file
+    failed."""
+    result = _run(tmp_path / "out",
+                  _through_set_attr(PRIVATE_TAG, "ＸＹ"),
+                  source=_private_cs)
+    assert result["instance"].attribute_vrs.get(PRIVATE_TAG) == "CS"
+    assert result["written"] == 1, result
+    assert _element(result, PRIVATE_TAG) is None
+    assert result["rows"] == [
+        ("DATA_LOSS", "PRIVATE",
+         f"Tag {PRIVATE_TAG} not exported (data loss): ValueError: a str "
+         f"holding a character above U+00FF is not text CS can hold")]
+    assert result["grade"] == _REVIEW
+
+
+def _configured(key):
+    def edit(inst, _item, session):
+        config = os.path.join(os.path.dirname(session.persistence_file),
+                              "config.yaml")
+        with open(config, "w", encoding="utf-8") as handle:
+            handle.write(
+                "privacy_profile: basic\nremove_private_tags: false\n"
+                f"phi_tags:\n  '{key}':\n    action: REPLACE\n"
+                "    value: \"ＸＹ\"\n")
+        session.load_config(config)
+        session.anonymize(session.audit())
+        return inst.attributes.get(PRIVATE_TAG)
+    return edit
+
+
+@pytest.mark.parametrize("reopen", [False, True], ids=["live", "reopened"])
+@pytest.mark.parametrize("key", [PRIVATE_TAG, '0011,"ACME",01'],
+                         ids=["plain-key", "creator-key"])
+def test_a_configurations_private_value_the_file_cannot_encode(tmp_path, key,
+                                                               reopen):
+    """T8b. The configuration door: both loaders accept a private value
+    on purpose (`_dictionary_vr_refuses` returns None for an odd group),
+    and the whole file failed. `CONFIG_VERSION` stays 2.0 (owner ruling
+    Q9)."""
+    result = _run(tmp_path / "out", _configured(key), reopen=reopen,
+                  source=_private_cs)
+    assert result["edit"] == "ＸＹ"
+    assert result["written"] == 1, result
+    assert _element(result, PRIVATE_TAG) is None
+    private = [row for row in result["rows"] if row[1] == "PRIVATE"]
+    assert private == [
+        ("DATA_LOSS", "PRIVATE",
+         f"Tag {PRIVATE_TAG} not exported (data loss): ValueError: a str "
+         f"holding a character above U+00FF is not text CS can hold")]
+    assert not [row for row in result["rows"] if row[0] == "ERROR"]
