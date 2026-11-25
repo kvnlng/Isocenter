@@ -163,9 +163,10 @@ def register(name: str, exporter_cls) -> None:
             interactive prompt, or under a script's main guard).
     """
     if name in _BUILT_IN_NAMES:
+        # #783. No issue number in the text: a user cannot act on one (#811).
         raise ValueError(
             f"{name!r} is a built-in export format's name, and cannot be "
-            f"registered over (#783). Register {exporter_cls!r} under "
+            f"registered over. Register {exporter_cls!r} under "
             f"another name.")
     if not isinstance(exporter_cls, type):
         raise TypeError(
@@ -180,8 +181,9 @@ def register(name: str, exporter_cls) -> None:
             f"{exporter_cls!r} cannot be registered as the {name!r} "
             f"exporter: it does not implement "
             f"write(self, dataset, item, folder, **options)."
+            # The 1.1 shape is #783's; no issue number in the text (#811).
             + (" It implements export(session, folder, **options), the "
-               "1.0 shape, which 1.1 replaced (#783): an exporter is "
+               "1.0 shape, which 1.1 replaced: an exporter is "
                "handed the dataset the DICOM export would write, one "
                "instance at a time, and never the session." if old else ""))
     options = getattr(exporter_cls, "options", frozenset())
