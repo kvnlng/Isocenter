@@ -10680,10 +10680,9 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # `_export_failure_reason`, which also leaves out the traceback
         # pydicom's writer puts in its message (#1053), and the cause,
         # which the parent's pickled copy no longer holds (#1083).
-        #
+        named = f"instance {uid}" if uid else _NO_SOP_UID
         # Through `printable` (#1021): a UID or a reason holding ESC runs
         # as an escape sequence in the terminal that prints this line.
-        named = f"instance {uid}" if uid else _NO_SOP_UID
         print(printable(f"ERROR: Export failed for {named}: "
                         f"{_export_failure_reason(e)}"), file=sys.stderr)
         return ExportOutcome(ok=False, output_path=ctx.output_path,
