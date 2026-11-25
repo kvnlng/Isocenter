@@ -121,7 +121,8 @@ def _write(path, sop, pid="PAT"):
         ds.save_as(path)
 
 
-def test_a_refused_export_renders_escaped_in_the_report(tmp_path, caplog):
+def test_a_refused_export_renders_escaped_in_the_report(tmp_path, caplog,
+                                                        capfd):
     """T3b and T3g. A UID holding `<script>` or ESC, refused at export:
     report.md holds neither raw; the stored row and the console line hold
     `\\x1b`, and the row's key is the UID as held."""
@@ -155,6 +156,13 @@ def test_a_refused_export_renders_escaped_in_the_report(tmp_path, caplog):
     assert len(console) == 2, console
     assert all(ESC not in line for line in console), console
     assert any("A\\x1bB" in line for line in console), console
+
+    # The worker's own stderr line, written in another process. (pydicom's
+    # own warnings on stderr quote the raw UID; they are not ours.)
+    err = capfd.readouterr().err
+    assert "ERROR: Export failed for instance A\\x1bB: " in err, err
+    assert f"ERROR: Export failed for instance A{ESC}B" not in err, err
+    assert f"ERROR: A{ESC}B" not in err, err
 
 
 def test_rows_stored_raw_by_a_1_0_store_render_escaped(tmp_path):
