@@ -9,7 +9,7 @@ file again (measured on 9646b338: 0 of 3 stored, all 3 read again).
 
 Now `Session.ingest()` saves what this call linked, after the pass-lock
 is released, logs one `WARNING` line naming the exception and the count,
-and raises the same exception (owner ruling X8-Q9, 2026-11-25). No audit
+and raises the same exception (owner ruling of 2026-11-25 on #666). No audit
 row: an interruption is not a fact about the data, and a row would cost
 every interrupted-then-resumed run its PASS. When the call linked nothing,
 nothing is saved or logged. When the save itself fails, the original

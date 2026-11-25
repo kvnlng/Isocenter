@@ -17,9 +17,9 @@ after the patient and the study were attached, so the refused file left an
 empty patient and study that the end-of-ingest save stored.
 
 Now every object and every row a file owes is built first, the rows are
-queued, and only then is the graph changed (owner ruling X8-Q8,
-2026-11-25). A file refused anywhere before its link leaves no row of its
-own but its `ERROR`, and nothing in the graph.
+queued, and only then is the graph changed (owner ruling of 2026-11-25
+on #997). A file refused anywhere before its link leaves no row of its own
+but its `ERROR`, and nothing in the graph.
 
 No natural input reaches the link's failure: each test injects it, as
 `tests/test_ingest_failure_audit.py` does (`io_handlers.Patient` made to

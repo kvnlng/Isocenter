@@ -3484,7 +3484,7 @@ class DicomSession:
         logs one `WARNING` line naming the exception and the count. It
         writes no audit row: an interruption is not a fact about the data
         in the store, and a row would cost every interrupted-then-resumed
-        run its PASS (owner ruling X8-Q9, 2026-11-25).
+        run its PASS (owner ruling of 2026-11-25 on #666).
 
         A save that raises an `Exception` is logged in one `WARNING` line,
         and the same sentence is added to `exc` as a note, so the caller
