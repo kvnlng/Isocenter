@@ -14772,8 +14772,8 @@ class DicomExporter:
 
     @staticmethod
     def _take_copies_a_stamp_replaces(losses, start, *stamps):
-        """Take out the text gate's rows for the instance's own copies of
-        tags an owner stamps.
+        """Take out every row for the instance's own copies of tags an
+        owner stamps.
 
         Args:
             losses (list): The worker's `(scope, detail)` rows, edited in
@@ -14782,40 +14782,28 @@ class DicomExporter:
             start (int): Where that merge began appending.
             *stamps (dict): The owner mappings `_merge_stamp` will write.
         """
-        # Second delta review of #1009, N2; owner ruling of 2026-10-09 on
-        # #1028. An instance's copy of Patient ID or Study Date holding a
-        # number got `Tag 0010,0020 not exported (data loss)` once the
-        # text gate refused it (#939), beside a file holding the tag with
-        # its owner's value. Before the gate pydicom took the number at
-        # `add_new`, the stamp replaced it, and there was no row: the copy
-        # is never what the file carries.
+        # #1029, owner ruling Q4 of 2026-11-25. The file carries the
+        # owner's stamp, never the instance's copy: `export_stamp_attributes`
+        # maps all five stamped tags, and `_merge_stamp` either writes the
+        # owner's value or fails the file. So a row saying the copy was
+        # "not exported" is never true of a file that is written.
         #
-        # - **Only the rows the gate added.** A copy under PN or UI was
-        #   refused by pydicom at `add_new` before the gate and had a row
-        #   in every release; so had `bytes` that do not decode. Those
-        #   rows stay, as untrue as they were, and are #1029's. The gate's
-        #   own are told by its sentence under a VR other than PN and UI.
-        # - **Never put back.** With no file written there was no such
-        #   row before the gate either.
+        # - **Every row, whatever its reason.** Until X6 only the rows the
+        #   text gate added (#939, #1028, #1014) were taken out; those
+        #   pydicom wrote at `add_new` (a number under PN or UI, `bytes`
+        #   that do not decode under DA or UI) stayed, beside a file
+        #   holding the owner's value. Measured: 15 of 25 cells, live and
+        #   reopened. They were STANDARD, so no grade moves.
         # - **Taken out before the sequences are merged.** A nested
         #   item's Patient ID is no owner's to stamp. Since #1078 its row
         #   names the sequence (`Tag (0088,0200) > 0010,0020 not
         #   exported`), so the prefix below never matches it; the order
         #   is kept so the instance's rows are the only ones looked at.
-        # - **The backslash row under every text VR, PN and UI included**
-        #   (X5, #1014). A list member holding a backslash was written and
-        #   then stamped over, with no row, under all fifteen; its row is
-        #   new, so it is taken out wherever the owner stamps.
         # - **Matched on the row's own prefix**, the one `_merge` writes.
         stamped = tuple(f"Tag {tag} not exported" for attrs in stamps
                         for tag in attrs)
-        gates = tuple(f"is not text, and {vr} holds text"
-                      for vr in sorted(_TEXT_VRS - {"PN", "UI"})) + tuple(
-            f"several values, and {vr} holds one per member"
-            for vr in sorted(_TEXT_VRS))
         losses[start:] = [row for row in losses[start:]
-                          if not (row[1].startswith(stamped)
-                                  and row[1].endswith(gates))]
+                          if not row[1].startswith(stamped)]
 
     @staticmethod
     def _merge(ds, attrs, losses=None, vrs=None, *, revrs=None, within="",
