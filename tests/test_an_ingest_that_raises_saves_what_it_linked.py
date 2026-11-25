@@ -231,8 +231,12 @@ def test_a_linked_files_rows_are_saved_with_it(tmp_path, monkeypatch):
     counted (`on_linked`). The save stores the whole graph, so it stores the second file
     too, and its row with it, because the row was queued before the link.
 
-    Red if the rows are queued after the link: the second file is then
-    stored without the row that bars its PASS.
+    Red if the rows are queued after the file is counted (after
+    `on_linked`): the second file is then stored without the row that
+    bars its PASS. Rows queued after the link but before the count are
+    written before this interrupt falls, so this test passes under that
+    mutant; `test_the_rows_are_queued_before_the_link` (T4f) is the one
+    that kills it.
     """
     _in_process(monkeypatch)
     paths = _three(tmp_path / "in")
