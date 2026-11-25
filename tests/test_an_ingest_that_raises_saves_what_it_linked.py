@@ -226,21 +226,40 @@ def test_the_count_is_this_calls_links_not_earlier_edits(
 
 
 def test_a_linked_files_rows_are_saved_with_it(tmp_path, monkeypatch):
-    """T5f. The first file owes a HighBit row and is linked; the second is
-    interrupted. The store holds the first file and its row. Red if the
-    rows are queued after the link and the interrupt falls between."""
+    """T5f. The first file is linked and counted. The second owes a HighBit
+    row, and the interrupt falls once it is linked, before it is
+    counted (`on_linked`). The save stores the whole graph, so it stores the second file
+    too, and its row with it, because the row was queued before the link.
+
+    Red if the rows are queued after the link: the second file is then
+    stored without the row that bars its PASS.
+    """
     _in_process(monkeypatch)
-    paths = _three(tmp_path / "in",
-                   edit_first=lambda ds: setattr(ds, "HighBit", 11))
+    paths = _three(tmp_path / "in")
     import pydicom  # pylint: disable=import-outside-toplevel
-    uid = pydicom.dcmread(paths[0]).SOPInstanceUID
-    _interrupt_at_link(monkeypatch, 2)
+    ds = pydicom.dcmread(paths[1])
+    ds.HighBit = 11
+    ds.save_as(paths[1])
+    real = io_handlers.DicomImporter.import_files
+    calls = []
+
+    def import_files(*args, on_linked=None, **kwargs):
+        def counted():
+            calls.append(1)
+            if len(calls) == 2:
+                raise KeyboardInterrupt
+            on_linked()
+        return real(*args, on_linked=counted, **kwargs)
+
+    monkeypatch.setattr(io_handlers.DicomImporter, "import_files",
+                        staticmethod(import_files))
     db = str(tmp_path / "s.db")
     with DicomSession(persistence_file=db) as session:
         with pytest.raises(KeyboardInterrupt):
             session.ingest(str(tmp_path / "in"))
-    assert row_counts(db) == (1, 1, 1, 1)
-    assert [(a, e) for a, e, _d in _audit(db)] == [("WARNING", uid)]
+    assert row_counts(db)[3] == 2
+    assert [(a, e) for a, e, _d in _audit(db)] == [
+        ("WARNING", ds.SOPInstanceUID)]
 
 
 def test_the_save_runs_with_the_pass_lock_released(tmp_path, monkeypatch):

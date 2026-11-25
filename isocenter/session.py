@@ -3475,6 +3475,45 @@ class DicomSession:
     # INGESTION
     # =========================================================================
 
+    def _save_after_a_raised_ingest(self, exc: BaseException, linked: int):
+        """Save the files an `ingest()` linked before it raised `exc` (#666).
+
+        Called by `ingest()` after its pass-lock is released, then
+        `ingest()` re-raises `exc`. With nothing linked it does nothing:
+        no save and no log line. Otherwise it saves the whole graph and
+        logs one `WARNING` line naming the exception and the count. It
+        writes no audit row: an interruption is not a fact about the data
+        in the store, and a row would cost every interrupted-then-resumed
+        run its PASS (owner ruling X8-Q9, 2026-11-25).
+
+        A save that raises an `Exception` is logged in one `WARNING` line,
+        and the same sentence is added to `exc` as a note, so the caller
+        still gets `exc`. Anything else the save raises (a second Ctrl-C)
+        is not caught, and carries `exc` as its `__context__`.
+
+        Args:
+            exc (BaseException): What `ingest()` raised.
+            linked (int): How many files this `ingest()` linked.
+        """
+        if not linked:
+            return
+        name = type(exc).__name__
+        try:
+            self.save(sync=True)
+        except Exception as save_exc:  # pylint: disable=broad-except
+            sentence = (
+                f"ingest() raised {name} after linking {linked} file(s), "
+                f"and saving them failed ({describe_exception(save_exc)}); "
+                "they are not saved. Call save() to try again before "
+                "close().")
+            get_logger().warning(sentence)
+            exc.add_note(sentence)
+            return
+        get_logger().warning(
+            "ingest() raised %s after linking %d file(s); they were saved. "
+            "Ingest the folder again to read the rest: files already in the "
+            "store are skipped.", name, linked)
+
     def ingest(self, directory: str):
         """
         Ingest every DICOM file under a directory into the session store.
@@ -3610,17 +3649,32 @@ class DicomSession:
         # pools of its own; the shared pool is replaced below, outside
         # both blocks, because `_restart_executor` takes `_ingest_lock`,
         # which is never taken with the pass-lock held.
+        #
+        # `linked` counts this call's links (#666), so that an ingest that
+        # raises saves only when it linked something. Not
+        # `has_unsaved_changes`, which also counts edits made before
+        # this call.
         broken = []
-        with self._ingest_executor() as executor:
-            with self.store_backend._hold_pass_lock():
-                # Pass Sidecar Manager for eager pixel writing
-                summary = DicomImporter.import_files(
-                    [directory],
-                    self.store,
-                    executor=executor,
-                    sidecar_manager=self.store_backend.sidecar,
-                    store_backend=self.store_backend,
-                    on_executor_broken=broken.append)
+        linked = []
+        try:
+            with self._ingest_executor() as executor:
+                with self.store_backend._hold_pass_lock():
+                    # Pass Sidecar Manager for eager pixel writing
+                    summary = DicomImporter.import_files(
+                        [directory],
+                        self.store,
+                        executor=executor,
+                        sidecar_manager=self.store_backend.sidecar,
+                        store_backend=self.store_backend,
+                        on_executor_broken=broken.append,
+                        on_linked=lambda: linked.append(1))
+        except BaseException as exc:
+            # After both blocks have exited, where the save of a
+            # completed ingest runs: never inside the pass-lock. The
+            # broken-pool replacement below is not attempted on this
+            # path; the next `ingest()` heals it.
+            self._save_after_a_raised_ingest(exc, len(linked))
+            raise
 
         self.save(sync=True)
         # Save first, then replace the pool -- not the natural order of
