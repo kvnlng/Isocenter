@@ -844,3 +844,32 @@ def test_the_pydicom_internals_the_bunch_relies_on_are_as_measured():
     fp.is_little_endian, fp.is_implicit_VR = True, False
     write_data_element(fp, ds["SpecificCharacterSet"], ["iso_ir_192"])
     assert fp.getvalue()
+
+
+# -- #1078, Q5: a row about an element in an item names its sequence ---------
+
+def test_a_nested_row_names_its_sequence(tmp_path):
+    """T6. Red before: `Tag 0008,0060 not exported ...`, which names no
+    sequence, beside a file whose top-level Modality was written."""
+    result = _run(tmp_path / "out",
+                  _through_set_attr("0008,0060", FULLWIDTH_A, nested=True))
+    assert result["written"] == 1, result
+    assert result["rows"] == [_str_row("(0008,1140) > 0008,0060", "CS")]
+
+
+def test_two_items_losing_one_tag_for_one_reason_are_one_row(tmp_path):
+    """Owner ruling Q5: path only, no item index. The same loss at the top
+    level is a row of its own."""
+    from isocenter.entities import DicomItem
+
+    def edit(inst, item, _session):
+        second = DicomItem()
+        inst.add_sequence_item("0008,1140", second)
+        for holder in (item, second, inst):
+            holder.set_attr("0008,0061", FULLWIDTH_A)
+
+    result = _run(tmp_path / "out", edit)
+    assert result["written"] == 1, result
+    assert sorted(result["rows"]) == sorted([
+        _str_row("(0008,1140) > 0008,0061", "CS"),
+        _str_row("0008,0061", "CS")])
