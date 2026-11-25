@@ -63,7 +63,8 @@ from .reversibility import (ReversibilityService, _TokenHoldsNoRecord,
 from .persistence_manager import PersistenceManager
 from .parallel import (run_parallel, _env_int, _resolve_strategy,
                        resolve_max_workers, new_spawn_process_pool,
-                       progress_bar, _end_broken_pool_stragglers)
+                       progress_bar, _end_broken_pool_stragglers,
+                       resolve_task_timeout, _RanPastTheBound)
 from .configuration import (IsocenterConfiguration, FlowList, _policy_base_label,
                             _scan_policy_for, _deid_method_value)
 from ._version import __version__
@@ -4095,6 +4096,12 @@ class DicomSession:
                 validated, and before anything is scanned or a project
                 secret is created. Also on a store that holds dates shifted
                 under a project secret that it no longer has.
+                Also, after the scan began, if one patient's scan ran past
+                `ISOCENTER_TASK_TIMEOUT` (600 s by default) in worker
+                processes: every worker is stopped, and nothing is
+                recorded, so every status stays as it was. The message
+                names the bound, not the patient. Threads (the default on
+                a free-threaded build) are not stopped.
             Exception: If a background `save()` failed and still fails. The
                 entry drain runs that save again and raises what it raises
                 (the store's named `TypeError` or `ValueError`, an
@@ -4212,7 +4219,24 @@ class DicomSession:
                                 self.configuration.remove_private_tags,
                                 project_secret))
 
-        results = run_parallel(scan_worker, worker_args, desc="Scanning PHI")
+        # The time bound (#673, stage 2; owner ruling Q3 on X4). One task is
+        # one patient, on `run_parallel`'s own process pool, where one
+        # task's own time cannot be read: the bound is how long this call
+        # waits on one result. Past it every worker is sent SIGKILL and the
+        # call raises before anything is recorded. Never skip the patient
+        # and go on: `_record_scan_results` stamps CLEARED on every entity
+        # without a finding, so a patient not scanned would grade PASS. A
+        # thread (3.14t's default) is not reached by the bound.
+        bound = resolve_task_timeout()
+        try:
+            results = run_parallel(scan_worker, worker_args,
+                                   desc="Scanning PHI", task_timeout=bound)
+        except _RanPastTheBound as exc:
+            raise RuntimeError(
+                f"audit() did not finish: a patient's scan took longer than "
+                f"the {bound:g} s bound (ISOCENTER_TASK_TIMEOUT), and every "
+                f"worker process was stopped. Nothing was recorded. Set "
+                f"ISOCENTER_TASK_TIMEOUT higher, or 0 for no limit.") from exc
 
         all_findings = []
         for findings in results:
@@ -4405,7 +4429,10 @@ class DicomSession:
                 `pixel_analysis.PixelScanError`, which carries `.failures`
                 and `.attempted`, if at least one instance failed and none
                 could be read. It is raised after the pass, the audit rows
-                and the warning.
+                and the warning. A plain `RuntimeError`, after the scan
+                began, if one image's read ran past `ISOCENTER_TASK_TIMEOUT`
+                (600 s by default) in worker processes: every worker is
+                stopped, and nothing is returned.
         """
         # First, before the graph is read: a scaffolded config would
         # otherwise answer "nothing to scan" without OCR, and the missing
@@ -4479,7 +4506,21 @@ class DicomSession:
                 findings=0, skipped=skipped_count))
             return PhiReport([])
 
-        outcomes = run_parallel(_verify_worker, worker_items, desc="OCR Verification")
+        # The time bound (#673; owner ruling Q5 on X4), as `audit()` has
+        # it: one task is one image's OCR read, on `run_parallel`'s own
+        # pool, so the bound is how long this call waits on one result.
+        bound = resolve_task_timeout()
+        try:
+            outcomes = run_parallel(_verify_worker, worker_items,
+                                    desc="OCR Verification",
+                                    task_timeout=bound)
+        except _RanPastTheBound as exc:
+            raise RuntimeError(
+                f"scan_pixel_content() did not finish: an image's OCR read "
+                f"took longer than the {bound:g} s bound "
+                f"(ISOCENTER_TASK_TIMEOUT), and every worker process was "
+                f"stopped. Nothing was returned. Set ISOCENTER_TASK_TIMEOUT "
+                f"higher, or 0 for no limit.") from exc
 
         all_findings = []
         failures = []
