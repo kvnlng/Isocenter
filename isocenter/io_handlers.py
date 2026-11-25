@@ -5385,13 +5385,12 @@ def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
         return
     # Rule B first, so a file holding both faults gets its sentence. Read
     # with `ds.get`, never `int()` of the element: a zero-length count is
-    # None and read as 1 (`declared_frame_count`). A read that raises
-    # (`OverflowError` for an infinite count, #870's) is left to whoever
-    # names it; nothing here speaks for it.
-    try:
-        frames = ds.get("NumberOfFrames")
-    except Exception:  # pylint: disable=broad-except
-        return
+    # None and read as 1 (`declared_frame_count`). Not guarded: the one
+    # read that raises, an infinite count's `OverflowError`, is
+    # `_refuse_an_infinite_frame_count`'s, which runs first under the same
+    # gate and names it. Run before it, this read would turn #870's
+    # sentence back into CPython's `OverflowError` (T1d pins the order).
+    frames = ds.get("NumberOfFrames")
     if isinstance(frames, str):
         raise ValueError(
             "NumberOfFrames (0028,0008) does not hold a whole number; the "
@@ -5701,9 +5700,9 @@ def ingest_worker(fp: str) -> Tuple:
         # hand the parent an unhashable Patient ID or a list's text.
         _refuse_a_multi_valued_key(ds)
         _refuse_an_infinite_frame_count(ds)
-        # After #870's, which names an infinite count (the read here
-        # returns on the `OverflowError` it raises, so the order is
-        # belt and braces). Before every decode-side refusal (#942, #1056).
+        # After #870's, which names an infinite count: run first, this
+        # one's read of NumberOfFrames raises CPython's `OverflowError`
+        # for it. Before every decode-side refusal (#942, #1056).
         _refuse_a_pixel_description_that_does_not_read(ds)
         # After the linkage-key refusals, so their rows speak first for a
         # file both would refuse (#1097). Asked of the dataset alone, by
