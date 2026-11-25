@@ -14798,9 +14798,10 @@ class DicomExporter:
         # - **Never put back.** With no file written there was no such
         #   row before the gate either.
         # - **Taken out before the sequences are merged.** A nested
-        #   item's Patient ID is no owner's to stamp, its row has the
-        #   same text, and `_merge` dedupes by text: taken out any later,
-        #   the instance's row would have swallowed the item's first.
+        #   item's Patient ID is no owner's to stamp. Since #1078 its row
+        #   names the sequence (`Tag (0088,0200) > 0010,0020 not
+        #   exported`), so the prefix below never matches it; the order
+        #   is kept so the instance's rows are the only ones looked at.
         # - **The backslash row under every text VR, PN and UI included**
         #   (X5, #1014). A list member holding a backslash was written and
         #   then stamped over, with no row, under all fifteen; its row is
@@ -15107,7 +15108,14 @@ class DicomExporter:
                 # which may be in a subprocess with no store handle and
                 # no logger the caller can see. The parent logs it and
                 # writes the audit entry.
-                loss = (f"Tag {t} not exported (data loss): "
+                # Inside an item the row names the sequence path, in the
+                # spelling of the DS and IS fit rows (`_ds_fit_sentence`),
+                # outermost first (#1078). Path only, no item index (owner
+                # ruling Q5 of 2026-11-25): two items of one sequence
+                # losing one tag for one reason are one row after the
+                # dedupe below, and an item's row is never the instance's.
+                named = f"{within} > {t}" if within else t
+                loss = (f"Tag {named} not exported (data loss): "
                         f"{describe_exception(exc)}")
                 if losses is None:
                     get_logger().warning(loss)

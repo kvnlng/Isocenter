@@ -309,8 +309,9 @@ CELLS = [
           [("WARNING", f"Tag ({SEQ}) > {IS_TAG} (IS): a number that is not an "
                        f"integer {_ROUNDED_IS}1.5 as '2'.")], _REVIEW,
           nested=True),
+    # Since #1078 a row about an item's element names its sequence.
     _cell("nested-lo/int64", LO_TAG, lambda: np.int64(7), lambda: 7, None,
-          [_not_text("int", "LO")], nested=True),
+          [_not_text("int", "LO", f"({SEQ}) > {LO_TAG}")], nested=True),
     # Controls: cells that agreed before, and still do.
     _cell("control/is-int64", IS_TAG, lambda: np.int64(7), lambda: 7,
           ("IS", b"7 ")),
@@ -1425,7 +1426,7 @@ def test_only_the_instances_own_stamped_copies_are_spared_the_row(tmp_path):
     assert _element(result, LO_TAG) is None
     assert sorted(details.split(" not exported")[0]
                   for _action, _scope, details in result["rows"]) == [
-        "Tag 0008,1090", "Tag 0010,0020"]
+        f"Tag ({SEQ}) > 0010,0020", "Tag 0008,1090"]
     assert all(action == "DATA_LOSS" for action, _s, _d in result["rows"])
 
 

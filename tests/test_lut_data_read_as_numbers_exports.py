@@ -274,7 +274,8 @@ def test_lut_data_that_fits_no_numeric_arm_is_one_element_lost(tmp_path):
             "IN ('WARNING', 'DATA_LOSS', 'ERROR')").fetchall()
     assert rows == [(
         "DATA_LOSS",
-        "Tag 0028,3006 not exported (data loss): ValueError: the value fits "
+        "Tag (0028,3010) > 0028,3006 not exported (data loss): ValueError: "
+        "the value fits "
         "no numeric arm of US or OW, and OW holds only bytes")]
 
 
@@ -321,7 +322,8 @@ def test_a_caller_set_numpy_table_is_one_element_lost(tmp_path):
             "IN ('WARNING', 'DATA_LOSS', 'ERROR')").fetchall()
     assert rows == [(
         "DATA_LOSS",
-        "Tag 0028,3006 not exported (data loss): ValueError: the value fits "
+        "Tag (0028,3010) > 0028,3006 not exported (data loss): ValueError: "
+        "the value fits "
         "no numeric arm of US or OW, and OW holds only bytes")]
 
 
