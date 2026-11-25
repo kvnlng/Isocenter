@@ -144,3 +144,107 @@ def test_export_errors_message_adds_no_second_period(tmp_path, capfd):
     assert str(plain).endswith("First: 1.2.3: Export failed for instance "
                                "1.2.3: ValueError: no. See the audit log "
                                "for the rest.")
+
+
+# -- #1077: write_tree() says what the row says -------------------------------
+
+def _hand_built_patient(uid="1.2.826.0.1.1077", patient_id="PAT1077"):
+    """One CT instance under a hand-built patient, for `write_tree()`."""
+    from datetime import date
+
+    import numpy as np
+
+    from isocenter.entities import Instance, Patient, Series, Study
+
+    inst = Instance(uid, "1.2.840.10008.5.1.4.1.1.2", 1)
+    inst.file_path = None
+    for tag, value in (
+            ("0008,0020", "20230101"), ("0008,0030", "120000"),
+            ("0008,0060", "CT"), ("0018,0050", "1.0"), ("0018,0060", "120"),
+            ("0020,0032", ["0", "0", "0"]),
+            ("0020,0037", ["1", "0", "0", "0", "1", "0"]),
+            ("0028,0030", ["0.5", "0.5"])):
+        inst.set_attr(tag, value)
+    inst.set_pixel_data(np.zeros((8, 8), dtype=np.uint16))
+    patient = Patient(patient_id, "Original Name")
+    study = Study("1.2.826.0.2.1077", date(2023, 1, 1))
+    study.study_time = "120000"
+    series = Series("1.2.826.0.3.1077", "CT", 1)
+    series.instances.append(inst)
+    study.series.append(series)
+    patient.studies.append(study)
+    return patient, inst
+
+
+def test_write_trees_error_names_the_class_and_no_path(tmp_path):
+    """T3. A file in the way of the subject folder.
+
+    Red before: `First error: [Errno 20] Not a directory: '<out>/Subject_
+    PAT1077/Study_...'`, the path the row never carries, and no class.
+    """
+    from isocenter.io_handlers import DicomExporter
+
+    patient, _inst = _hand_built_patient()
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "Subject_PAT1077").write_text("in the way")
+
+    with pytest.raises(RuntimeError) as raised:
+        DicomExporter.write_tree(patient, str(out), show_progress=False)
+
+    message = str(raised.value)
+    assert message == ("Export incomplete. 1 failed. First error: "
+                       "NotADirectoryError: Not a directory"), message
+    assert "Subject_" not in message and str(out) not in message
+
+
+def test_write_trees_first_error_is_the_rows_reason(tmp_path):
+    """T4. One graph, both doors, one refused element: `write_tree()`'s
+    first error is the `ERROR` row's reason after `Export failed for
+    instance <uid>: `.
+
+    Red before: `write_tree()` quoted the message with no class.
+    """
+    from isocenter.io_handlers import DicomExporter
+
+    session = _ingested(tmp_path)
+    try:
+        inst = _instance(session)
+        uid = inst.sop_instance_uid
+        inst.set_attr("0008,1090", ["A", None])
+        with pytest.raises(ExportError):
+            session.export(str(tmp_path / "out"), show_progress=False)
+        with pytest.raises(RuntimeError) as raised:
+            DicomExporter.write_tree(session.store.patients[0],
+                                     str(tmp_path / "tree"),
+                                     show_progress=False)
+    finally:
+        session.close()
+
+    ((_action, _scope, detail),) = _audit_rows(str(tmp_path / "s.db"),
+                                                "ERROR")
+    opening = f"Export failed for instance {uid}: "
+    assert detail.startswith(opening), detail
+    assert str(raised.value) == (f"Export incomplete. 1 failed. First error: "
+                                 f"{detail[len(opening):]}")
+
+
+def test_write_tree_quotes_a_string_error_as_it_stands(tmp_path, monkeypatch):
+    """T4. An outcome whose `error` is already prose (X2b's stopped task)
+    is quoted as it stands."""
+    from isocenter import io_handlers
+    from isocenter.io_handlers import DicomExporter, ExportOutcome
+
+    said = "it was stopped after ISOCENTER_TASK_TIMEOUT (600 s)"
+
+    def stopped(_worker, tasks, **_kwargs):
+        return [ExportOutcome(ok=False, output_path="", error=said)
+                for _ in tasks]
+
+    monkeypatch.setattr(io_handlers, "run_parallel", stopped)
+    patient, _inst = _hand_built_patient()
+    with pytest.raises(RuntimeError) as raised:
+        DicomExporter.write_tree(patient, str(tmp_path / "out"),
+                                 show_progress=False)
+    assert str(raised.value) == (f"Export incomplete. 1 failed. First error: "
+                                 f"{said}")
