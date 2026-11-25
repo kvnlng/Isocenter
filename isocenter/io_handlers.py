@@ -5586,9 +5586,18 @@ def _refuse_a_key_that_is_not_text(ds) -> None:
     # is parsed, so its VR here is `SQ` and it is refused as one.
     #
     # `pydicom.config.datetime_conversion` is the other switch of the
-    # `UN` one's kind: switched on, pydicom hands a key stated `DA`, `DT`
-    # or `TM` over as a date or time object. Nothing in the library sets
-    # it, and the rule does not read it (#1046, reported).
+    # `UN` one's kind, and the rule does not read it. Switched on in the
+    # process that reads the file, pydicom hands every `DA`, `DT` and `TM`
+    # value over as a date or time object: a key stated `DA` (which this
+    # rule takes as text) and every date and time in the graph. Measured
+    # (#1051): the private bare importer run in threads (3.14t, or
+    # `ISOCENTER_FORCE_THREADS=1` on 3.12) then holds pydicom's objects.
+    # `Session.ingest()` reads in its own spawned processes, which a
+    # switch set in the caller's process does not reach, so it holds `str`
+    # on every build. Nothing in the library sets the switch. Left as
+    # documented by owner ruling 2026-11-25 (X8-Q10);
+    # `test_a_session_ingest_holds_text_keys_under_datetime_conversion`
+    # fails the day `Session.ingest()` reads where the switch reaches.
     #
     # A file that states no VR for the key (`_states_no_vr`) is read under
     # the dictionary's `UI` and `LO`, and is not this rule's.
