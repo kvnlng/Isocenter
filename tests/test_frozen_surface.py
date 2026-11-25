@@ -485,6 +485,11 @@ def _audit_action_types():
       carries the local variable, not the tuple (measured on PR #430:
       respelling the tuple alone is red here, and green with this
       collection removed).
+    - `_owe(action_type="WORD", ...)` and `dict(action_type="WORD",
+      ...)`, the rows `import_files` builds for a file and writes with
+      `log_audit(**row)` only once nothing but its link is left (#997).
+      Before 1.1 those were `log_audit` calls; read by keyword, with a
+      floor on `_owe` as on the buffer.
 
     That last collection is anchored on the name `audit_buffer`, so
     `_audit_buffer_words` refuses every use of the name it cannot read
@@ -519,6 +524,15 @@ def _audit_action_types():
         "Pin A found no `audit_buffer.append((...))` in the package; the "
         "batch buffer was renamed or removed, and a batched-only respelling "
         "is now invisible. Re-anchor _audit_buffer_words")
+    # The same floor for the owed rows (#997): `SCAN_GAP` is written only
+    # through `_owe`, so a renamed builder would drop words silently.
+    owed = sum(1 for path in sorted((REPO / "isocenter").rglob("*.py"))
+               for _call in _calls_named(
+                   ast.parse(path.read_text(encoding="utf-8")), "_owe"))
+    assert owed >= 1, (
+        "Pin A found no `_owe(...)` in the package; the owed-row builder "
+        "was renamed, and the words it writes are now invisible. Re-anchor "
+        "_OWED_ROW_BUILDERS")
     return found
 
 
@@ -541,8 +555,25 @@ def _audit_words_in(tree, rel):
                 found |= _action_type_words(kw.value, constants, parents, where)
         if call.args:
             found |= _action_type_words(call.args[0], constants, parents, where)
+    # A row built before it is written (#997): `import_files` owes a
+    # file's rows through `_owe(action_type=..., ...)` and
+    # `_linkage_rows` builds them as `dict(action_type=..., ...)`; both
+    # are handed to `log_audit(**row)` just before the link, which
+    # carries no word. Read by keyword only.
+    for name in _OWED_ROW_BUILDERS:
+        for call in _calls_named(tree, name):
+            where = f"{rel}:{call.lineno}"
+            for kw in call.keywords:
+                if kw.arg == "action_type":
+                    found |= _action_type_words(
+                        kw.value, constants, parents, where)
     words, sites = _audit_buffer_words(tree, constants, parents, rel)
     return found | words, sites
+
+
+#: The callees whose `action_type=` keyword is a row's word although they
+#: are not `log_audit` (#997): the owed-row builders of `import_files`.
+_OWED_ROW_BUILDERS = ("_owe", "dict")
 
 
 def _audit_buffer_words(tree, constants, parents, rel):
