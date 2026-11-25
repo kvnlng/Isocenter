@@ -222,6 +222,8 @@ section 5's Grade Basis.)
 The report is Markdown. `generate_report(output_path, format="markdown")` is the default and the only accepted spelling. Any other `format` raises `ValueError` naming it, and no file is written.
 :::
 
+Each value in a report table is written on one line. A character that is not printable is written as its escape (`\x1b` for ESC), `&` as `&amp;`, `<` as `&lt;`, and a `|` as `\|`, so a value cannot add a column, split a row or open HTML in a viewer. `>` is kept. Rows a 1.0.x store holds are written the same way ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)).
+
 ## Manifests
 
 `generate_manifest(output_path, format="html")` writes one row per instance the session holds: every instance in `session.store`, whatever an export selected. `format` is `"html"` (the default) or `"json"`, exactly. Any other spelling, a case variant included, raises `ValueError` and writes no file.
@@ -245,7 +247,7 @@ The values are the session's, as they stand when the manifest is written:
 - **A subject whose files carried no Patient ID** is listed under its key. That key is the value that `get_cohort_report()` shows in its `PatientID` column: `\no-patient-id\` followed by the subject's *source* Study Instance UID. No export writes that key.
 - **The file path** is the path as `ingest()` walked it, so it is relative when the directory you passed was relative. It is still that path after `redact()` changes an instance's pixels. The instance then no longer matches its source file, but the manifest names the file that the instance was read from. The store keeps that path, so it survives a reopen. An instance with no source file (one built in code) has `null` in JSON and an empty cell in HTML.
 
-The **HTML** manifest is one page. It holds the store file's name, when the manifest was generated, the number of instances, and a table. The table has the columns Patient ID, Study UID, Series UID, Modality, Manufacturer, Model, SOP Instance UID and File Path. It has no column for `anonymized`.
+The **HTML** manifest is one page. It holds the store file's name, when the manifest was generated, the number of instances, and a table. The table has the columns Patient ID, Study UID, Series UID, Modality, Manufacturer, Model, SOP Instance UID and File Path. It has no column for `anonymized`. Every value is written with each character that is not printable as its escape (`\x1b` for ESC), and then HTML-escaped: `<` is `&lt;`, `>` is `&gt;` and `&` is `&amp;`. So a Patient ID of `<i>PAT</i>` shows as that text, not in italics ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)). The JSON manifest writes each value as JSON does.
 
 The **JSON** manifest is one object. The example below was written into a store named `my_project.db`, after `ingest()`, `audit()`, `anonymize()` and `export()`. Its input was pydicom's `CT_small.dcm`, and a copy of its `MR_small.dcm` with the Patient ID deleted:
 

@@ -38,9 +38,9 @@ ESC = "\x1b"
     ("\n", "\\n"),
     ("\t", "\\t"),
     ("\r", "\\r"),
-    ("‮", "\\u202e"),
-    (" ", "\\u2028"),
-    (" ", "\\xa0"),
+    ("\u202e", "\\u202e"),
+    ("\u2028", "\\u2028"),
+    ("\u00a0", "\\xa0"),
     ("\ud800", "\\ud800"),
 ])
 def test_a_character_that_is_not_printable_is_written_as_its_escape(

@@ -131,7 +131,7 @@ class HTMLManifestRenderer:
 
         One row per item. Every value, the project name and the
         generation time included, is written with each character that is
-        not printable as its escape (`logger.printable`: ESC is `\\x1b`)
+        not printable as its escape (`logger.printable`: ESC is ``\\x1b``)
         and then through `html.escape`: `<` is `&lt;`, `>` is `&gt;`, `&`
         is `&amp;` and a quote is an entity (#1021). An instance with no
         source file is an empty File Path cell.

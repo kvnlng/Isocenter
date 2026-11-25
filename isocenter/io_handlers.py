@@ -6129,7 +6129,10 @@ class IngestSummary:
     Attributes:
         ingested (int): Files read into the graph.
         failures (List[Tuple[str, str]]): `(path, reason)` per rejected
-            file, the same pair that its `ERROR` audit row carries.
+            file, the same pair that its `ERROR` audit row carries. The
+            path is the file's path as walked; the reason is on one line,
+            with each character that is not printable written as its
+            escape (#1076).
         declined (int): Files refused because the session already holds
             their SOP Instance UID, as another instance's UID or as a
             redacted instance's UID before redaction. It also counts files
@@ -6145,7 +6148,9 @@ class IngestSummary:
     """
     ingested: int = 0
     #: `(path, reason)` per rejected file. It is the same pair that the `ERROR`
-    #: audit row carries, so the summary and the trail cannot disagree.
+    #: audit row carries, so the summary and the trail cannot disagree. The
+    #: reason is flattened to one line and made printable as the row's is
+    #: (#1076); the path is as walked.
     failures: List[Tuple[str, str]] = field(default_factory=list)
     declined: int = 0
     skipped: int = 0

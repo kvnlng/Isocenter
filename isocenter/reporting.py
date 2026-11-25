@@ -620,7 +620,7 @@ def _cell(value) -> str:
     Flattened to one line, as the writers already flatten a row's
     `details`; each character that is not printable written as its escape
     (`logger.printable`); `&` as `&amp;` and `<` as `&lt;`; and each `|`
-    not already preceded by a backslash as `\\|` (#1021, owner ruling
+    not already preceded by a backslash as ``\\|`` (#1021, owner ruling
     2026-11-25, X8-Q6). Never applied to the renderer's own markup.
 
     Args:

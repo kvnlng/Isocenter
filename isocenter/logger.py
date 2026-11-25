@@ -128,8 +128,8 @@ def printable(text: str) -> str:
 
     Each character for which `str.isprintable()` is False, other than
     the space, is replaced by the escape `repr()` writes for it: ESC is
-    `\x1b`, NUL `\x00`, a newline `\n`, U+202E `‮`, a lone
-    surrogate `\ud800` (#1076, #1021). Printable non-ASCII letters
+    ``\x1b``, NUL ``\x00``, a newline ``\n``, U+202E ``\u202e``, a lone
+    surrogate ``\ud800`` (#1076, #1021). Printable non-ASCII letters
     (`é`, `ß`) are kept, and so is the backslash. Never raises.
 
     Args:
