@@ -657,3 +657,72 @@ def test_a_configurations_private_value_the_file_cannot_encode(tmp_path, key,
          f"Tag {PRIVATE_TAG} not exported (data loss): ValueError: a str "
          f"holding a character above U+00FF is not text CS can hold")]
     assert not [row for row in result["rows"] if row[0] == "ERROR"]
+
+
+# -- #1037, Q2: a SOP UID the file cannot encode -------------------------------
+
+def _sop_refusal(name, tag):
+    return (f"ValueError: {name} ({tag}) holds text that a UI cannot hold, "
+            f"and the file meta repeats it; the file is not written")
+
+
+def _assign(attribute, value):
+    def edit(inst, _item, _session):
+        uid = inst.sop_instance_uid
+        setattr(inst, attribute, value)
+        return uid
+    return edit
+
+
+def _set(tag, value):
+    def edit(inst, _item, _session):
+        inst.set_attr(tag, value)
+        return inst.sop_instance_uid
+    return edit
+
+
+@pytest.mark.parametrize("edit, name, tag", [
+    (_assign("sop_instance_uid", "1.2." + ANGSTROM), "SOP Instance UID",
+     "0008,0018"),
+    (_set("0008,0018", "1.2." + FULLWIDTH_A), "SOP Instance UID",
+     "0008,0018"),
+    (_set("0008,0018", b"1.2.\xdf"), "SOP Instance UID", "0008,0018"),
+    (_assign("sop_class_uid", "1.2." + ANGSTROM), "SOP Class UID",
+     "0008,0016"),
+    (_set("0008,0016", "1.2." + FULLWIDTH_A), "SOP Class UID", "0008,0016")],
+    ids=["instance-field-and-attribute", "instance-attribute",
+         "instance-attribute-bytes", "class-field", "class-attribute"])
+def test_a_sop_uid_the_file_cannot_encode_fails_the_file_in_our_words(
+        tmp_path, edit, name, tag):
+    """T10 (#1037, owner ruling Q2). The file meta repeats each SOP UID,
+    so the element cannot be dropped alone: the instance is refused, by
+    name, before its dataset is built.
+
+    Red before: `TypeError: function takes exactly 5 arguments (1 given)`
+    (#1037 put it on the parent's unpickle; it is pydicom's
+    `tag_in_exception` failing to rebuild a `UnicodeEncodeError`, in the
+    worker), or for undecodable bytes CPython's sentence quoting a byte.
+    """
+    result = _run(tmp_path / "out", edit)
+    uid = result["instance"].sop_instance_uid
+    assert isinstance(result["written"], ExportError), result
+    assert result["file"] is None
+    assert result["rows"] == [
+        ("ERROR", None,
+         f"Export failed for instance {uid}: {_sop_refusal(name, tag)}")]
+    assert not [path for _root, _dirs, files in os.walk(tmp_path / "out")
+                for path in files if path.endswith(".tmp")]
+
+
+def test_a_uid_that_cannot_name_a_file_is_refused_for_that_first(tmp_path):
+    """T10, the fifth case: a SOP Instance UID that `clean_filename`
+    changes is #1019's refusal, which answers first."""
+    result = _run(tmp_path / "out", _assign("sop_instance_uid", "1.2.€"))
+    uid = result["instance"].sop_instance_uid
+    assert isinstance(result["written"], ExportError), result
+    ((action, _scope, detail),) = result["rows"]
+    assert action == "ERROR"
+    assert detail.startswith(
+        f"Export failed for instance {uid}: FileNameRefused: SOP Instance UID "
+        f"(0008,0018) cannot name a file: it holds a character other than"), \
+        detail
