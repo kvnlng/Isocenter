@@ -40,6 +40,8 @@ from isocenter.session import DicomSession
 from support.ct_small_files import row_counts, write_ct
 from support.decode_doors import EXPLICIT_LE, dataset
 
+EXPLICIT_BE = "1.2.840.10008.1.2.2"
+
 
 def _in_process(monkeypatch):
     monkeypatch.setattr(io_handlers, "run_parallel",
@@ -135,6 +137,18 @@ def _jpeg_baseline_with_no_lossy_claim():
     return ds
 
 
+def _big_endian_curve_of_ragged_length():
+    """A curve whose 6 bytes are not whole 8-byte values, read big-endian.
+
+    Kept as read, with a WARNING row (`_record_byte_order`, #657).
+    """
+    ds = dataset(EXPLICIT_BE, rows=2, cols=2, bits_allocated=8,
+                 native=bytes(4))
+    ds.add_new(0x50000103, "US", 3)
+    ds.add_new(0x50003000, "OW", b"\x3f\xe0\x00\x00\x00\x00")
+    return ds
+
+
 SITES = {
     # HighBit 6 under BitsStored 8 (`_record_high_bit`).
     "high_bit": (_native(rows=4, cols=4, bits_allocated=8, high_bit=6,
@@ -147,6 +161,8 @@ SITES = {
                        native=bytes(range(12))), "DATA_LOSS"),
     # A JPEG baseline stream with no LossyImageCompression (`_record_lossy`).
     "lossy": (_jpeg_baseline_with_no_lossy_claim, "WARNING"),
+    # A big-endian value not converted (`_record_byte_order`).
+    "big_endian": (_big_endian_curve_of_ragged_length, "WARNING"),
 }
 
 
@@ -160,7 +176,11 @@ def test_no_owed_row_survives_a_refused_link(tmp_path, monkeypatch, site):
         src = tmp_path / half / "in"
         os.makedirs(src)
         path = os.path.join(str(src), "one.dcm")
-        build().save_as(path, enforce_file_format=False)
+        ds = build()
+        pydicom.dcmwrite(
+            path, ds, enforce_file_format=False, implicit_vr=False,
+            little_endian=ds.file_meta.TransferSyntaxUID != EXPLICIT_BE,
+            force_encoding=True)
         with monkeypatch.context() as patch:
             if half == "refused":
                 patch.setattr(io_handlers, "Patient", _raising(KeyError))
