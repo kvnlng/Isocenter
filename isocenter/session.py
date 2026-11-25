@@ -8820,6 +8820,13 @@ class DicomSession:
         the withheld instances apart. An instance with no pixels is neither
         read nor gated.
 
+        An instance that `redact()` skipped (its redaction ended a fresh
+        worker process alone, did not finish within
+        `ISOCENTER_TASK_TIMEOUT` twice, or was never run) is withheld while
+        a loaded rule's zone covers its series, with one `WARNING` row, and
+        the `EXPORT` row counts it apart. Once no rule's zone covers it, it
+        is written like any instance no rule covers.
+
         Either format also writes one `WARNING` audit row, and logs one
         `WARNING` line, when `patient_ids` names an ID that no patient in
         the session holds. The row and the log line count such IDs by
@@ -8854,7 +8861,10 @@ class DicomSession:
             Its `written` counts the files that reached disk, and its
             `failures` names the instances that did not. Its
             `written_uids` and `failures` are in plan order: the store's
-            patient, study, series and instance order (#999). `written` is
+            patient, study, series and instance order (#999). An instance
+            whose export ends a fresh worker process alone, after the one
+            it was first given died, is in `failures` with its exit code;
+            every other instance is written (#668). `written` is
             counted over *de-duplicated* UIDs, because the UID names the
             output file. Two instances that share one UID are two
             successful write operations and one file, because the second
