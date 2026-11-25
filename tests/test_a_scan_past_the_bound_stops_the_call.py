@@ -30,7 +30,7 @@ from isocenter.session import DicomSession
 from support.ct_small_files import write_ct
 from support.project_secret import FIXED_A, load_fixed_secret
 # pylint: disable=wrong-import-order
-from test_parallel_contract import _no_child_left, _run_bounded
+from test_parallel_contract import _run_bounded
 
 BOUND = 6
 
@@ -85,6 +85,22 @@ def _session_of(tmp_path, db, patients=4):
     return session
 
 
+def _children():
+    return {child.pid for child in multiprocessing.active_children()}
+
+
+def _no_new_child_left(before, seconds=30):
+    """No child of this process that was not there before the call. The
+    session's shared ingest pool keeps its warm workers until `close()`, so
+    "no child at all" would read them as the call's (they are not)."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if _children() <= before:
+            return True
+        time.sleep(0.05)
+    return _children() <= before
+
+
 def _statuses(session):
     return sorted({p.phi_status.name for p in session.store.patients})
 
@@ -105,6 +121,7 @@ def test_an_audit_whose_scan_never_finishes_raises_and_records_nothing(
     db = str(tmp_path / "s.db") if store == "file" else ":memory:"
     session = _session_of(tmp_path, db)
     try:
+        before = _children()
         monkeypatch.setattr(parallel, "resolve_worker_initializer",
                             lambda disable_gc=False: functools.partial(
                                 _bad_scan, "P2", "wedge"))
@@ -120,7 +137,7 @@ def test_an_audit_whose_scan_never_finishes_raises_and_records_nothing(
         assert "Nothing was recorded" in text, text
         assert elapsed < BOUND + 2 + 20, elapsed
         assert _statuses(session) == ["UNSCANNED"]
-        assert _no_child_left(), multiprocessing.active_children()
+        assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
         session.close()
@@ -137,6 +154,7 @@ def test_a_worker_that_dies_in_audit_still_raises_and_records_nothing(
     monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
     session = _session_of(tmp_path, str(tmp_path / "s.db"))
     try:
+        before = _children()
         monkeypatch.setattr(parallel, "resolve_worker_initializer",
                             lambda disable_gc=False: functools.partial(
                                 _bad_scan, "P2", "die"))
@@ -145,7 +163,7 @@ def test_a_worker_that_dies_in_audit_still_raises_and_records_nothing(
         assert isinstance(outcome.get("error"), BrokenProcessPool), outcome
         assert type(outcome["error"]) is not RuntimeError
         assert _statuses(session) == ["UNSCANNED"]
-        assert _no_child_left(), multiprocessing.active_children()
+        assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
         session.close()
@@ -165,6 +183,7 @@ def test_a_pixel_scan_whose_read_never_finishes_raises(tmp_path,
     try:
         session.configuration.rules = [
             {"serial_number": "*", "redaction_zones": [[0, 8, 0, 8]]}]
+        before = _children()
         monkeypatch.setattr(parallel, "resolve_worker_initializer",
                             lambda disable_gc=False: _wedged_verify)
         outcome = _run_bounded(session.scan_pixel_content, 120)
@@ -173,7 +192,7 @@ def test_a_pixel_scan_whose_read_never_finishes_raises(tmp_path,
         assert type(error) is RuntimeError, outcome
         assert str(error).startswith("scan_pixel_content() did not finish")
         assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
-        assert _no_child_left(), multiprocessing.active_children()
+        assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
         session.close()

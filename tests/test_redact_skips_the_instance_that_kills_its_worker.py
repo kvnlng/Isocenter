@@ -505,3 +505,110 @@ def test_a_marker_maps_to_its_own_entry_and_a_pool_failure_raises():
     with pytest.raises(OSError):
         list(read([ok, OSError(24, "Too many open files")],
                   [_Entry("1"), _Entry("2")]))
+
+
+# --- an OCR-only redaction task (no zone) -------------------------------------
+
+def _fake_ocr_and_end_redacting(uid):
+    """Pool initializer: OCR is `FakeTesseract` (it finds the ink), and the
+    worker handed `uid`'s redaction task SIGKILLs itself."""
+    # pylint: disable=import-outside-toplevel
+    import test_redact_blanks_burned_in_text as fake
+    pixel_analysis.HAS_OCR = True
+    pixel_analysis.pytesseract = fake.FakeTesseract()
+    _end_redacting(uid)
+
+
+def test_an_ocr_only_culprit_is_withheld_by_the_record_gate(tmp_path,
+                                                            monkeypatch):
+    """T7b: `burned_in_text` with `action: redact` and no rule, so the
+    culprit's redaction task blanks OCR boxes only and carries no zone. Its
+    task kills its worker: `redact()` returns, the culprit holds the mark,
+    and a plain `export()` withholds it through the record gate's "no
+    redaction has blanked" row (the mark alone would not: no zone covers
+    it), and writes the other image.
+
+    Measured at 9646b338 with the same kill: `RedactionError`. Killing
+    mutation: an OCR-only culprit counted as redacted (its record's
+    `redaction` written), so the record gate lets it through.
+    """
+    # pylint: disable=import-outside-toplevel
+    import test_redact_blanks_burned_in_text as fake
+    monkeypatch.setattr(pixel_analysis, "HAS_OCR", True)
+    monkeypatch.setattr(pixel_analysis, "pytesseract", fake.FakeTesseract())
+    src = tmp_path / "in"
+    src.mkdir()
+    fake.write_image(src / "i0.dcm", sop_uid=fake.ONE,
+                     ink=[(0, *fake.INK_BOX)])
+    fake.write_image(src / "i1.dcm", sop_uid=fake.TWO,
+                     ink=[(0, *fake.INK_BOX)])
+    config = tmp_path / "ocr.yaml"
+    config.write_text("privacy_profile: basic\nburned_in_text:\n"
+                      "  action: redact\n  scope: all\n", encoding="utf-8")
+    db = str(tmp_path / "s.db")
+    session = _open(tmp_path, db)
+    try:
+        session.ingest(str(src))
+        session.load_config(str(config))
+        assert session.configuration.rules == []
+        session.save(sync=True)
+        with monkeypatch.context() as patch:
+            _killing(patch, functools.partial(_fake_ocr_and_end_redacting,
+                                              fake.ONE))
+            outcome = _run_bounded(
+                lambda: session.redact(show_progress=False), 240)
+        assert not outcome["hung"], outcome
+        assert "error" not in outcome, outcome.get("error")
+        assert outcome["value"] == 1
+        inst = _by_source_uid(session, fake.ONE)
+        assert inst.attributes.get(io_handlers.REDACTION_NOT_DONE_ATTR) \
+            == "ended its worker"
+        summary = session.export(str(tmp_path / "out"), use_compression=False,
+                                 show_progress=False)
+        session.store_backend.flush_audit_queue()
+        assert summary.written == 1
+        held = [r for r in _rows(db, "WARNING") if r[1] == fake.ONE
+                and "that no redaction has blanked" in r[2]]
+        assert len(held) == 1, _rows(db, "WARNING")
+        # Not the mark's row: no zone covers the culprit.
+        assert not [r for r in _rows(db, "WARNING")
+                    if "redact() could not redact it" in r[2]]
+    finally:
+        session.close()
+    assert _no_child_left(), multiprocessing.active_children()
+
+
+def test_a_pre_export_read_that_never_finishes_withholds_only_it(
+        tmp_path, monkeypatch):
+    """T16 for `export(check_burned_in=True)`: the pre-export read of one
+    image never returns. Past the bound twice, the second time alone, it is
+    read as "could not read its pixels in full" and withheld; the others
+    are written, and the call returns.
+
+    Measured at 9646b338: still running at 60 s with a bound of 5 s.
+    Killing mutation: no `task_timeout` on the pre-export read.
+    """
+    _needs_ocr()
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
+    _cohort(tmp_path, 4)
+    db = str(tmp_path / "s.db")
+    session = _open(tmp_path, db)
+    try:
+        session.ingest(str(tmp_path / "in"))
+        session.load_config(_ocr_config(tmp_path, "withhold"))
+        session.anonymize()
+        culprit = sorted(i.sop_instance_uid for i in _instances(session))[2]
+        with monkeypatch.context() as patch:
+            _killing(patch, functools.partial(_end_reading, culprit, "wedge"))
+            outcome = _run_bounded(lambda: session.export(
+                str(tmp_path / "out"), use_compression=False,
+                show_progress=False, check_burned_in=True), 300)
+        assert not outcome["hung"], "export() waited for good"
+        assert "error" not in outcome, outcome.get("error")
+        assert outcome["value"].written == 3
+        session.store_backend.flush_audit_queue()
+        assert [r for r in _rows(db, "WARNING") if r[1] == culprit
+                and "could not read its pixels in full" in r[2]]
+    finally:
+        session.close()
+    assert _no_child_left(), multiprocessing.active_children()
