@@ -154,6 +154,8 @@ COMMITTED = {
     "big_endian_words": ["big_endian_words-1.dcm"],
     "big_lut": ["big_lut-1.dcm"],
     "binary_number_vr_on_a_text_tag": ["binary_number_vr_on_a_text_tag-1.dcm"],
+    "control_character_in_a_refusal": ["control_character_in_a_refusal-esc.dcm",
+                                       "control_character_in_a_refusal-good.dcm"],
     "curve_overlay": ["curve_overlay-1.dcm"],
     "declared_planar_configuration": [
         "declared_planar_configuration-icon.dcm",
@@ -240,6 +242,18 @@ COMMITTED = {
                        "one_bit_excess-good.dcm",
                        "one_bit_excess-no-frames-value.dcm",
                        "one_bit_excess-padded.dcm"],
+    "pixel_description_not_one_value": [
+        "pixel_description_not_one_value-frames-1a-no-pixels.dcm",
+        "pixel_description_not_one_value-frames-1a.dcm",
+        "pixel_description_not_one_value-frames-blank.dcm",
+        "pixel_description_not_one_value-frames-inf.dcm",
+        "pixel_description_not_one_value-frames-one-and-a-half-jpegls.dcm",
+        "pixel_description_not_one_value-good.dcm",
+        "pixel_description_not_one_value-high-bit-two.dcm",
+        "pixel_description_not_one_value-pi-two-no-pixels.dcm",
+        "pixel_description_not_one_value-pi-two.dcm",
+        "pixel_description_not_one_value-rows-two.dcm",
+        "pixel_description_not_one_value-samples-two.dcm"],
     "pixels_elsewhere": ["pixels_elsewhere-good.dcm",
                          "pixels_elsewhere-url.dcm"],
     "prior_markers": ["prior_markers-1.dcm"],
@@ -355,8 +369,13 @@ def _uids(ds):
     # `TypeError` for the descriptor `lut_unusable_descriptor` exists to
     # hold (#703). LUT Data is never a UI. Skipped by tag rather than by
     # catching `TypeError`, which would hide a bug in this walk.
+    #
+    # Nor is Number of Frames: `pixel_description_not_one_value-frames-inf`
+    # (#942, #1056) holds `IS 'inf'`, and pydicom raises `OverflowError`
+    # converting it. Number of Frames is an IS, never a UI; skipped by tag
+    # for the same reason as LUT Data.
     for tag in list(ds.keys()):
-        if tag == 0x00283006:
+        if tag in (0x00283006, 0x00280008):
             continue
         try:
             elem = ds[tag]
