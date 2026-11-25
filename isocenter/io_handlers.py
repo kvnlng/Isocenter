@@ -10666,9 +10666,12 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # `_export_failure_reason`, which also leaves out the traceback
         # pydicom's writer puts in its message (#1053), and the cause,
         # which the parent's pickled copy no longer holds (#1083).
+        #
+        # Through `printable` (#1021): a UID or a reason holding ESC runs
+        # as an escape sequence in the terminal that prints this line.
         named = f"instance {uid}" if uid else _NO_SOP_UID
-        print(f"ERROR: Export failed for {named}: "
-              f"{_export_failure_reason(e)}", file=sys.stderr)
+        print(printable(f"ERROR: Export failed for {named}: "
+                        f"{_export_failure_reason(e)}"), file=sys.stderr)
         return ExportOutcome(ok=False, output_path=ctx.output_path,
                              sop_instance_uid=uid, losses=losses,
                              corrections=corrections,
@@ -14622,8 +14625,15 @@ class DicomExporter:
                         if isinstance(r, BaseException) else r)
                 detail = f"Export worker failed: {died}"
 
-            detail = " ".join(str(detail).split()).replace("|", "\\|")
-            logger.error("%s: %s", uid, detail)
+            # Each character that is not printable as its escape, as the
+            # ingest row does (#1021, X8-Q4): a UID or a reason holding
+            # ESC ran as an escape sequence in the terminal and reached
+            # the report raw. **The key stays the UID as held**: it is
+            # what the store and `ExportError.failures` name the
+            # instance by. Only the console line's copy is escaped.
+            detail = printable(" ".join(str(detail).split())).replace(
+                "|", "\\|")
+            logger.error("%s: %s", printable(str(uid)), detail)
             failures.append((uid, detail))
             if store_backend is not None:
                 # `log_audit`, not `log_audit_batch` -- see the note in
