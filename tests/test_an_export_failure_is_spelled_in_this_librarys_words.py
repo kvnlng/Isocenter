@@ -726,3 +726,121 @@ def test_a_uid_that_cannot_name_a_file_is_refused_for_that_first(tmp_path):
         f"Export failed for instance {uid}: FileNameRefused: SOP Instance UID "
         f"(0008,0018) cannot name a file: it holds a character other than"), \
         detail
+
+
+# -- Q3: a file pydicom's writer refuses names its elements ------------------
+
+def _writer_refused(names):
+    return (f"ValueError: pydicom's writer refused {names}; the file is not "
+            f"written")
+
+
+@pytest.mark.parametrize("nested, names", [
+    (False, "0008,1090"), (True, "(0008,1140) > 0008,1090")],
+    ids=["top-level", "in-an-item"])
+def test_a_file_the_writer_refuses_names_the_element(tmp_path, nested, names):
+    """T11 (owner ruling Q3). A list holding `None` under LO (#1203, not
+    X6's to write) still fails the file inside `dcmwrite`; the row names
+    the element, outermost first, and quotes no word of pydicom's.
+
+    Red before: `AttributeError: With tag (0008,1090) got exception:
+    'NoneType' object has no attribute 'encode'` (`With tag (0008,1140)
+    got exception: ...` before it in an item).
+    """
+    result = _run(tmp_path / "out",
+                  _through_set_attr("0008,1090", ["A", None], nested=nested))
+    uid = result["instance"].sop_instance_uid
+    assert isinstance(result["written"], ExportError), result
+    assert result["rows"] == [
+        ("ERROR", None,
+         f"Export failed for instance {uid}: {_writer_refused(names)}")]
+    assert not [path for _root, _dirs, files in os.walk(tmp_path / "out")
+                for path in files]
+
+
+def test_every_element_the_writer_refuses_is_named_in_tag_order(tmp_path):
+    """Two refused elements, one row naming both, in tag order."""
+    def edit(inst, item, _session):
+        inst.set_attr("6000,1500", ["A", None])
+        item.set_attr("0008,1090", ["A", None])
+
+    result = _run(tmp_path / "out", edit)
+    uid = result["instance"].sop_instance_uid
+    assert result["rows"] == [
+        ("ERROR", None,
+         f"Export failed for instance {uid}: "
+         f"{_writer_refused('(0008,1140) > 0008,1090, 6000,1500')}")]
+
+
+def test_a_file_meta_element_the_writer_refuses_is_named_so():
+    """Unit: the file meta is walked too, and named as such."""
+    from pydicom.dataset import FileMetaDataset
+
+    from isocenter.io_handlers import _elements_the_writer_refuses
+
+    ds = Dataset()
+    ds.file_meta = FileMetaDataset()
+    ds.file_meta.MediaStorageSOPClassUID = "1.2." + FULLWIDTH_A
+    ds.Manufacturer = "fine"
+    assert _elements_the_writer_refuses(ds) == [
+        "0002,0002 in the file meta"]
+
+
+def test_a_failure_the_writer_names_nothing_for_is_raised_as_it_was(
+        tmp_path, monkeypatch):
+    """T12. A full disk: no element is refused when written alone, so the
+    original error is raised, spelled as the row spells it, and no
+    temporary file is left."""
+    from isocenter.io_handlers import DicomExporter
+
+    monkeypatch.setenv("ISOCENTER_FORCE_THREADS", "1")
+
+    def full(self, filename, *_args, **_kwargs):
+        with open(filename, "wb") as handle:
+            handle.write(b"partial")
+        raise OSError(28, "No space left on device", filename)
+
+    monkeypatch.setattr(pydicom.dataset.FileDataset, "save_as", full)
+    patient, _inst = _hand_built_patient()
+    with pytest.raises(RuntimeError) as raised:
+        DicomExporter.write_tree(patient, str(tmp_path / "out"),
+                                 show_progress=False)
+    assert str(raised.value) == ("Export incomplete. 1 failed. First error: "
+                                 "OSError: No space left on device")
+    assert not [path for _root, _dirs, files in os.walk(tmp_path / "out")
+                for path in files]
+
+
+def test_the_pydicom_internals_the_bunch_relies_on_are_as_measured():
+    """T21, premises (pydicom 3.0.2, capped `<4.0`). Red here means a
+    pydicom release moved one of them: re-measure the X6 gate and the
+    backstop before trusting either.
+
+    - CS is encoded in ISO 8859-1 under ISO_IR 192, and the writer's
+      re-raise cannot rebuild a `UnicodeEncodeError` from one string.
+    - `add_new` decodes `bytes` under CS as UTF-8.
+    - `write_data_element` and `DicomBytesIO` exist.
+    """
+    from io import BytesIO
+
+    from pydicom.filebase import DicomBytesIO
+    from pydicom.filewriter import write_data_element
+
+    ds = Dataset()
+    ds.SpecificCharacterSet = "ISO_IR 192"
+    ds.Modality = FULLWIDTH_A
+    ds.file_meta = pydicom.dataset.FileMetaDataset()
+    ds.file_meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+    with pytest.raises(TypeError, match="takes exactly 5 arguments"):
+        ds.save_as(BytesIO(), enforce_file_format=False)
+
+    with pytest.raises(UnicodeDecodeError):
+        Dataset().add_new(0x00080060, "CS", b"C\xdf")
+    held = Dataset()
+    held.add_new(0x00080060, "CS", "W\xc5".encode())
+    assert held.Modality == "W\xc5"
+
+    fp = DicomBytesIO()
+    fp.is_little_endian, fp.is_implicit_VR = True, False
+    write_data_element(fp, ds["SpecificCharacterSet"], ["iso_ir_192"])
+    assert fp.getvalue()
