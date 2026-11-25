@@ -40,6 +40,7 @@ This module provides classes for:
 
 import concurrent.futures
 import contextlib
+import copy
 import dataclasses
 import os
 import pickle
@@ -606,7 +607,10 @@ def _written_photometric(value) -> Optional[str]:
         Optional[str]: The normalized label, or None for an absent or
         empty value (there is no claim to judge). A value that is not
         text (`bytes`, a number) is read as the text of its `str`, as
-        it was before #612: no row admits that, which is the answer.
+        it was before #612: no row admits that, which is the answer. A
+        `bytearray` or `memoryview` is read as the `bytes` it holds, and
+        any other object as `a <its type's name>`, never its `str`,
+        which can hold a memory address (#1079).
     """
     # Deliberately not `declared_int`'s rule, which reads `[1]` as "not
     # declared": that answers what the graph declared, this answers what
@@ -617,6 +621,14 @@ def _written_photometric(value) -> Optional[str]:
     # (`_PhotometricRefusal`) and fails the readback.
     if value is None:
         return None
+    # #1079. The worker hands pydicom the `bytes` a `bytearray` or
+    # `memoryview` holds, so the label judged is that label; `str()` of
+    # either was `BYTEARRAY(B'YBR_...` or `<MEMORY AT 0X...`, a label no
+    # file holds, and the second an address.
+    value = _as_bytes(value)
+    if not isinstance(value, (str, bytes, numbers.Number, list, tuple,
+                              MultiValue)):
+        return f"a {type(value).__name__}"
     return _cs_spelling(value if isinstance(value, str) else str(value)) \
         or None
 
@@ -719,11 +731,33 @@ def _holds_bytes(value) -> bool:
     pydicom hands a `bytes` Code String back as text, and a one-value
     list of them as that one text value, so on the dataset the two cannot
     be told from a label held as text.
+
+    A `bytearray` or `memoryview` is the `bytes` it holds (#1079): the
+    worker writes it as those bytes (`_label_as_written`), so it is asked
+    the same question.
     """
-    if isinstance(value, bytes):
+    if isinstance(value, _BYTES_LIKE):
         return True
     return isinstance(value, (list, tuple, MultiValue)) and any(
-        isinstance(one, bytes) for one in value)
+        isinstance(one, _BYTES_LIKE) for one in value)
+
+
+#: The values `_holds_bytes` reads as `bytes`, and `_label_as_written`
+#: and `_written_photometric` turn into the `bytes` they hold (#1079).
+_BYTES_LIKE = (bytes, bytearray, memoryview)
+
+
+def _as_bytes(value):
+    """A `bytearray` or `memoryview` as the `bytes` it holds, alone or as
+    a member of a list or tuple (a new list or tuple); anything else as
+    it is, the same object."""
+    if isinstance(value, (bytearray, memoryview)):
+        return bytes(value)
+    if isinstance(value, (list, tuple)) and any(
+            isinstance(one, (bytearray, memoryview)) for one in value):
+        return type(value)(bytes(one) if isinstance(
+            one, (bytearray, memoryview)) else one for one in value)
+    return value
 
 
 def _cs_falls_back(text: str) -> str:
@@ -769,8 +803,9 @@ def _label_as_written(attributes) -> Tuple[Mapping, Optional[str]]:
 
     Returns:
         Tuple[Mapping, Optional[str]]: The mapping to write from -- a
-        shallow copy holding the respelled value, or `attributes` itself
-        when there is nothing to respell -- and a one-sentence INFO note
+        shallow copy holding the respelled value (or the `bytes` a
+        `bytearray` or `memoryview` label holds, #1079), or `attributes`
+        itself when there is nothing to change -- and a one-sentence INFO note
         when the respelling changes what a reader sees, else None. A
         trailing pad alone (`'RGB '`) is respelled silently, because the
         file pads anyway.
@@ -794,6 +829,18 @@ def _label_as_written(attributes) -> Tuple[Mapping, Optional[str]]:
     # down (an icon labelled `' rgb'` is also dropped by this library's
     # own re-ingest); its note names the item.
     value = attributes.get("0028,0004")
+    # #1079. A `bytearray` or `memoryview` label, alone or in a list, is
+    # the `bytes` it holds, and is written as a `bytes` label is. Handed
+    # to pydicom as it was, a bare `bytearray` was read as 12 values (one
+    # per byte) and refused, a listed one was judged by its `str()`
+    # (`BYTEARRAY(B'YBR_`) under a WARNING about a label the file did not
+    # hold, and a `memoryview` was quoted by its address. `_merge` and
+    # both `_write_pixel_geometry` writes read this copy, so this is the
+    # one place the label is converted.
+    as_bytes = _as_bytes(value)
+    if as_bytes is not value:
+        attributes = dict(attributes)
+        attributes["0028,0004"] = value = as_bytes
     # Text only. A `bytes` label is written as held (owner ruling,
     # 2026-10-11): a file that states a binary VR for (0028,0004) brings
     # one in, and a source's own label exports as it did before #612.
@@ -9191,6 +9238,71 @@ def _drop_a_pixel_less_label_the_file_cannot_encode(ds, attributes,
                    f"Tag 0028,0004 not exported (data loss): {reason}"))
 
 
+def _holds_a_view(item) -> bool:
+    """Whether `item` or an item beneath it holds a `memoryview`, alone or
+    as a member of a list or tuple."""
+    for each, _path in iter_item_tree(item):
+        for value in each.attributes.values():
+            if isinstance(value, memoryview) or (
+                    isinstance(value, (list, tuple)) and any(
+                        isinstance(one, memoryview) for one in value)):
+                return True
+    return False
+
+
+def _views_as_bytes(item):
+    """A shallow copy of `item` whose attributes, and each nested item's,
+    are new dicts holding `bytes` where `item` holds a `memoryview`.
+
+    Every other field is the item's own object (`copy.copy`), so the
+    instance's nested pixel references, statuses and recorded VRs travel
+    as they are. The live item is never written."""
+    clone = copy.copy(item)
+    clone.attributes = {
+        tag: (bytes(value) if isinstance(value, memoryview)
+              else type(value)(bytes(one) if isinstance(one, memoryview)
+                               else one for one in value)
+              if isinstance(value, (list, tuple)) and any(
+                  isinstance(one, memoryview) for one in value)
+              else value)
+        for tag, value in item.attributes.items()}
+    sequences = {}
+    for tag, sequence in item.sequences.items():
+        copied = entities.DicomSequence(tag=sequence.tag)
+        for nested in sequence.items:
+            nested_clone = _views_as_bytes(nested)
+            nested_clone._parent = clone
+            copied.items.append(nested_clone)
+        sequences[tag] = copied
+    clone.sequences = sequences
+    return clone
+
+
+def _with_views_as_bytes(task: "ExportContext") -> "ExportContext":
+    """`task`, or a copy of it whose instance holds the `bytes` each of
+    its `memoryview`s views (#1079, owner ruling Q10 of 2026-11-25).
+
+    `write_tree()` only: `session.export()`'s save refuses a `memoryview`
+    first (`persistence._refuse_unstorable`), so none reaches its tasks.
+    """
+    # - **Before dispatch, in the parent.** On 3.12 the pool pickles a
+    #   chunk of ten tasks, and a `memoryview` cannot be pickled: the
+    #   whole chunk failed before any worker ran, siblings included,
+    #   counted as one failure (`cannot pickle memoryview objects`). On
+    #   3.14t the threads read the view itself, and an odd-length one
+    #   failed in pydicom's writer. One answer on both needs the parent.
+    # - **A copy, never the graph.** On 3.14t the workers read the live
+    #   instance, and `set_attr` would move its revision: an export must
+    #   not edit what it writes. Only an instance holding a view is
+    #   copied; the walk is a type test per value.
+    # - **Then the view is `bytes` for every rule after it**: under a
+    #   binary VR or the private fallback it is written as its bytes;
+    #   under a text VR it takes the rules `bytes` take (#1063, #1078).
+    if not _holds_a_view(task.instance):
+        return task
+    return dataclasses.replace(task, instance=_views_as_bytes(task.instance))
+
+
 def _build_export_dataset(ctx: ExportContext, losses, corrections,
                           warnings) -> _Built:
     """Build the dataset the DICOM export writes for one instance (#783).
@@ -14484,6 +14596,11 @@ class DicomExporter:
         if not export_tasks:
             logger.warning("No instances found to export.")
             return
+
+        # #1079, owner ruling Q10 of 2026-11-25: an instance holding a
+        # `memoryview` is handed to the worker as a copy holding the
+        # `bytes` it views; the others as they are.
+        export_tasks = [_with_views_as_bytes(task) for task in export_tasks]
 
         if show_progress:
             logger.info(f"Starting parallel export of {len(export_tasks)} instances...")
