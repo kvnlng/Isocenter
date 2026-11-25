@@ -468,13 +468,10 @@ SR_STORAGE = "1.2.840.10008.5.1.4.1.1.88.11"
 
 def _sr_without_pixels(ds):
     """Make CT_small a pixel-less SR-shaped instance: no pixel element and
-    no image descriptors, so the pixel-less arm writes it."""
-    for keyword in ("PixelData", "Rows", "Columns", "BitsAllocated",
-                    "BitsStored", "HighBit", "PixelRepresentation",
-                    "SamplesPerPixel", "PhotometricInterpretation",
-                    "SmallestImagePixelValue", "LargestImagePixelValue"):
-        if keyword in ds:
-            delattr(ds, keyword)
+    nothing in group 0028, so the pixel-less arm writes it."""
+    del ds.PixelData
+    for elem in [elem for elem in ds if elem.tag.group == 0x0028]:
+        del ds[elem.tag]
     ds.SOPClassUID = SR_STORAGE
     ds.file_meta.MediaStorageSOPClassUID = SR_STORAGE
     ds.Modality = "SR"
@@ -490,6 +487,58 @@ def test_a_pixel_less_label_above_latin_1_costs_its_element(tmp_path):
     assert result["written"] == 1, result
     assert _element(result, "0028,0004") is None
     assert result["rows"] == [_str_row("0028,0004", "CS")]
+
+
+def test_a_pixel_less_label_of_bytes_that_do_not_decode_has_one_row(tmp_path):
+    """T6c, the bytes half: one row, in this library's words. Before X6
+    `add_new` dropped the label under CPython's sentence, which quotes a
+    byte and its offset."""
+    result = _run(tmp_path / "out", _through_set_attr("0028,0004", b"rg\xdf"),
+                  source=_sr_without_pixels)
+    assert result["written"] == 1, result
+    assert _element(result, "0028,0004") is None
+    assert result["rows"] == [_bytes_row("0028,0004", "CS")]
+
+
+@pytest.mark.parametrize("value, reason", [
+    ("ＲＧＢ",
+     "ValueError: a str holding a character above U+00FF is not text CS "
+     "can hold"),
+    (b"rg\xdf", "ValueError: bytes that do not decode as UTF-8 to text CS "
+                "can hold"),
+    ("R" + ANGSTROM, "ValueError: a str holding a character above U+00FF is "
+                     "not text CS can hold"),
+    (("R" + ANGSTROM).encode("utf-8"),
+     "ValueError: bytes that do not decode as UTF-8 to text CS can hold")],
+    ids=["fullwidth", "undecodable-bytes", "angstrom", "utf-8-above"])
+def test_a_label_over_pixels_the_file_cannot_encode_fails_the_file(
+        tmp_path, value, reason):
+    """T11. Over pixels the label is Type 1, so the instance is not
+    exported, and the `ERROR` row says why in this library's words. No
+    `DATA_LOSS` row for the label sits beside a file never written.
+
+    Red before: `TypeError: function takes exactly 5 arguments (1 given)`
+    for text, and for undecodable bytes a `DATA_LOSS` row and an `ERROR`
+    row each quoting CPython's `'utf-8' codec can't decode byte 0xdf in
+    position 2`.
+    """
+    session = _ingested(tmp_path, "SC_rgb.dcm")
+    try:
+        inst = _instance(session)
+        uid = inst.sop_instance_uid
+        inst.set_attr("0028,0004", value)
+        with pytest.raises(ExportError):
+            session.export(str(tmp_path / "out"), show_progress=False)
+    finally:
+        session.close()
+    assert not [path for _root, _dirs, files in os.walk(tmp_path / "out")
+                for path in files]
+    assert _audit_rows(str(tmp_path / "s.db"), "ERROR", "WARNING",
+                       "DATA_LOSS") == [(
+        "ERROR", None,
+        f"Export failed for instance {uid}: ValueError: the label for "
+        f"0028,0004 cannot be written over pixels ({reason}); the file is "
+        f"not written")]
 
 
 ICON = "0088,0200"
