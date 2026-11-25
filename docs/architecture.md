@@ -6,7 +6,7 @@ Isocenter is an indexing layer over your DICOM files. It never modifies them. It
 
 The `Session` object is your single entry point. It manages:
 
-- **The store**: `<name>.db` and `<name>_pixels.bin`, created by `Session("<name>.db")`. `ingest()` saves when it finishes, and `export()` (either built-in format) saves before it writes. Otherwise, call `save()` yourself. `close()` does not save: it warns, naming the instances whose edits would be lost.
+- **The store**: `<name>.db` and `<name>_pixels.bin`, created by `Session("<name>.db")`. `ingest()` saves when it finishes. An `ingest()` that raises (Ctrl-C, or a failure of its worker pool) first saves the files it linked, logs one `WARNING` line, and then raises the same exception; a second `ingest()` of the folder skips those files (#666). `export()` (either built-in format) saves before it writes. Otherwise, call `save()` yourself. `close()` does not save: it warns, naming the instances whose edits would be lost.
 - **Inventory**: the patients, studies, series and instances the store holds.
 - **Workers**: a process pool and two background threads. If you use neither `with Session(...) as session:` nor `close()`, the worker processes outlive your script.
 
