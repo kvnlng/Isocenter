@@ -113,7 +113,7 @@ from . import entities
 from .uids import generated_uid
 from .reversibility import ReversibilityService
 from .logger import (describe_exception, describe_exception_without_paths,
-                     get_logger, _type_and_reason)
+                     get_logger, printable, _type_and_reason)
 from .pixel_geometry import (
     FLOAT_DTYPE_BY_ELEMENT,
     SIDECAR_DTYPE_NAMES,
@@ -6316,11 +6316,21 @@ class DicomImporter:
             # file that failed to parse has no SOP Instance UID, as in
             # `_report_export_failures`. Flattened and pipe-escaped: the
             # detail is rendered straight into a markdown table row.
+            #
+            # The reason is flattened for the summary too, so the summary
+            # and the row hold one reason (the docstring's "the same
+            # pair"), and every character that is not printable is
+            # written as its escape (#1076): a label quoted by pydicom can
+            # hold a raw ESC, which a terminal printing the console line
+            # runs. **The key and the summary's path stay as walked**,
+            # ESC included: they are what the caller opens the file with.
+            # Only the copy of the path inside the text is escaped.
+            text = printable(" ".join(str(reason).split()))
             detail = " ".join(
-                f"Ingest failed for {path}: {reason}".split()
+                f"Ingest failed for {printable(str(path))}: {text}".split()
             ).replace("|", "\\|")
             logger.error(detail)
-            failures.append((path, str(reason)))
+            failures.append((path, text))
             if store_backend is not None:
                 store_backend.log_audit(
                     action_type="ERROR", entity_uid=path, details=detail)

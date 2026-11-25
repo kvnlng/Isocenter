@@ -123,6 +123,39 @@ def describe_exception(exc: BaseException) -> str:
     return _with_cause(exc, _type_and_message)
 
 
+def printable(text: str) -> str:
+    r"""`text` with every character that is not printable written as its escape.
+
+    Each character for which `str.isprintable()` is False, other than
+    the space, is replaced by the escape `repr()` writes for it: ESC is
+    `\x1b`, NUL `\x00`, a newline `\n`, U+202E `‮`, a lone
+    surrogate `\ud800` (#1076, #1021). Printable non-ASCII letters
+    (`é`, `ß`) are kept, and so is the backslash. Never raises.
+
+    Args:
+        text (str): The text to make printable.
+
+    Returns:
+        str: The text, with each character that is not printable escaped.
+    """
+    # `repr`'s rule and not `ascii()`'s: a reason or a file path is not
+    # ASCII by definition, as a Code String is (`_cs_quoted` uses
+    # `ascii()` for that reason). A backslash is left as it is, so a
+    # literal `\x1b` in the text cannot be told from an escaped ESC.
+    # Escaping every backslash instead would double the one in every
+    # Windows-style path and in every DICOM multi-value.
+    #
+    # Why: a raw ESC in a row reaches a terminal that prints the console
+    # line, `IngestSummary.failures` and the report, and runs there as an
+    # escape sequence. Here, because `logger` is the leaf that every row
+    # writer already imports, as for `describe_exception`.
+    if text.isprintable():
+        return text
+    return "".join(
+        ch if ch.isprintable() or ch == " " else repr(ch)[1:-1]
+        for ch in text)
+
+
 def _with_cause(exc: BaseException, describe) -> str:
     """`describe(exc)`, followed by its cause unless its message already says it.
 
