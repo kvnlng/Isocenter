@@ -30,6 +30,7 @@ from pydicom.multival import MultiValue
 
 from .io_handlers import (DicomImporter, DicomExporter, DeidMarkers, ExportContext,
                           ExportError, ExportSummary, REDACTION_HASH_ATTR,
+                          REDACTION_NOT_DONE_ATTR, REDACTION_NOT_DONE_WHY,
                           SidecarPixelLoader,
                           SidecarWaveformLoader, export_output_path,
                           export_folder_names, export_stamp_attributes, GRADED_LOSS_SCOPES,
@@ -64,7 +65,8 @@ from .persistence_manager import PersistenceManager
 from .parallel import (run_parallel, _env_int, _resolve_strategy,
                        resolve_max_workers, new_spawn_process_pool,
                        progress_bar, _end_broken_pool_stragglers,
-                       resolve_task_timeout, _RanPastTheBound)
+                       resolve_task_timeout, _RanPastTheBound, _TaskNotDone,
+                       _TaskEndedItsWorker, _TaskDidNotFinish)
 from .configuration import (IsocenterConfiguration, FlowList, _policy_base_label,
                             _scan_policy_for, _deid_method_value)
 from ._version import __version__
@@ -318,6 +320,42 @@ class _BurnedInTextRead(NamedTuple):
     counts: Tuple[Tuple[str, int], ...] = ()
     left: Tuple[int, ...] = ()
     oversized: int = 0
+
+
+def _read_of(reads, instances):
+    """The `burned_in_text` reads, with the pool's reports mapped (#668).
+
+    Each `_TaskNotDone` (a read that ended its worker alone, ran past the
+    bound twice, or never ran) becomes an unread `_BurnedInTextRead` for
+    the instance in its place, so the zip against the entries stays
+    aligned and the existing "could not be read" path takes it. Any other
+    exception value is the pool's own failure, which `yield_exceptions`
+    hands back as the last value (an `OSError` at a spawn, for one): it is
+    raised, never paired with the next instance, which would read its
+    `.unchanged` as an `AttributeError` or end the zip early, leaving the
+    instances after it unread and uncounted. `_burned_in_text_worker`
+    catches its own errors, so no task's error is one of those.
+
+    Args:
+        reads (Iterable): What `run_parallel(..., ordered=True,
+            yield_exceptions=True)` returned.
+        instances (Iterable): The instance each read is for, in order.
+
+    Yields:
+        _BurnedInTextRead: One per instance.
+    """
+    instances = iter(instances)
+    for outcome in reads:
+        if isinstance(outcome, _TaskNotDone):
+            instance = next(instances)
+            yield _BurnedInTextRead(
+                entity_uid=getattr(instance, "sop_instance_uid", None),
+                read=False, failure=str(outcome), boxes=())
+            continue
+        if isinstance(outcome, BaseException):
+            raise outcome
+        next(instances, None)
+        yield outcome
 
 
 def _burned_in_text_worker(args):
@@ -1116,6 +1154,9 @@ class _ExportRun:
     patient_count: int = 0
     withheld: list = dataclasses.field(default_factory=list)
     gated: list = dataclasses.field(default_factory=list)
+    #: `(sop_instance_uid, why)` per instance withheld because `redact()`
+    #: could not redact it and a configured zone covers it (#668).
+    not_redacted: list = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
@@ -1162,9 +1203,10 @@ class _DicomFormat:
 
     @staticmethod
     def plan(session, options, target_ids):
-        tasks, patient_count, withheld, gated = session._build_export_plan(
-            options, target_ids)
-        return _ExportRun(tasks, patient_count, withheld, gated)
+        tasks, patient_count, withheld, gated, not_redacted = \
+            session._build_export_plan(options, target_ids)
+        return _ExportRun(tasks, patient_count, withheld, gated,
+                          not_redacted)
 
     @staticmethod
     def attempted(session, run):
@@ -1183,14 +1225,17 @@ class _DicomFormat:
     @staticmethod
     def write(session, folder, run, show_progress, format_options,
               held_by_policy):
-        if not run.tasks and (run.withheld or held_by_policy):
-            requested = len(run.withheld) + held_by_policy
+        if not run.tasks and (run.withheld or held_by_policy
+                              or run.not_redacted):
+            requested = (len(run.withheld) + held_by_policy
+                         + len(run.not_redacted))
+            by = [name for name, count in (
+                ("the pre-export scan", len(run.withheld)),
+                ("the burned_in_text policy", held_by_policy),
+                ("the redact() skip", len(run.not_redacted))) if count]
             get_logger().warning(
-                "No instances exported: all %d were withheld by the %s.",
-                requested,
-                ("pre-export scan" if not held_by_policy else
-                 "burned_in_text policy" if not run.withheld else
-                 "pre-export scan and the burned_in_text policy"))
+                "No instances exported: all %d were withheld by %s.",
+                requested, " and ".join(by))
             # Returned, not `ExportError`: nothing was attempted and
             # nothing failed. The rows grade the run and the counters say
             # none of it was written.
@@ -1216,20 +1261,23 @@ class _DicomFormat:
             # are in the denominator: the count answers for the cohort,
             # not for the plan.
             return (result.value.written,
-                    len(run.tasks) + len(run.withheld) + held_by_policy)
-        if run.withheld or held_by_policy:
+                    len(run.tasks) + len(run.withheld) + held_by_policy
+                    + len(run.not_redacted))
+        if run.withheld or held_by_policy or run.not_redacted:
             # Counted, unlike a true empty plan: the caller asked for
             # these instances and none was written, which is exactly what
             # "0 of K requested" says.
-            return (0, len(run.withheld) + held_by_policy)
+            return (0, len(run.withheld) + held_by_policy
+                    + len(run.not_redacted))
         return None
 
     @staticmethod
     def export_row(folder, run, result, held_by_policy):
         withheld = run.withheld
-        if not result.ran and (withheld or held_by_policy):
-            requested = len(withheld) + held_by_policy
-            if not held_by_policy:
+        skipped = len(run.not_redacted)
+        if not result.ran and (withheld or held_by_policy or skipped):
+            requested = len(withheld) + held_by_policy + skipped
+            if not held_by_policy and not skipped:
                 # Byte for byte what it was before #1108.
                 return (f"DICOM export to {folder}: wrote 0 of "
                         f"{len(withheld)} requested instances; all "
@@ -1237,7 +1285,11 @@ class _DicomFormat:
                         f"scan (check_burned_in=True).")
             by = ([f"{len(withheld)} by the pre-export scan "
                    f"(check_burned_in=True)"] if withheld else [])
-            by.append(f"{held_by_policy} by the burned_in_text policy")
+            if held_by_policy:
+                by.append(f"{held_by_policy} by the burned_in_text policy")
+            if skipped:
+                by.append(f"{skipped} because redact() could not redact "
+                          f"them")
             return (f"DICOM export to {folder}: wrote 0 of {requested} "
                     f"requested instances; all {requested} were "
                     f"withheld, {' and '.join(by)}.")
@@ -1259,6 +1311,10 @@ class _DicomFormat:
         if held_by_policy:
             withheld_clause += (f"; {held_by_policy} more withheld by the "
                                 f"burned_in_text policy")
+        # And `redact()`'s skips (#668), in words of their own.
+        if skipped:
+            withheld_clause += (f"; {skipped} more withheld because "
+                                f"redact() could not redact them")
         return (f"DICOM export to {folder}: wrote {result.value.written} "
                 f"of {len(run.tasks)} planned instances from "
                 f"{run.patient_count} patients{withheld_clause}.")
@@ -7510,6 +7566,10 @@ class DicomSession:
         # `strategy` carries every execution decision so there is no second
         # spelling of any of them here, nothing to keep in sync with what the
         # pool is built from.
+        #
+        # The time bound, read once and handed to all three dispatches, so
+        # every row of the pass names the same one (#673, stage 2).
+        bound = resolve_task_timeout()
         tasks = []
         get_logger().info("Analyzing workload...")
         for pass_key, rule in enumerate(self.configuration.rules):
@@ -7554,7 +7614,8 @@ class DicomSession:
         # dispatch below, run by the redaction workers unchanged in shape.
         burned = None
         if policy is not None:
-            burned = self._read_burned_in_text(policy, strategy, force)
+            burned = self._read_burned_in_text(policy, strategy, force,
+                                               bound)
             if policy["action"] == "redact":
                 tasks = self._fold_burned_in_text(
                     service, tasks, burned, force, project_secret)
@@ -7632,15 +7693,41 @@ class DicomSession:
         captured = {sop: capture_phi_status_for_redaction(inst)
                     for sop, inst in instances.items()}
 
+        # Isolated (#668): a worker that dies costs its instance alone. The
+        # instance whose redaction ends a fresh worker alone, or runs past
+        # the bound twice, or is never run, comes back as a `_TaskNotDone`
+        # in its place; it is taken out of the stream here, before
+        # `_apply_redaction_outcomes` (whose signature thirteen test files
+        # call), and skipped below. No effect on threads (3.14t, a
+        # `:memory:` store), which cannot be isolated or bounded.
         mutations = run_parallel(
             service.execute_redaction_task,
             tasks,
             strategy=strategy,
             return_generator=True,
-            yield_exceptions=True)
+            yield_exceptions=True,
+            isolate=True,
+            task_timeout=bound)
+        not_done = []
+        redacted = []
+
+        def without_reports(stream):
+            for outcome in stream:
+                if isinstance(outcome, _TaskNotDone):
+                    not_done.append(outcome)
+                    continue
+                if isinstance(outcome, RedactionOutcome) and outcome.ok:
+                    redacted.append(outcome.sop_instance_uid)
+                yield outcome
 
         applied, failures = self._apply_redaction_outcomes(
-            mutations, instances, self.store_backend, passes)
+            without_reports(mutations), instances, self.store_backend, passes)
+
+        # Inside the carry window, before the carry loop below: the mark is
+        # in `_REDACTION_SKIPPED_ATTRS`, so the carry does not read it as a
+        # caller's edit and the skipped instance's status stays current.
+        skipped = self._skip_instances_not_redacted(not_done, instances,
+                                                    redacted, bound)
 
         # Before the carry below, which re-records each captured status
         # over what changed: the record's `redaction` is one of
@@ -7684,7 +7771,8 @@ class DicomSession:
 
         if applied < len(tasks):
             get_logger().warning(
-                f"Redaction updated {applied} of {len(tasks)} targeted images. "
+                f"Redaction updated {applied} of {len(tasks)} targeted images"
+                + (f", and skipped {len(skipped)}" if skipped else "") + ". "
                 "The remainder returned no change: already redacted under this "
                 "configuration, pixel data that would not load, no configured "
                 "zone that landed inside the image, or a worker that failed "
@@ -7692,8 +7780,12 @@ class DicomSession:
 
         service.scan_burned_in_annotations()
 
-        print(f"Redaction complete: {applied} of {len(tasks)} images updated. "
-              "Remember to call .save() to persist.")
+        # The skip clause only when something was skipped, so a pass that
+        # skipped nothing prints what it always printed.
+        print(f"Redaction complete: {applied} of {len(tasks)} images updated"
+              + (f"; {len(skipped)} skipped (see the ERROR rows)"
+                 if skipped else "")
+              + ". Remember to call .save() to persist.")
 
         # Last, deliberately. The RISK rows `scan_burned_in_annotations`
         # writes and the summary a user reads have to be in place whether
@@ -7702,8 +7794,66 @@ class DicomSession:
         # still has a correct object graph and a report that grades
         # REVIEW_REQUIRED.
         if failures:
-            raise RedactionError(failures, len(tasks))
+            # A skip is listed too, and counted (owner ruling Q6 on X4); a
+            # skip alone never raises (#668).
+            raise RedactionError(failures + skipped, len(tasks))
         return applied
+
+    def _skip_instances_not_redacted(self, not_done, instances, redacted,
+                                     bound):
+        """Mark and report each instance `redact()` could not redact (#668),
+        and clear the mark on each it redacted.
+
+        One `ERROR` row per skip, keyed on the instance's pre-redaction SOP
+        Instance UID, naming why and that `export()` withholds it while a
+        configured zone covers it. The mark is written directly with
+        `mark_modified()`, never through `set_attr`, which lower-cases its
+        key; it reaches the store only through `save()`, as every result of
+        `redact()` does.
+
+        Args:
+            not_done (list): The pool's `_TaskNotDone` reports; each one's
+                `item` is the task dict.
+            instances (dict): Pre-redaction SOP UID to the instance.
+            redacted (list): The pre-redaction UID of every `ok=True`
+                outcome: a pass that redacted an instance, or found nothing
+                to change in it, clears its mark.
+            bound (Optional[float]): The pass's time bound.
+
+        Returns:
+            list: `(entity_uid, details)` per skip, as reported.
+        """
+        for uid in redacted:
+            inst = instances.get(uid)
+            if inst is not None and REDACTION_NOT_DONE_ATTR in inst.attributes:
+                del inst.attributes[REDACTION_NOT_DONE_ATTR]
+                inst.mark_modified()
+        rows = []
+        for marker in not_done:
+            uid = marker.item.get("original_sop_uid")
+            inst = instances.get(uid)
+            if inst is None:
+                continue
+            why = REDACTION_NOT_DONE_WHY[type(marker)]
+            inst.attributes[REDACTION_NOT_DONE_ATTR] = why
+            inst.mark_modified()
+            if isinstance(marker, _TaskEndedItsWorker):
+                code = (f" (exit code {marker.exit_code})"
+                        if marker.exit_code else "")
+                what = (f"its redaction ended the worker process it ran "
+                        f"on{code}, the second time alone on a fresh worker "
+                        f"process after a trivial task had run on it")
+            elif isinstance(marker, _TaskDidNotFinish):
+                what = (f"its redaction did not finish within the "
+                        f"{bound:g} s bound (ISOCENTER_TASK_TIMEOUT) twice, "
+                        f"the second time alone on a fresh worker process")
+            else:
+                what = ("no worker process could start, so its redaction "
+                        "was not run")
+            rows.append((uid, f"Redaction skipped instance {uid}: {what}. It "
+                              f"was not redacted, and export() withholds it "
+                              f"while a configured zone covers it."))
+        return _report_redaction_failures(rows, self.store_backend)
 
     def _burned_in_text_entries(self, policy, names_by=None, reader=None):
         """Every instance the `burned_in_text` policy covers, with the
@@ -7756,7 +7906,7 @@ class DicomSession:
                                         "record": record})
         return entries, out_of_scope
 
-    def _read_burned_in_text(self, policy, strategy, force):
+    def _read_burned_in_text(self, policy, strategy, force, bound=None):
         """Phase 1 of the `burned_in_text` pass: read, then record (#1108).
 
         Reads every instance in the policy's scope whose record is not
@@ -7772,6 +7922,8 @@ class DicomSession:
             strategy (_Strategy): `redact()`'s resolved strategy.
             force (bool): Read every instance again, and keep every box
                 its record held beside the ones found now.
+            bound (Optional[float]): The pass's time bound, read once by
+                `_apply_redaction_rules` (#673).
 
         Returns:
             dict: The pass's state: `entries`, `failures`, `read`, `version`.
@@ -7804,14 +7956,18 @@ class DicomSession:
         reads = []
         if to_read:
             print(f"Checking {len(to_read)} image(s) for burned-in text (OCR)...")
-            reads = run_parallel(
+            # Isolated and bounded (#668, #673): a read that ends its worker
+            # alone, or runs past the bound twice, is that instance's
+            # unread outcome, in its place, and the rest are read.
+            reads = list(_read_of(run_parallel(
                 _burned_in_text_worker,
                 [(e["instance"], e["zones"], policy["min_confidence"],
                   tesseract_cmd, expected(e), target, policy["detector"])
                  for e in to_read],
                 strategy=dataclasses.replace(
                     strategy, desc="Reading burned-in text", total=len(to_read)),
-                ordered=True)
+                ordered=True, yield_exceptions=True, isolate=True,
+                task_timeout=bound), [e["instance"] for e in to_read]))
         failures = []
         read = 0
         skipped = 0
@@ -7865,7 +8021,7 @@ class DicomSession:
         return {"entries": entries, "failures": failures, "read": read,
                 "attempted": len(entries), "out_of_scope": out_of_scope,
                 "skipped": skipped, "oversized": oversized,
-                "reader": reader, "strategy": strategy,
+                "reader": reader, "strategy": strategy, "bound": bound,
                 "tesseract_cmd": tesseract_cmd, "names_by": names_by,
                 "kind_counts": kind_counts}
 
@@ -7971,12 +8127,14 @@ class DicomSession:
             items = [(e["instance"], e["zones"], policy["min_confidence"],
                       burned["tesseract_cmd"], None, target, policy["detector"])
                      for e in landed]
-            residual = run_parallel(
+            residual = list(_read_of(run_parallel(
                 _burned_in_text_worker, items,
                 strategy=dataclasses.replace(
                     burned["strategy"], desc="Re-reading redacted images",
                     total=len(items)),
-                ordered=True)
+                ordered=True, yield_exceptions=True, isolate=True,
+                task_timeout=burned.get("bound")),
+                [e["instance"] for e in landed]))
             for entry, outcome in zip(landed, residual):
                 inst = entry["instance"]
                 if outcome.failure is None and outcome.read:
@@ -9185,6 +9343,17 @@ class DicomSession:
         # rather than reading as an empty plan under PASS.
         _audit_withheld_instances(self.store_backend, folder, run.withheld,
                                   fmt.label)
+        # The instances `redact()` skipped (#668) that a zone covers: one
+        # `WARNING` row each, in the same place for the same reason.
+        if self.store_backend is not None:
+            for uid, why in run.not_redacted:
+                detail = (f"{fmt.label} export to {folder} withheld instance "
+                          f"{uid}: redact() could not redact it ({why}), and "
+                          f"a configured zone covers it. Run redact() again "
+                          f"to redact it.")
+                self.store_backend.log_audit(
+                    action_type="WARNING", entity_uid=uid or "UNKNOWN",
+                    details=" ".join(detail.split()).replace("|", "\\|"))
         # The `burned_in_text` gate's rows (#1108), one per instance it
         # withheld or wrote unchecked, in the same place for the same
         # reason. `WARNING`, so each costs the run its PASS.
@@ -9968,12 +10137,17 @@ class DicomSession:
             total=len(candidates))
         print(f"Reading {len(candidates)} image(s) for burned-in text (OCR)...")
         with _one_tesseract_thread():
-            reads = run_parallel(
+            # Isolated and bounded (#668, #673): a read that ends its worker
+            # alone, or runs past the bound twice, is that instance's
+            # "could not read its pixels in full", and the rest are read.
+            reads = list(_read_of(run_parallel(
                 _burned_in_text_worker,
                 [(task.instance, task.redaction_zones, policy["min_confidence"],
                   tesseract_cmd, None, policy["target"], policy["detector"])
                  for task in candidates],
-                strategy=strategy, ordered=True)
+                strategy=strategy, ordered=True, yield_exceptions=True,
+                isolate=True, task_timeout=resolve_task_timeout()),
+                [task.instance for task in candidates]))
         dropped = set()
         gated = []
         for task, outcome in zip(candidates, reads):
@@ -10031,17 +10205,21 @@ class DicomSession:
             target_ids (FrozenSet[str]): The Patient IDs to export.
 
         Returns:
-            tuple: `(contexts, patients_visited, withheld, gated)`, where
+            tuple: `(contexts, patients_visited, withheld, gated,
+            not_redacted)`, where
             `withheld` lists `(sop_instance_uid, level)` for every
             instance the subset selected and the pre-export scan held
             back, and `gated` lists `(sop_instance_uid, detail,
             withheld)` for every instance the `burned_in_text` policy
-            has a row for (#1108). An instance outside the subset is in
-            none of them.
+            has a row for (#1108), and `not_redacted` lists
+            `(sop_instance_uid, why)` for every instance `redact()` skipped
+            while a configured zone covers its series (#668). An instance
+            outside the subset is in none of them.
         """
         tasks = []
         withheld = []
         gated = []
+        not_redacted = []
         patient_count = 0
         # Read once, judged by the loader's rule; `_export_dicom` has
         # already refused one that would not load.
@@ -10088,6 +10266,22 @@ class DicomSession:
                         if why not in (None, OUTSIDE_THE_SUBSET):
                             withheld.append((instance.sop_instance_uid, why))
                         if why is not None:
+                            continue
+
+                        # `redact()` skipped it (#668): its redaction ended
+                        # a fresh worker alone, ran past the bound twice, or
+                        # never ran. Withheld only while a zone covers its
+                        # series (owner ruling Q1 on X4): the export worker
+                        # would blank the zones itself, but the instance was
+                        # never redacted, and a mark whose rule has gone
+                        # would otherwise hold it for good, since no
+                        # `redact()` targets it again to clear the mark.
+                        # Above dispatch, so a plugin format gets it too.
+                        not_done = instance.attributes.get(
+                            REDACTION_NOT_DONE_ATTR)
+                        if not_done is not None and zones:
+                            not_redacted.append(
+                                (instance.sop_instance_uid, not_done))
                             continue
 
                         # The `burned_in_text` gate (#1108), after the
@@ -10150,7 +10344,7 @@ class DicomSession:
                             folder_names=folder_names,
                             exported_patient_id=carried_id))
 
-        return tasks, patient_count, withheld, gated
+        return tasks, patient_count, withheld, gated, not_redacted
 
     def _foreign_icon_gate(self) -> bool:
         """Whether to drop every nested icon that is not its carrier's own.

@@ -198,7 +198,8 @@ def test_redact_skips_the_culprit_and_export_withholds_it(tmp_path,
     assert _no_child_left(), multiprocessing.active_children()
 
     out = tmp_path / "out"
-    with _open(tmp_path, db) as reopened:
+    # Reopened, not given its secret again: the store holds it.
+    with DicomSession(db) as reopened:
         reopened.configuration.rules = [dict(RULE)]
         assert _by_source_uid(reopened, culprit).attributes.get(
             io_handlers.REDACTION_NOT_DONE_ATTR) == "ended its worker"

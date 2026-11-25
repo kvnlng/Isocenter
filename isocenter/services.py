@@ -126,11 +126,15 @@ class RedactionError(RuntimeError):
         self.failures = list(failures)   # [(entity_uid, details)]
         self.attempted = attempted
         first = self.failures[0] if self.failures else ("UNKNOWN", "unknown")
+        # One period before "See": a detail that ends a sentence of its own
+        # (every skip's does, #668) read "it.. See" (X6 review, section 9).
+        detail = str(first[1])
+        stop = "" if detail.endswith(".") else "."
         super().__init__(
             f"Redaction failed for {len(self.failures)} of {attempted} "
             "instances; their pixel data still carries whatever the "
             f"configured zones were meant to remove. First: {first[0]}: "
-            f"{first[1]}. See the audit log for the rest.")
+            f"{detail}{stop} See the audit log for the rest.")
 
 
 def _report_redaction_failures(failures, store_backend=None):
@@ -431,8 +435,21 @@ _REDACTION_OWN_ATTRS = frozenset({
     BURNED_IN_TEXT_ATTR,            # boxes and a version, never text (#1108)
     *_SET_PIXEL_DATA_TAGS,
 })
+#: The mark `redact()` leaves on an instance it skipped because its worker
+#: died or ran past the time bound (#668): `io_handlers.REDACTION_NOT_DONE_ATTR`,
+#: spelled here because this module does not import `io_handlers`
+#: (`tests/test_redact_skips_the_instance_that_kills_its_worker.py` pins
+#: that the two agree). A set of its own, joined into
+#: `_REDACTION_SKIPPED_ATTRS` only: the carry must not read the mark as a
+#: caller's edit, or the skipped instance's status goes stale. Never in
+#: `_REDACTION_OWN_ATTRS`, whose `_ATTESTATION_ATTRS` would then capture
+#: and restore it around every worker's persist: the mark is not what a
+#: redaction's attestation writes.
+_REDACTION_SKIP_MARK_ATTRS = frozenset({"_ISOCENTER_REDACTION_NOT_DONE"})
 #: Left out of the fingerprint, and checked by `_flags_are_redactions`.
-_REDACTION_SKIPPED_ATTRS = _REDACTION_OWN_ATTRS | frozenset(_REDACTION_FLAG_TAGS)
+_REDACTION_SKIPPED_ATTRS = (_REDACTION_OWN_ATTRS
+                            | frozenset(_REDACTION_FLAG_TAGS)
+                            | _REDACTION_SKIP_MARK_ATTRS)
 _REDACTION_OWN_SEQUENCES = frozenset({_REDACTION_FLAG_SEQUENCE})
 
 #: Every scan result is carried; UNSCANNED has nothing to carry and is left
