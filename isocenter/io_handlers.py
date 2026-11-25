@@ -10106,7 +10106,19 @@ def _serialize_dicom(built: _Built, ctx: ExportContext, losses, corrections,
     tmp_path = (f"{ctx.output_path}.{os.getpid()}."
                 f"{threading.get_ident()}.tmp")
     try:
-        ds.save_as(tmp_path, enforce_file_format=True)
+        try:
+            ds.save_as(tmp_path, enforce_file_format=True)
+        except Exception:
+            # Owner ruling Q3 (2026-11-25, #1063): a file pydicom's
+            # writer refuses is named by its elements, in this library's
+            # words. Only `save_as`: a readback failure has words of its
+            # own, and is not the writer's.
+            refused = _elements_the_writer_refuses(ds)
+            if not refused:
+                raise
+            raise ValueError(
+                f"pydicom's writer refused {', '.join(refused)}; the file "
+                f"is not written") from None
         # Before the rename, so a file that fails verification is
         # never published under its real name -- see
         # `_verify_readback`.
@@ -10120,6 +10132,90 @@ def _serialize_dicom(built: _Built, ctx: ExportContext, losses, corrections,
         except OSError:
             pass  # save_as raised before creating it
         raise
+
+
+#: Pixel elements are never trial-written by `_elements_the_writer_refuses`:
+#: the writer does not refuse them for their text, and one may be gigabytes.
+_NOT_TRIAL_WRITTEN = frozenset({0x7FE00008, 0x7FE00009, 0x7FE00010})
+
+
+def _elements_the_writer_refuses(ds) -> List[str]:
+    """Name every element pydicom's writer refuses, or `[]`.
+
+    Each element of `ds.file_meta` and `ds`, in tag order, is written
+    alone into memory (Explicit VR Little Endian, the dataset's character
+    sets). A sequence that fails is descended into, and its innermost
+    refused elements are named; a sequence none of whose elements fails
+    alone is named itself. Never raises: a probe that fails answers `[]`,
+    and the caller re-raises the writer's own error.
+
+    Args:
+        ds (pydicom.Dataset): The dataset `save_as` refused.
+
+    Returns:
+        list: `gggg,eeee` at the top level, `(gggg,eeee) > gggg,eeee` in an
+        item (outermost first, the spelling of `_merge`'s DS and IS rows),
+        and `gggg,eeee in the file meta`.
+    """
+    # Why (#1063, owner ruling Q3). pydicom's writer re-raises every
+    # refusal as `type(exc)(f"With tag {tag} got exception: {exc}\n{tb}")`
+    # (`tag_in_exception`): the words after `got exception:` are pydicom's
+    # or the interpreter's, may quote a value, and for a
+    # `UnicodeEncodeError` the re-raise itself fails, leaving `TypeError:
+    # function takes exactly 5 arguments (1 given)`, which names nothing.
+    #
+    # - **pydicom internals** (`write_data_element`, `DicomBytesIO`), under
+    #   the `pydicom<4.0` cap. Not a new dependency: the relabelling of
+    #   long values already calls `write_data_element`. Pinned by
+    #   `test_the_pydicom_internals_the_bunch_relies_on_are_as_measured`.
+    # - **Only on the failure path**, so a file that is written costs
+    #   nothing. The 2026-10-11 ruling that keeps pydicom's sentence for a
+    #   pixel-description element refused at decode is untouched: there
+    #   the sentence names the element, here it named nothing.
+    # - **A plugin is not covered**: it writes its own way. The gate in
+    #   `_merge` covers it for every element `_merge` writes.
+    try:
+        from pydicom.charset import convert_encodings
+        from pydicom.filebase import DicomBytesIO
+        from pydicom.filewriter import write_data_element
+
+        encodings = convert_encodings(
+            ds.get("SpecificCharacterSet", None) or "ISO_IR 6")
+
+        def fails(elem) -> bool:
+            fp = DicomBytesIO()
+            fp.is_little_endian, fp.is_implicit_VR = True, False
+            try:
+                write_data_element(fp, elem, encodings)
+            except Exception:  # pylint: disable=broad-except
+                return True
+            return False
+
+        def walk(dataset, within) -> List[str]:
+            named: List[str] = []
+            for elem in dataset:
+                if elem.tag in _NOT_TRIAL_WRITTEN or not fails(elem):
+                    continue
+                tag = f"{elem.tag.group:04x},{elem.tag.element:04x}"
+                inner: List[str] = []
+                if elem.VR == "SQ" and elem.value is not None:
+                    path = (f"{within} > ({tag})" if within else f"({tag})")
+                    for item in elem.value:
+                        for name in walk(item, path):
+                            if name not in inner:
+                                inner.append(name)
+                if inner:
+                    named.extend(inner)
+                else:
+                    named.append(f"{within} > {tag}" if within else tag)
+            return named
+
+        meta = getattr(ds, "file_meta", None)
+        found = [f"{name} in the file meta"
+                 for name in (walk(meta, "") if meta is not None else [])]
+        return found + walk(ds, "")
+    except Exception:  # pylint: disable=broad-except
+        return []
 
 
 def _check_source_claims(ds, written_pixels, inst, losses, warnings, *,

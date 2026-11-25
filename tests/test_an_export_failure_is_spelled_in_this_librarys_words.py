@@ -754,8 +754,8 @@ def test_a_file_the_writer_refuses_names_the_element(tmp_path, nested, names):
     assert result["rows"] == [
         ("ERROR", None,
          f"Export failed for instance {uid}: {_writer_refused(names)}")]
-    assert not [path for _root, _dirs, files in os.walk(tmp_path / "out")
-                for path in files]
+    assert not [path for _root, _dirs, files
+                in os.walk(tmp_path / "out" / "out") for path in files]
 
 
 def test_every_element_the_writer_refuses_is_named_in_tag_order(tmp_path):

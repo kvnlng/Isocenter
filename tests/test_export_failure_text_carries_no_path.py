@@ -366,7 +366,11 @@ def test_a_source_read_failure_names_the_instance_not_the_file(
 #
 # `_export_failure_reason` is the one spelling of a worker's failure now:
 # pydicom's sentence, which names the element, up to where the traceback
-# starts.
+# starts. Since X6 (#1063, owner ruling Q3) the exporter does not hand it
+# pydicom's sentence at all: a file the writer refuses is named by its
+# elements (`pydicom's writer refused 0008,1090; the file is not
+# written`). The unit tests of the cut below still hold for any message
+# that carries a traceback.
 
 TRACEBACK_WORDS = ("Traceback", "site-packages", 'File "', ".py", "line ")
 NONE_IN_A_TEXT_LIST = ("A", None)
@@ -511,12 +515,12 @@ def test_the_workers_console_line_carries_no_traceback(tmp_path, capfd):
         series_attributes={"0020,000e": "1.2.826.0.3.1053"}))
     err = capfd.readouterr().err
 
-    assert outcome.ok is False and type(outcome.error) is AttributeError, (
+    assert outcome.ok is False and type(outcome.error) is ValueError, (
         outcome)
     lines = [line for line in err.splitlines() if "Export failed" in line]
     assert lines == [
-        f"ERROR: Export failed for instance {uid}: AttributeError: With tag "
-        f"(0008,1090) got exception: {_root_words(outcome.error)}"], err
+        f"ERROR: Export failed for instance {uid}: ValueError: pydicom's "
+        f"writer refused 0008,1090; the file is not written"], err
     for word in TRACEBACK_WORDS:
         assert word not in err, err
 
@@ -542,11 +546,12 @@ def _icon_session(tmp_path, edit):
     # and the file written (#1063, owner ruling Q6;
     # `test_an_icon_that_loses_its_label_is_withheld`).
     (lambda inst: inst.set_attr("0008,1090", list(NONE_IN_A_TEXT_LIST)),
-     "AttributeError: With tag (0008,1090) got exception: ", "words"),
+     "ValueError: pydicom's writer refused 0008,1090; the file is not "
+     "written", None),
     (lambda inst: inst.sequences["0088,0200"].items[0].set_attr(
         "0008,1090", list(NONE_IN_A_TEXT_LIST)),
-     "AttributeError: With tag (0088,0200) got exception: "
-     "With tag (0008,1090) got exception: ", "words")],
+     "ValueError: pydicom's writer refused (0088,0200) > 0008,1090; the "
+     "file is not written", None)],
     ids=["none-in-a-text-list", "none-in-a-text-list-nested"])
 def test_no_error_row_and_no_export_error_carries_a_traceback(
         tmp_path, edit, sentence, reason):
@@ -639,8 +644,6 @@ def test_write_trees_error_carries_no_traceback(tmp_path):
         DicomExporter.write_tree(patient, str(tmp_path / "out"),
                                  compression=None, show_progress=False)
 
-    words = _root_words(_refused_by_pydicoms_writer(_none_in_a_text_list()))
     assert str(raised.value) == (
-        "Export incomplete. 1 failed. First error: AttributeError: With "
-        "tag (0008,1090) "
-        f"got exception: {words}")
+        "Export incomplete. 1 failed. First error: ValueError: pydicom's "
+        "writer refused 0008,1090; the file is not written")
