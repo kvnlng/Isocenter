@@ -474,6 +474,8 @@ TARGETS = {
                                   "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
                                   "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
                                   "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
+                                  "tests/test_a_row_is_written_only_for_a_linked_file.py",  # #997, #995
+                                  "tests/test_an_ingest_that_raises_saves_what_it_linked.py",  # #666
                                   "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088
                                   "tests/test_bytes_beyond_the_frames_that_are_no_frame_are_said.py",  # #1090
                                   "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
@@ -807,6 +809,8 @@ TARGETS = {
                               "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session
                               "tests/test_a_session_ingest_holds_text_keys_under_datetime_conversion.py",  # #1051: Session.ingest() holds text under datetime_conversion
+                              "tests/test_a_row_is_written_only_for_a_linked_file.py",  # #997, #995
+                              "tests/test_an_ingest_that_raises_saves_what_it_linked.py",  # #666
                               "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
                               "tests/test_an_icon_without_pixels_is_not_exported.py",  # #1082
                               "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
