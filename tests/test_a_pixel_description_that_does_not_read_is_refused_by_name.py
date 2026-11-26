@@ -192,6 +192,46 @@ def test_what_ingests_today_still_ingests(tmp_path, edit):
     assert _reason(tmp_path, edit) is None
 
 
+FOUR_SOURCES = ["CT_small.dcm", "MR_small_RLE.dcm", "JPEG2000.dcm",
+                "MR_small_jpeg_ls_lossless.dcm"]
+
+
+@pytest.mark.parametrize("source", FOUR_SOURCES)
+@pytest.mark.parametrize("vr, text", [
+    ("LO", "1"), ("SH", "1"), ("CS", "1"), ("UT", "1"), ("LO", " 1 "),
+    ("LO", "+1"),
+], ids=["lo-1", "sh-1", "cs-1", "ut-1", "lo-spaced-1", "lo-plus-1"])
+def test_a_whole_number_under_a_text_vr_still_ingests(
+        tmp_path, source, vr, text):
+    """T1c. A count stated under a text VR reaches the worker as a `str`.
+
+    pydicom reads it with `int()` and these hold a whole number, so the file
+    was ingested at 9646b338. Rule B refuses only what that `int()` refused
+    (X8-Q2: only the wording changes). Red if Rule B refuses every `str`
+    (review of X8a, round 1, finding 1).
+    """
+    assert _reason(tmp_path, _value(NOF, vr, text), source=source) is None
+
+
+@pytest.mark.parametrize("source", FOUR_SOURCES)
+@pytest.mark.parametrize("vr, text", [("LO", ""), ("LO", "1A"), ("SH", "nan")],
+                         ids=["lo-empty", "lo-1A", "sh-nan"])
+def test_a_text_vr_count_pydicom_could_not_read_is_named(
+        tmp_path, source, vr, text):
+    """T1b. Refused at 9646b338 by `int()` quoting the value; now by name."""
+    assert _reason(tmp_path, _value(NOF, vr, text),
+                   source=source) == NOT_A_WHOLE_NUMBER
+
+
+@pytest.mark.parametrize("source", FOUR_SOURCES)
+def test_a_negative_count_under_a_text_vr_keeps_pydicoms_sentence(
+        tmp_path, source):
+    """T1c. `-1` reads as a whole number; pydicom's own sentence names it."""
+    assert _reason(tmp_path, _value(NOF, "LO", "-1"), source=source) == (
+        "Decompression Failed: ValueError: A (0028,0008) 'Number of Frames' "
+        "value of '-1' is invalid, it must be greater than or equal to 1")
+
+
 @pytest.mark.parametrize("edit", [
     pytest.param(edit, id=f"{label}-no-pixels") for edit, label in [
         (_value(PI, "CS", "MONOCHROME2\\MONOCHROME1"), "pi"),
