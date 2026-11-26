@@ -246,3 +246,83 @@ def test_the_json_manifest_is_unchanged(tmp_path):
         '}')
     assert json.loads(out.read_text(encoding="utf-8"))["project_name"] == (
         f"<b>Proj</b>{ESC}")
+
+
+def _hostile(name):
+    """A value no cell may render raw: `<name>`, a pipe and an ESC."""
+    return f"<{name}>|{ESC}"
+
+
+def _escaped_cell(name):
+    return f"&lt;{name}>\\|\\x1b"
+
+
+def test_every_report_cell_is_escaped_column_by_column(tmp_path):
+    """T3a/T3h, cell by cell (review of X8a, round 1, finding 2). Every data
+    cell of every table, section 2's action column included, holds its own
+    marker; none may reach the file raw. Red if any one `_cell` is dropped.
+    Validation Status and Total Instances are the library's own values and
+    are quoted raw by section 5's prose, so they take no marker here.
+    """
+    text = _render(
+        tmp_path,
+        project_name=_hostile("project"),
+        privacy_profile=_hostile("profile"),
+        deid_method=_hostile("deid"),
+        total_patients=_hostile("patients"),
+        instances_written=_hostile("written"),
+        instances_requested=_hostile("requested"),
+        audit_summary={_hostile("action"): _hostile("count")},
+        data_losses=[(_hostile("l0"), _hostile("l1"), _hostile("l2"),
+                      _hostile("l3"))],
+        scan_gaps=[(_hostile("g0"), _hostile("g1"), _hostile("g2"),
+                    _hostile("g3"))],
+        declined_remediations=[(_hostile("d0"), _hostile("d1"),
+                                _hostile("d2"))],
+        exceptions=[(_hostile("e0"), _hostile("e1"), _hostile("e2"))])
+    names = ["project", "profile", "deid", "patients",
+             "written", "requested", "action", "count",
+             "l0", "l1", "l2", "l3", "g0", "g1", "g2", "g3",
+             "d0", "d1", "d2", "e0", "e1", "e2"]
+    # Section 5's Methodology line is prose and quotes De-ID Method as
+    # held; X8-Q6 rules on cells only, so it is left out of the raw check
+    # here (filed with the review of X8a, round 1).
+    methodology = [line for line in text.splitlines()
+                   if line.startswith("*   **Methodology:**")]
+    assert len(methodology) == 1, methodology
+    cells = text.replace(methodology[0], "")
+    for name in names:
+        assert f"<{name}>" not in cells, name
+        assert _escaped_cell(name) in cells, name
+    assert ESC not in cells
+
+
+#: Each manifest column, in the order of its `<th>`.
+MANIFEST_COLUMNS = ["patient_id", "study_instance_uid", "series_instance_uid",
+                    "modality", "manufacturer", "model_name",
+                    "sop_instance_uid", "file_path"]
+
+
+def test_the_html_manifest_escapes_each_column_in_its_cell(tmp_path):
+    """T3e, column by column (review of X8a, round 1, finding 2). Every
+    value of the row, and the generation time, holds its own marker; each
+    must reach its own cell escaped. Red if any one `esc` is dropped."""
+    manifest = Manifest(
+        generated_at=_hostile("generated_at"),
+        items=[ManifestItem(**{c: _hostile(c) for c in MANIFEST_COLUMNS})],
+        project_name=_hostile("project"))
+    out = tmp_path / "manifest.html"
+    HTMLManifestRenderer().render(manifest, str(out))
+    html = out.read_text(encoding="utf-8")
+    assert ESC not in html
+
+    def escaped(name):
+        return f"&lt;{name}&gt;|\\x1b"
+
+    for name in MANIFEST_COLUMNS + ["generated_at", "project"]:
+        assert f"<{name}>" not in html, name
+    row = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+    cells = re.findall(r"<td>(.*?)</td>", row)
+    assert cells == [escaped(c) for c in MANIFEST_COLUMNS[:-1]] + [
+        f"<code>{escaped('file_path')}</code>"], cells
+    assert f"<strong>Generated:</strong> {escaped('generated_at')} &bull;" in html
