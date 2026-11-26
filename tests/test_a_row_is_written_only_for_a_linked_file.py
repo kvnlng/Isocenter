@@ -287,3 +287,39 @@ def test_the_rows_are_queued_before_the_link(tmp_path, monkeypatch):
         with pytest.raises(KeyboardInterrupt):
             session.ingest(str(tmp_path / "in"))
     assert seen == [["WARNING"]]
+
+
+# ---------------------------------------------------------------------------
+# T4g: a refused file's rows do not ride on the next linked file
+# ---------------------------------------------------------------------------
+
+def test_a_refused_files_rows_do_not_ride_on_the_next_linked_file(
+        tmp_path, monkeypatch):
+    """T4g. File a is refused at its link and file b, read after it, is
+    linked; each has a HighBit row owed. Only b's row is written, keyed by
+    b's UID. Red if the owed rows are not reset per file: a's row then
+    stays in the buffer and b's flush writes it, keyed by a UID the store
+    does not hold (#997). The tests above each ingest one file, so they
+    cannot see this."""
+    _in_process(monkeypatch)
+    a = _ct(tmp_path / "in", name="a.dcm", patient_id="P-REF", suffix=1,
+            edit=_high_bit_11)
+    b = _ct(tmp_path / "in", name="b.dcm", patient_id="P-OK", suffix=2,
+            edit=_high_bit_11)
+    real = io_handlers.Patient
+
+    def patient(patient_id, *args, **kwargs):
+        if patient_id == "P-REF":
+            raise KeyError("injected")
+        return real(patient_id, *args, **kwargs)
+
+    monkeypatch.setattr(io_handlers, "Patient", patient)
+
+    summary, graph, db = _ingest(tmp_path, tmp_path / "in")
+
+    assert summary.ingested == 1
+    assert summary.failures == [(a, "Linkage Failed: KeyError: 'injected'")]
+    assert graph == (1, 1, 1, 1)
+    b_uid = pydicom.dcmread(b).SOPInstanceUID
+    assert [(x, e) for x, e, _d in _rows(db)] == [("ERROR", a),
+                                                  ("WARNING", b_uid)]
