@@ -112,6 +112,18 @@ def _wedge_at_and_once_at(args):
     return value
 
 
+def _wedge_logging_at(args):
+    """`_wedge_at`, but each run of any item first appends the item's value
+    to `log`, one line per start, across processes."""
+    value, wedge, log = args
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(f"{value}\n")
+    if value == wedge:
+        while True:
+            time.sleep(3600)
+    return value
+
+
 def _sleep_then_return(args):
     value, seconds = args
     time.sleep(seconds)
@@ -482,6 +494,43 @@ def test_without_yield_exceptions_a_task_past_the_bound_raises(
     assert isinstance(outcome.get("error"), parallel._TaskDidNotFinish), \
         outcome
     assert _gone(recorded_pools)
+    assert _no_child_left(), multiprocessing.active_children()
+
+
+@pytest.mark.parametrize("chunksize", [1, 3])
+def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
+        tmp_path, caplog, recorded_pools, chunksize):
+    """`retry_alone=False` (owner ruling Q3 on X4, for `audit()` and
+    `scan_pixel_content()`): on the recycling pool the first wait past the
+    bound stops every worker and fails the stream with `_RanPastTheBound`,
+    as on the other pools. No item is run again alone, and no "once more,
+    alone" line is logged. Under `ISOCENTER_MAX_TASKS_PER_CHILD` those two
+    calls run here, and before this they ran the item alone, a second time,
+    and raised `_TaskDidNotFinish` (review round 1 of X4).
+
+    Killing mutations: the flag not passed on to the slot pool (the item is
+    run alone and `_TaskDidNotFinish` is raised); only the overdue worker
+    stopped (a worker is left running).
+    """
+    log = str(tmp_path / "starts.log")
+    items = [(value, 4, log) for value in range(9)]
+    with caplog.at_level(logging.WARNING, logger="isocenter"):
+        outcome = _run_bounded(lambda: parallel.run_parallel(
+            _wedge_logging_at, items, max_workers=2, maxtasksperchild=25,
+            chunksize=chunksize, show_progress=False, task_timeout=BOUND,
+            retry_alone=False), 120)
+
+    assert not outcome["hung"], "the slot pool waited for good"
+    error = outcome.get("error")
+    assert type(error) is parallel._RanPastTheBound, outcome
+    assert error.bound == BOUND
+    with open(log, encoding="utf-8") as handle:
+        starts = handle.read().split()
+    assert starts.count("4") == 1, starts
+    assert not [r for r in _bound_records(caplog)
+                if "alone" in r.getMessage()], \
+        [r.getMessage() for r in _bound_records(caplog)]
+    assert _gone(recorded_pools), "a worker is still running"
     assert _no_child_left(), multiprocessing.active_children()
 
 

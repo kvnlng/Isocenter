@@ -76,6 +76,42 @@ def _wedged_verify():
     module._verify_worker = verify  # pylint: disable=protected-access
 
 
+def _wedged_scan_logging(patient_id, log):
+    """Pool initializer: `audit()`'s scan of `patient_id` appends a line to
+    `log` each time it starts, then never returns."""
+    # pylint: disable=import-outside-toplevel
+    from isocenter import session as module
+    real = module.scan_worker
+
+    def scan(args):
+        if args[0].patient_id == patient_id:
+            with open(log, "a", encoding="utf-8") as handle:
+                handle.write("start\n")
+            while True:
+                time.sleep(3600)
+        return real(args)
+    module.scan_worker = scan
+
+
+def _wedged_verify_logging(log):
+    """Pool initializer: `scan_pixel_content()`'s read appends a line to
+    `log` each time it starts, then never returns."""
+    # pylint: disable=import-outside-toplevel
+    from isocenter import session as module
+
+    def verify(_args):
+        with open(log, "a", encoding="utf-8") as handle:
+            handle.write("start\n")
+        while True:
+            time.sleep(3600)
+    module._verify_worker = verify  # pylint: disable=protected-access
+
+
+def _starts(log):
+    with open(log, encoding="utf-8") as handle:
+        return handle.read().split()
+
+
 def _session_of(tmp_path, db, patients=4):
     for i in range(patients):
         write_ct(str(tmp_path / "in" / f"{i}.dcm"), f"P{i}", f"44{i}")
@@ -192,6 +228,77 @@ def test_a_pixel_scan_whose_read_never_finishes_raises(tmp_path,
         assert type(error) is RuntimeError, outcome
         assert str(error).startswith("scan_pixel_content() did not finish")
         assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
+        assert _no_new_child_left(before), (before, _children())
+    finally:
+        monkeypatch.undo()
+        session.close()
+
+
+def test_an_audit_on_the_recycling_pool_raises_at_the_first_stop(
+        tmp_path, monkeypatch):
+    """Q3 under `ISOCENTER_MAX_TASKS_PER_CHILD`, which puts `audit()` on the
+    recycling pool: the first wait past the bound is the answer. `audit()`
+    raises the same `RuntimeError`, records nothing, and the wedged
+    patient's scan started once: no run alone (review round 1 of X4, which
+    measured `_TaskDidNotFinish` after a second run alone on 3.12 and
+    3.14t).
+
+    Killing mutation: `retry_alone=False` left off `audit()`'s dispatch
+    (two starts and `_TaskDidNotFinish`), or `_TaskDidNotFinish` caught
+    and turned into the `RuntimeError` (two starts).
+    """
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
+    monkeypatch.setenv("ISOCENTER_MAX_TASKS_PER_CHILD", "5")
+    log = str(tmp_path / "starts.log")
+    session = _session_of(tmp_path, str(tmp_path / "s.db"))
+    try:
+        before = _children()
+        monkeypatch.setattr(parallel, "resolve_worker_initializer",
+                            lambda disable_gc=False: functools.partial(
+                                _wedged_scan_logging, "P2", log))
+        outcome = _run_bounded(session.audit, 120)
+        assert not outcome["hung"], "audit() waited for good"
+        error = outcome.get("error")
+        assert type(error) is RuntimeError, outcome
+        text = str(error)
+        assert text.startswith("audit() did not finish"), text
+        assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in text, text
+        assert "Nothing was recorded" in text, text
+        assert _starts(log) == ["start"], _starts(log)
+        assert _statuses(session) == ["UNSCANNED"]
+        assert _no_new_child_left(before), (before, _children())
+    finally:
+        monkeypatch.undo()
+        session.close()
+
+
+def test_a_pixel_scan_on_the_recycling_pool_raises_at_the_first_stop(
+        tmp_path, monkeypatch):
+    """Q5 under `ISOCENTER_MAX_TASKS_PER_CHILD`: as `audit()`, the first
+    wait past the bound raises the `RuntimeError` naming the call, and the
+    read started once: no run alone.
+
+    Killing mutation: `retry_alone=False` left off its dispatch.
+    """
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
+    monkeypatch.setenv("ISOCENTER_MAX_TASKS_PER_CHILD", "5")
+    monkeypatch.setenv("ISOCENTER_MAX_WORKERS", "1")
+    log = str(tmp_path / "starts.log")
+    session = _session_of(tmp_path, str(tmp_path / "s.db"), patients=2)
+    try:
+        session.configuration.rules = [
+            {"serial_number": "*", "redaction_zones": [[0, 8, 0, 8]]}]
+        before = _children()
+        monkeypatch.setattr(parallel, "resolve_worker_initializer",
+                            lambda disable_gc=False: functools.partial(
+                                _wedged_verify_logging, log))
+        outcome = _run_bounded(session.scan_pixel_content, 120)
+        assert not outcome["hung"], "scan_pixel_content() waited for good"
+        error = outcome.get("error")
+        assert type(error) is RuntimeError, outcome
+        assert str(error).startswith("scan_pixel_content() did not finish")
+        assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
+        assert _starts(log) == ["start"], _starts(log)
         assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
