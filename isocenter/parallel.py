@@ -520,7 +520,9 @@ class _TaskNotRun(_TaskNotDone):
 
 class _RanPastTheBound(BrokenProcessPool):
     """A shared process pool whose workers were sent SIGKILL because the
-    caller waited on one task for longer than the bound (#673).
+    caller waited on one task for longer than the bound (#673); or a
+    recycling pool run with `retry_alone=False`, whose workers were all sent
+    SIGKILL when one chunk ran past the bound.
 
     A `BrokenProcessPool`, because that is what the pool now is, and every
     caller that survives a dead worker (`_ingest_results`) survives this.
