@@ -5351,6 +5351,24 @@ _PIXEL_DESCRIPTION_NAMES = (
 )
 
 
+def _int_reads(text: str) -> bool:
+    """Whether pydicom's `int()` of a frame count held as `text` succeeds.
+
+    The same call pydicom makes (`int(nr_frames) if isinstance(nr_frames,
+    str)`, `pixels.utils`), so Rule B refuses exactly the texts pydicom
+    refused and no other. Do not replace it with a pattern of digits: a
+    count stated under a text VR (`' 1 '`, `'+1'`) reads under `int()` and
+    was ingested, and a stricter test refuses it (review of X8a, round 1).
+    This is `int()` of a `str` only, never of the element: a zero-length
+    IS count is None and never reaches here.
+    """
+    try:
+        int(text)
+    except ValueError:
+        return False
+    return True
+
+
 def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
     """Refuse an image whose pixel description pydicom reads in CPython's words.
 
@@ -5358,13 +5376,16 @@ def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
     a file without it is ingested whatever these elements hold.
 
     **Rule B, a frame count that is not a number (#1056).** NumberOfFrames
-    that pydicom hands over as a `str` (it could not convert it: `1A`,
-    `nan`, or `''` from a value of spaces) was refused by Python's `int()`
-    inside pydicom, quoting the file's value. It is refused here unasked:
-    pydicom's answer for these values is a `ValueError`, the class of its
-    own sentences, and only the message text could tell them apart. An
-    absent or zero-length count (read as 1), `0` and a negative count are
-    not this rule's.
+    that pydicom hands over as a `str` -- an IS it could not convert (`1A`,
+    `nan`, or `''` from a value of spaces), or any value stated under a
+    text VR such as LO -- is converted by pydicom with Python's `int()`.
+    Where that `int()` fails, the file was refused quoting its value; it
+    is refused here unasked: pydicom's answer is a `ValueError`, the class
+    of its own sentences, and only the message text could tell them
+    apart. Where it succeeds (`'1'`, `' 1 '` or `'+1'` under LO), the file
+    is not this rule's and reads as it did (X8-Q2: only the wording
+    changes). An absent or zero-length IS count (read as 1), `0` and a
+    negative count are not this rule's either.
 
     **Rule A, two values (#942).** When one of `_PIXEL_DESCRIPTION_NAMES`
     holds more than one value, pydicom's own reader is asked first
@@ -5391,7 +5412,7 @@ def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
     # gate and names it. Run before it, this read would turn #870's
     # sentence back into CPython's `OverflowError` (T1d pins the order).
     frames = ds.get("NumberOfFrames")
-    if isinstance(frames, str):
+    if isinstance(frames, str) and not _int_reads(frames):
         raise ValueError(
             "NumberOfFrames (0028,0008) does not hold a whole number; the "
             "frame count divides Pixel Data into frames, so the image "
