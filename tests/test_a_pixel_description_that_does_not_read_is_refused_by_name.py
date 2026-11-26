@@ -214,11 +214,16 @@ def test_a_whole_number_under_a_text_vr_still_ingests(
 
 
 @pytest.mark.parametrize("source", FOUR_SOURCES)
-@pytest.mark.parametrize("vr, text", [("LO", ""), ("LO", "1A"), ("SH", "nan")],
-                         ids=["lo-empty", "lo-1A", "sh-nan"])
+@pytest.mark.parametrize("vr, text", [("LO", ""), ("LO", "1A"), ("SH", "nan"),
+                                      ("LO", "1.5")],
+                         ids=["lo-empty", "lo-1A", "sh-nan", "lo-1.5"])
 def test_a_text_vr_count_pydicom_could_not_read_is_named(
         tmp_path, source, vr, text):
-    """T1b. Refused at 9646b338 by `int()` quoting the value; now by name."""
+    """T1b. Refused at 9646b338 by `int()` quoting the value; now by name.
+
+    LO `1.5` is here, not with IS `1.5` (#1215's, unchanged): `int()` refused
+    the `str` at 9646b338 (review of X8a, round 2, finding 1).
+    """
     assert _reason(tmp_path, _value(NOF, vr, text),
                    source=source) == NOT_A_WHOLE_NUMBER
 
