@@ -1349,6 +1349,12 @@ class _SlotPool:
             chunk of its own is charged with its chunk's stop; an item of
             a chunk of several is charged with its runs alone only. None:
             no bound.
+        retry_alone (bool): False: the first chunk past `task_timeout`
+            stops every worker and fails the stream with
+            `_RanPastTheBound`, as the other pools' bound does; nothing is
+            run again alone (owner ruling Q3 on X4, for `audit()` and
+            `scan_pixel_content()`). True, the default: as `task_timeout`
+            says.
         isolate (bool): A death does not end the stream (#668). The chunk
             the dead worker was running is run again one item at a time,
             each alone on a fresh worker after its canary; its later chunks
@@ -1388,7 +1394,8 @@ class _SlotPool:
     #    code: a worker whose initializer raises exits with code 0.
 
     def __init__(self, width, *, recycle_after, disable_gc,
-                 depth=_SLOT_DEPTH, task_timeout=None, isolate=False):
+                 depth=_SLOT_DEPTH, task_timeout=None, isolate=False,
+                 retry_alone=True):
         if not isinstance(width, int) or width < 1:
             raise ValueError(f"max_workers must be at least 1, not {width!r}")
         if recycle_after is not None and (
@@ -1407,6 +1414,13 @@ class _SlotPool:
         self._chunks = None
         self._func = None
         self._bound = task_timeout
+        # False for a caller whose first wait past the bound is its answer
+        # (`audit()`, `scan_pixel_content()`; owner ruling Q3 on X4). They
+        # reach this pool only under ISOCENTER_MAX_TASKS_PER_CHILD, and
+        # without it ran the item alone a second time and raised
+        # `_TaskDidNotFinish`, not the RuntimeError the ruling names
+        # (review round 1 of X4).
+        self._retry_alone = retry_alone
         # The time bound's queues (#673). `_again`: chunks a stopped worker
         # held behind the one that ran too long, which never started and
         # are run again as they were. `_confirm`: one item each, of a chunk
@@ -2051,8 +2065,27 @@ class _SlotPool:
             # predecessor is the canary.
             began = max(slot.submitted.get(head, now), slot.last_done)
             if now - began >= self._bound:
+                if not self._retry_alone:
+                    self._stop_every_worker(now - began)
                 self._stop(slot, head, now - began, sink)
         return stuck
+
+    def _stop_every_worker(self, waited):
+        """Without `retry_alone`: SIGKILL every worker, in one WARNING, and
+        fail the stream with `_RanPastTheBound`. The stream's unfinished
+        exit then shuts every executor down."""
+        processes = [self._process_of(slot) for slot in self._live]
+        processes += [process for process, _ in self._retiring]
+        killed = _kill_each([p for p in processes if p is not None])
+        # The shared-pool watch's words for its own pool, so the two stops
+        # read alike. No issue number in the text (#811).
+        get_logger().warning(
+            "A task ran for %.1f s, past the %g s bound "
+            "(ISOCENTER_TASK_TIMEOUT); the %d worker process(es) of the pool "
+            "were sent SIGKILL (pid %s), and the call stops.",
+            waited, self._bound, len(killed),
+            ", ".join(str(pid) for pid in killed) or "unknown")
+        raise _RanPastTheBound(self._bound, waited)
 
     def _stop(self, slot, head, ran, sink):
         """SIGKILL the slot's worker, whose chunk `head` ran `ran` seconds:
@@ -2272,7 +2305,8 @@ threading._register_atexit(_end_open_slot_pools)  # pylint: disable=protected-ac
 
 
 def _run_on_recycling_pool(func, items, strategy, ordered=False,
-                           task_timeout=None, isolate=False):
+                           task_timeout=None, isolate=False,
+                           retry_alone=True):
     """Runs on one-worker spawned pools, each replaced after N tasks.
 
     Args:
@@ -2284,6 +2318,8 @@ def _run_on_recycling_pool(func, items, strategy, ordered=False,
             finish.
         task_timeout (Optional[float]): `_SlotPool`'s time bound.
         isolate (bool): `_SlotPool`'s isolation (#668).
+        retry_alone (bool): `_SlotPool`'s; False stops every worker at the
+            first wait past the bound.
 
     Yields:
         Each result, as workers finish unless `ordered`.
@@ -2301,7 +2337,8 @@ def _run_on_recycling_pool(func, items, strategy, ordered=False,
     pool = _SlotPool(strategy.max_workers,
                      recycle_after=strategy.maxtasksperchild,
                      disable_gc=strategy.disable_gc,
-                     task_timeout=task_timeout, isolate=isolate)
+                     task_timeout=task_timeout, isolate=isolate,
+                     retry_alone=retry_alone)
     stream = pool.run(func, items, strategy.chunksize, ordered)
     try:
         yield from _tracked(stream, items, strategy)
@@ -2395,7 +2432,8 @@ def run_parallel(
     strategy: Optional[_Strategy] = None,  # Already resolved by the caller
     ordered: bool = False,  # Submission order on the recycling pool too
     task_timeout: Optional[float] = None,  # Seconds per task (#673)
-    isolate: bool = False  # A death costs its task alone (#668)
+    isolate: bool = False,  # A death costs its task alone (#668)
+    retry_alone: bool = True  # False: the first stop is the answer
 ) -> Any:  # Union[List[R], Iterator[R]]
     """
     Executes `func(item)` in parallel using multiple processes or threads.
@@ -2475,6 +2513,13 @@ def run_parallel(
             the reader has waited on one result for longer, and the stream
             fails with `_RanPastTheBound`, a `BrokenProcessPool`. Not
             applied to threads, which cannot be ended.
+        retry_alone (bool): False makes the recycling pool's bound the
+            other pools': the first chunk past `task_timeout` stops every
+            worker and the stream fails with `_RanPastTheBound`, with no
+            item run again alone. `audit()` and `scan_pixel_content()`
+            pass False (owner ruling Q3 on X4); they reach the recycling
+            pool under `ISOCENTER_MAX_TASKS_PER_CHILD`. No effect on the
+            other pools, whose bound already works that way.
         isolate (bool): If True, and the run is in processes, it runs on
             the recycling pool whatever `maxtasksperchild` says, and a
             worker that dies does not end the stream (#668): its tasks are
@@ -2528,7 +2573,7 @@ def run_parallel(
     elif strategy.maxtasksperchild is not None or (
             isolate and not strategy.use_threads):
         results = _run_on_recycling_pool(func, items, strategy, ordered,
-                                         task_timeout, isolate)
+                                         task_timeout, isolate, retry_alone)
     else:
         results = _run_on_new_executor(func, items, strategy,
                                        task_timeout=task_timeout)

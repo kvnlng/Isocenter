@@ -4285,8 +4285,13 @@ class DicomSession:
         # thread (3.14t's default) is not reached by the bound.
         bound = resolve_task_timeout()
         try:
+            # `retry_alone=False`: under ISOCENTER_MAX_TASKS_PER_CHILD this
+            # runs on the recycling pool, whose bound otherwise runs the
+            # patient alone a second time and raises `_TaskDidNotFinish`,
+            # which the arm below does not catch (review round 1 of X4).
             results = run_parallel(scan_worker, worker_args,
-                                   desc="Scanning PHI", task_timeout=bound)
+                                   desc="Scanning PHI", task_timeout=bound,
+                                   retry_alone=False)
         except _RanPastTheBound as exc:
             raise RuntimeError(
                 f"audit() did not finish: a patient's scan took longer than "
@@ -4567,9 +4572,10 @@ class DicomSession:
         # pool, so the bound is how long this call waits on one result.
         bound = resolve_task_timeout()
         try:
+            # `retry_alone=False`, as in `audit()`.
             outcomes = run_parallel(_verify_worker, worker_items,
                                     desc="OCR Verification",
-                                    task_timeout=bound)
+                                    task_timeout=bound, retry_alone=False)
         except _RanPastTheBound as exc:
             raise RuntimeError(
                 f"scan_pixel_content() did not finish: an image's OCR read "
