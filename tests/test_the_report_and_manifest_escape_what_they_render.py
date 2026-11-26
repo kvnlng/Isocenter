@@ -260,16 +260,19 @@ def _escaped_cell(name):
 def test_every_report_cell_is_escaped_column_by_column(tmp_path):
     """T3a/T3h, cell by cell (review of X8a, round 1, finding 2). Every data
     cell of every table, section 2's action column included, holds its own
-    marker; none may reach the file raw. Red if any one `_cell` is dropped.
-    Validation Status and Total Instances are the library's own values and
-    are quoted raw by section 5's prose, so they take no marker here.
+    marker; none may reach a table raw. Red if any one `_cell` is dropped.
+    Section 5's prose quotes Validation Status, Total Instances and De-ID
+    Method as held (X8-Q6 rules on cells only), so the raw check reads the
+    text before `## 5.`.
     """
     text = _render(
         tmp_path,
         project_name=_hostile("project"),
         privacy_profile=_hostile("profile"),
         deid_method=_hostile("deid"),
+        validation_status=_hostile("status"),
         total_patients=_hostile("patients"),
+        total_instances=_hostile("instances"),
         instances_written=_hostile("written"),
         instances_requested=_hostile("requested"),
         audit_summary={_hostile("action"): _hostile("count")},
@@ -280,17 +283,16 @@ def test_every_report_cell_is_escaped_column_by_column(tmp_path):
         declined_remediations=[(_hostile("d0"), _hostile("d1"),
                                 _hostile("d2"))],
         exceptions=[(_hostile("e0"), _hostile("e1"), _hostile("e2"))])
-    names = ["project", "profile", "deid", "patients",
+    names = ["project", "profile", "deid", "status", "patients", "instances",
              "written", "requested", "action", "count",
              "l0", "l1", "l2", "l3", "g0", "g1", "g2", "g3",
              "d0", "d1", "d2", "e0", "e1", "e2"]
-    # Section 5's Methodology line is prose and quotes De-ID Method as
-    # held; X8-Q6 rules on cells only, so it is left out of the raw check
-    # here (filed with the review of X8a, round 1).
-    methodology = [line for line in text.splitlines()
-                   if line.startswith("*   **Methodology:**")]
-    assert len(methodology) == 1, methodology
-    cells = text.replace(methodology[0], "")
+    # Section 5's prose (Grade Basis, PHI Scan, Methodology) is left out:
+    # the Methodology line's raw De-ID Method is filed with the review of
+    # X8a, round 1; the other two are the library's own values.
+    cells = text.split("## 5. Validation & Verification", 1)[0]
+    assert f"| **Validation Status** | **{_escaped_cell('status')}** |" in cells
+    assert f"| Total Instances | {_escaped_cell('instances')} |" in cells
     for name in names:
         assert f"<{name}>" not in cells, name
         assert _escaped_cell(name) in cells, name
