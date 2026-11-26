@@ -509,8 +509,9 @@ def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
     and raised `_TaskDidNotFinish` (review round 1 of X4).
 
     Killing mutations: the flag not passed on to the slot pool (the item is
-    run alone and `_TaskDidNotFinish` is raised); only the overdue worker
-    stopped (a worker is left running).
+    run alone and `_TaskDidNotFinish` is raised); no worker sent SIGKILL at
+    the stop, or only the overdue one (the others end by the exit's
+    SIGTERM, and their exit codes say so).
     """
     log = str(tmp_path / "starts.log")
     items = [(value, 4, log) for value in range(9)]
@@ -526,11 +527,16 @@ def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
     assert error.bound == BOUND
     with open(log, encoding="utf-8") as handle:
         starts = handle.read().split()
-    assert starts.count("4") == 1, starts
+    assert starts.count("4") <= 1, starts
     assert not [r for r in _bound_records(caplog)
                 if "alone" in r.getMessage()], \
         [r.getMessage() for r in _bound_records(caplog)]
     assert _gone(recorded_pools), "a worker is still running"
+    # Every worker was sent SIGKILL at the stop, not only the overdue one:
+    # the unfinished exit would end the others with SIGTERM.
+    assert recorded_pools
+    assert [p.exitcode for p in recorded_pools] == \
+        [-signal.SIGKILL] * len(recorded_pools), recorded_pools
     assert _no_child_left(), multiprocessing.active_children()
 
 

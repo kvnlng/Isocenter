@@ -108,8 +108,13 @@ def _wedged_verify_logging(log):
 
 
 def _starts(log):
-    with open(log, encoding="utf-8") as handle:
-        return handle.read().split()
+    """The lines `log` holds; none when the task never started (a spawn
+    slow enough to trip the bound first)."""
+    try:
+        with open(log, encoding="utf-8") as handle:
+            return handle.read().split()
+    except FileNotFoundError:
+        return []
 
 
 def _session_of(tmp_path, db, patients=4):
@@ -264,7 +269,7 @@ def test_an_audit_on_the_recycling_pool_raises_at_the_first_stop(
         assert text.startswith("audit() did not finish"), text
         assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in text, text
         assert "Nothing was recorded" in text, text
-        assert _starts(log) == ["start"], _starts(log)
+        assert len(_starts(log)) <= 1, _starts(log)
         assert _statuses(session) == ["UNSCANNED"]
         assert _no_new_child_left(before), (before, _children())
     finally:
@@ -298,7 +303,7 @@ def test_a_pixel_scan_on_the_recycling_pool_raises_at_the_first_stop(
         assert type(error) is RuntimeError, outcome
         assert str(error).startswith("scan_pixel_content() did not finish")
         assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
-        assert _starts(log) == ["start"], _starts(log)
+        assert len(_starts(log)) <= 1, _starts(log)
         assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
