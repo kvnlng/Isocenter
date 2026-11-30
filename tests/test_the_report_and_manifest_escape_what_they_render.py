@@ -389,6 +389,33 @@ def test_export_errors_first_uid_is_printable(tmp_path):
     assert raised.failures[0][0] == f"A{ESC}B", raised.failures
 
 
+def test_a_wfdb_export_errors_reason_is_printable():
+    """On the `wfdb` path the reason repeats the UID: `WfdbExporter`
+    writes `WFDB export failed for instance <uid>: ...` and keeps it as
+    the failure's details, and `_WfdbFormat.error` hands that list to
+    `ExportError` when every record failed. So the reason, not only the
+    `First:` UID, must go through `printable` (owner ruling 2026-11-30),
+    or the raw UID comes back into the message. The DICOM path's reason
+    is printable already, so only this shape notices. Red before: the
+    message held ESC after `instance `."""
+    from types import SimpleNamespace
+
+    from isocenter.io_handlers import ExportError
+    from isocenter.session import _WfdbFormat
+
+    uid = f"A{ESC}B"
+    failures = [(uid, f"WFDB export failed for instance {uid}: "
+                      "ValueError: x")]
+    raised = _WfdbFormat.error(
+        "out", None, SimpleNamespace(failures=failures, value=[]))
+    assert isinstance(raised, ExportError), raised
+    message = str(raised)
+    assert ESC not in message, message
+    assert ("First: A\\x1bB: WFDB export failed for instance A\\x1bB: "
+            "ValueError: x") in message, message
+    assert raised.failures == failures, raised.failures
+
+
 def test_write_trees_first_error_is_printable(tmp_path, monkeypatch):
     """`write_tree()`'s `RuntimeError` quotes its first error as the row
     spells it (X6, #1077). The row is printable (#1021), so the error is
