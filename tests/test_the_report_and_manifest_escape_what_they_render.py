@@ -287,9 +287,11 @@ def test_every_report_cell_is_escaped_column_by_column(tmp_path):
              "written", "requested", "action", "count",
              "l0", "l1", "l2", "l3", "g0", "g1", "g2", "g3",
              "d0", "d1", "d2", "e0", "e1", "e2"]
-    # Section 5's prose (Grade Basis, PHI Scan, Methodology) is left out:
-    # the Methodology line's raw De-ID Method is filed with the review of
-    # X8a, round 1; the other two are the library's own values.
+    # Section 5's prose (Grade Basis, PHI Scan) is left out: those are the
+    # library's own values. Its Methodology line quotes De-ID Method
+    # through the manifest's escape (owner ruling 2026-11-30), so `<deid>`
+    # is raw nowhere in the file.
+    assert "<deid>" not in text
     cells = text.split("## 5. Validation & Verification", 1)[0]
     assert f"| **Validation Status** | **{_escaped_cell('status')}** |" in cells
     assert f"| Total Instances | {_escaped_cell('instances')} |" in cells
@@ -328,3 +330,92 @@ def test_the_html_manifest_escapes_each_column_in_its_cell(tmp_path):
     assert cells == [escaped(c) for c in MANIFEST_COLUMNS[:-1]] + [
         f"<code>{escaped('file_path')}</code>"], cells
     assert f"<strong>Generated:</strong> {escaped('generated_at')} &bull;" in html
+
+
+# -- Owner rulings 2026-11-30, at the rebase onto X6 (#1216) ------------------
+
+def test_the_methodology_line_is_escaped_as_the_manifest_escapes(tmp_path):
+    """Section 5's Methodology line wrote `deid_method` raw: a custom
+    profile's name or path holding `<` or ESC reached the file as it was.
+    It now goes through the manifest's own escape, `printable` and then
+    `html.escape` (owner ruling 2026-11-30), so `>` and a quote are
+    entities here too. Red before: the line held ESC and `<y>`."""
+    text = _render(tmp_path, deid_method=f"x{ESC}<y>&'q'")
+    section_five = text.split("## 5. Validation & Verification", 1)[1]
+    assert ("*   **Methodology:** x\\x1b&lt;y&gt;&amp;&#x27;q&#x27;. "
+            in section_five), section_five
+    assert ESC not in text and "<y>" not in text
+
+
+def test_a_built_in_profiles_methodology_line_writes_its_quotes_as_entities(
+        tmp_path):
+    """The measured effect of that ruling on a report with no hostile
+    value: a built-in profile's method names it in quotes, and the
+    manifest's escape writes each quote as `&#x27;`. Section 1's De-ID
+    Method cell renders the same value through `_cell`, which keeps the
+    quotes. Pinned so that the difference is a reviewed fact, not a
+    surprise."""
+    with DicomSession(persistence_file=str(tmp_path / "s.db")) as session:
+        session.configuration.privacy_profile = "basic"
+        session.generate_report(str(tmp_path / "report.md"))
+    text = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert ("*   **Methodology:** Profile &#x27;basic@2026c&#x27; (PS3.15 "
+            "Annex E Table E.1-1, edition 2026c): " in text), text
+    assert ("| De-ID Method | Profile 'basic@2026c' (PS3.15 Annex E Table "
+            "E.1-1, edition 2026c): " in text), text
+
+
+def test_export_errors_first_uid_is_printable(tmp_path):
+    """`ExportError`'s message ends `First: <SOP Instance UID>: <reason>`
+    (X6, #1083). The UID now goes through `printable`, as the row and the
+    console line do (owner ruling 2026-11-30); `failures` keeps the UID as
+    held, because it is the key a caller looks the instance up by. Red
+    before: the message held ESC."""
+    from isocenter.io_handlers import ExportError
+
+    src = tmp_path / "in"
+    _write(str(src / "b.dcm"), f"A{ESC}B")
+    with DicomSession(persistence_file=str(tmp_path / "s.db")) as session:
+        session.ingest(str(src))
+        try:
+            session.export(str(tmp_path / "out"), show_progress=False)
+        except ExportError as exc:
+            raised = exc
+        else:
+            raise AssertionError("the export did not raise ExportError")
+    message = str(raised)
+    assert ESC not in message, message
+    assert "First: A\\x1bB: " in message, message
+    assert raised.failures[0][0] == f"A{ESC}B", raised.failures
+
+
+def test_write_trees_first_error_is_printable(tmp_path, monkeypatch):
+    """`write_tree()`'s `RuntimeError` quotes its first error as the row
+    spells it (X6, #1077). The row is printable (#1021), so the error is
+    too, whether the error is an exception or prose. Red before: the
+    message held ESC."""
+    from isocenter import io_handlers
+    from isocenter.io_handlers import DicomExporter, ExportOutcome
+
+    from test_an_export_failure_is_spelled_in_this_librarys_words import (
+        _hand_built_patient)
+
+    for error, spelled in (
+            (ValueError(f"a value {ESC}[31m held"),
+             "ValueError: a value \\x1b[31m held"),
+            (f"stopped {ESC}[0m", "stopped \\x1b[0m")):
+        def failed(_worker, tasks, error=error, **_kwargs):
+            return [ExportOutcome(ok=False, output_path="", error=error)
+                    for _ in tasks]
+
+        monkeypatch.setattr(io_handlers, "run_parallel", failed)
+        patient, _inst = _hand_built_patient()
+        try:
+            DicomExporter.write_tree(patient, str(tmp_path / "out"),
+                                     show_progress=False)
+        except RuntimeError as exc:
+            message = str(exc)
+        else:
+            raise AssertionError("write_tree did not raise")
+        assert message == (f"Export incomplete. 1 failed. First error: "
+                           f"{spelled}"), message
