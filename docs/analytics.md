@@ -222,7 +222,7 @@ section 5's Grade Basis.)
 The report is Markdown. `generate_report(output_path, format="markdown")` is the default and the only accepted spelling. Any other `format` raises `ValueError` naming it, and no file is written.
 :::
 
-Each value in a report table is written on one line. A character that is not printable is written as its escape (`\x1b` for ESC), `&` as `&amp;`, `<` as `&lt;`, and a `|` as `\|`, so a value cannot add a column, split a row or open HTML in a viewer. `>` is kept. Rows a 1.0.x store holds are written the same way ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)).
+Each value in a report table is written on one line. A character that is not printable is written as its escape (`\x1b` for ESC), `&` as `&amp;`, `<` as `&lt;`, and a `|` as `\|`, so a value cannot add a column, split a row or open HTML in a viewer. `>` is kept. Rows a 1.0.x store holds are written the same way ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)). Section 5's Methodology line writes the De-ID Method as the HTML manifest writes a value: `>` is `&gt;` there too, and a quote is `&#x27;`, so `Profile 'basic@2026c'` is written `Profile &#x27;basic@2026c&#x27;`.
 
 ## Manifests
 

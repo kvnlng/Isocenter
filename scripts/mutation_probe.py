@@ -473,6 +473,7 @@ TARGETS = {
     "isocenter/io_handlers.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                                   "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
                                   "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
+                                  "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
                                   "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088
                                   "tests/test_bytes_beyond_the_frames_that_are_no_frame_are_said.py",  # #1090
                                   "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080

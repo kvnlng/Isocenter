@@ -7844,10 +7844,17 @@ class ExportError(RuntimeError):
         self.attempted = attempted
         first = self.failures[0] if self.failures else ("UNKNOWN", "unknown")
         where = f" to {folder}" if folder else ""
+        # The UID and the reason through `printable` (#1021, owner ruling
+        # 2026-11-30), as the `ERROR` row and the console line are: a UID
+        # holding ESC ran as an escape sequence in the terminal that
+        # printed this message. `self.failures` keeps the UID as held: it
+        # is the key a caller looks the instance up by. The reason is
+        # already printable on the DICOM path; the `wfdb` path's is not.
         super().__init__(
             f"Export{where} wrote 0 of {attempted} planned instances; "
             f"{len(self.failures)} failed and none is reported as written. "
-            f"First: {first[0]}: {_ended(first[1])} See the audit log for "
+            f"First: {printable(str(first[0]))}: "
+            f"{printable(_ended(first[1]))} See the audit log for "
             "the rest.")
         # "none is reported as written", where it said "nothing reached
         # disk" until #1020: instances whose file names the volume resolved
@@ -14807,10 +14814,12 @@ class DicomExporter:
             # traceback, an `OSError` by its `strerror` and never its
             # path, which is `Subject_<Patient ID>/...`. An error that is
             # already prose (a task stopped by `ISOCENTER_TASK_TIMEOUT`)
-            # is quoted as it stands.
+            # is quoted as it stands. Through `printable`, as the row is
+            # (#1021, owner ruling 2026-11-30).
             first = failures[0]
-            spelled = (_export_failure_reason(first)
-                       if isinstance(first, BaseException) else str(first))
+            spelled = printable(_export_failure_reason(first)
+                                if isinstance(first, BaseException)
+                                else str(first))
             raise RuntimeError(
                 f"Export incomplete. {len(failures)} failed. "
                 f"First error: {spelled}")

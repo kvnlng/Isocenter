@@ -123,6 +123,26 @@ class JSONManifestRenderer:
             json.dump(manifest.to_dict(), f, indent=2)
 
 
+def _escaped(value) -> str:
+    """`value` as the HTML manifest writes it (#1021).
+
+    `str()` of it, with each character that is not printable written as
+    its escape (`logger.printable`), and then through `html.escape`, so
+    `<`, `>`, `&` and a quote are entities.
+
+    Args:
+        value: The value, of any type.
+
+    Returns:
+        str: The escaped text.
+    """
+    # One escape for two documents: the HTML manifest's cells, and the
+    # report's section 5 Methodology line, which the owner ruled is
+    # escaped the same way (2026-11-30). A second spelling of it in
+    # `reporting.py` would drift from this one.
+    return _html.escape(printable(str(value)))
+
+
 class HTMLManifestRenderer:
     """Renders the manifest as a standalone HTML file."""
 
@@ -147,9 +167,7 @@ class HTMLManifestRenderer:
         # layout is documented as internal (analytics.md), so this was a
         # `Breaking` entry. The JSON manifest is unchanged: JSON escapes
         # ESC itself, and `<` is text there.
-        def esc(value):
-            return _html.escape(printable(str(value)))
-
+        esc = _escaped
         project = esc(manifest.project_name)
         # Basic accessible HTML table
         html = f"""<!DOCTYPE html>

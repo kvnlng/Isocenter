@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Dict, List, Optional, Protocol
 
 from .logger import printable
+from .manifest import _escaped
 
 #: What section 3.2 says became of an element the PHI scan could not
 #: open. The `SCAN_GAP` row is written at ingest, before
@@ -812,7 +813,12 @@ The following actions were recorded in the secure audit trail:
         md_content += _burned_in_text_line(report)
         md_content += _planar_configuration_line(report)
         md_content += _planar_configuration_override_line(report)
-        md_content += (f"*   **Methodology:** {report.deid_method}. "
+        # The De-ID Method through the HTML manifest's escape, not
+        # `_cell` (owner ruling 2026-11-30): it can hold a custom
+        # profile's name or path, and was written raw until then. So `>`
+        # and a quote are entities here, where section 1's cell, which
+        # renders the same value through `_cell`, keeps them.
+        md_content += (f"*   **Methodology:** {_escaped(report.deid_method)}. "
                        f"{_METHODOLOGY_DISCLAIMER}\n")
         md_content += """
 ---
