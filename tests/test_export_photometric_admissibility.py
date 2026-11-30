@@ -2096,13 +2096,18 @@ def test_a_code_string_is_encoded_as_pydicom_encodes_it(tmp_path):
                          little_endian=True)
 
 
-def test_a_fallback_no_file_can_hold_is_left_to_fail(tmp_path):
+def test_a_fallback_no_file_can_hold_is_dropped_from_a_pixel_less_file(
+        tmp_path):
     """Fullwidth letters: the fallback cannot be encoded either.
 
     Measured on 7325ff3a, `'ｒｇｂ'` was upper-cased to `'ＲＧＢ'` and the
-    instance was not exported: the writer's `TypeError`. It is the same
-    now, and there is no WARNING about a label "written as" something,
-    because nothing is written.
+    instance was not exported: the writer's `TypeError`. There is still no
+    WARNING about a label "written as" something, because no label is
+    written. Since X6 (#1063) a label without pixels that the file cannot
+    encode costs its element, under one row, and the file is written: a
+    label without pixels describes nothing. Over pixels the instance is
+    still not exported
+    (`test_a_label_over_pixels_the_file_cannot_encode_fails_the_file`).
     """
     from isocenter.io_handlers import (_label_as_written,
                                        _label_fallback_warning)
@@ -2114,8 +2119,13 @@ def test_a_fallback_no_file_can_hold_is_left_to_fail(tmp_path):
     assert _label_fallback_warning(attributes) is None
 
     outcome = _export(tmp_path, _pixel_less(_FULLWIDTH_LOWER))
-    assert not outcome.ok
-    assert isinstance(outcome.error, TypeError), outcome.error
+    assert outcome.ok, outcome.error
+    assert outcome.losses == [(
+        "STANDARD", "Tag 0028,0004 not exported (data loss): ValueError: a "
+        "str holding a character above U+00FF is not text CS can hold")]
+    assert outcome.warnings == []
+    assert "PhotometricInterpretation" not in pydicom.dcmread(
+        outcome.output_path)
 
 
 def test_a_multi_valued_label_says_which_value_fell_back():

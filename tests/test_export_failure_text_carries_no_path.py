@@ -366,7 +366,11 @@ def test_a_source_read_failure_names_the_instance_not_the_file(
 #
 # `_export_failure_reason` is the one spelling of a worker's failure now:
 # pydicom's sentence, which names the element, up to where the traceback
-# starts.
+# starts. Since X6 (#1063, owner ruling Q3) the exporter does not hand it
+# pydicom's sentence at all: a file the writer refuses is named by its
+# elements (`pydicom's writer refused 0008,1090; the file is not
+# written`). The unit tests of the cut below still hold for any message
+# that carries a traceback.
 
 TRACEBACK_WORDS = ("Traceback", "site-packages", 'File "', ".py", "line ")
 NONE_IN_A_TEXT_LIST = ("A", None)
@@ -444,10 +448,12 @@ def test_a_writer_refusal_is_spelled_without_its_traceback(nested, sentence):
         assert word not in reason, reason
 
 
-def test_a_traceback_in_the_cause_alone_is_cut_there():
-    """Our own sentence raised `from` a writer refusal keeps its cause.
+def test_a_traceback_in_the_cause_alone_is_not_appended():
+    """Our own sentence raised `from` a writer refusal is its own sentence.
 
-    Killing mutation (t3): only the exception's own message is cut.
+    Owner ruling Q1 of 2026-11-25 (#1083): a cause is never appended. It
+    was, cut at its traceback, until X6. Killing mutation (t3): the cause
+    appended.
     """
     from isocenter.io_handlers import _export_failure_reason
 
@@ -457,10 +463,7 @@ def test_a_traceback_in_the_cause_alone_is_cut_there():
     except RuntimeError as exc:
         reason = _export_failure_reason(exc)
 
-    assert reason == (
-        "RuntimeError: the file could not be written (caused by "
-        "AttributeError: With tag (0008,1090) got exception: "
-        f"{_root_words(inner)})")
+    assert reason == "RuntimeError: the file could not be written"
 
 
 @pytest.mark.parametrize("exc", [
@@ -480,7 +483,8 @@ def test_a_reason_with_no_traceback_is_spelled_as_before(exc):
     assert _export_failure_reason(exc) == describe_exception_without_paths(exc)
 
 
-def test_a_chained_reason_with_no_traceback_is_spelled_as_before():
+def test_a_chained_reason_with_no_traceback_has_no_cause_tail():
+    """#1083, owner ruling Q1: the cause is never appended."""
     from isocenter.io_handlers import _export_failure_reason
 
     try:
@@ -490,7 +494,7 @@ def test_a_chained_reason_with_no_traceback_is_spelled_as_before():
             raise RuntimeError("channel table is malformed") from inner
     except RuntimeError as exc:
         assert _export_failure_reason(exc) == (
-            "RuntimeError: channel table is malformed (caused by KeyError: 'x')")
+            "RuntimeError: channel table is malformed")
 
 
 def test_the_workers_console_line_carries_no_traceback(tmp_path, capfd):
@@ -511,12 +515,12 @@ def test_the_workers_console_line_carries_no_traceback(tmp_path, capfd):
         series_attributes={"0020,000e": "1.2.826.0.3.1053"}))
     err = capfd.readouterr().err
 
-    assert outcome.ok is False and type(outcome.error) is AttributeError, (
+    assert outcome.ok is False and type(outcome.error) is ValueError, (
         outcome)
     lines = [line for line in err.splitlines() if "Export failed" in line]
     assert lines == [
-        f"ERROR: Export failed for instance {uid}: AttributeError: With tag "
-        f"(0008,1090) got exception: {_root_words(outcome.error)}"], err
+        f"ERROR: Export failed for instance {uid}: ValueError: pydicom's "
+        f"writer refused 0008,1090; the file is not written"], err
     for word in TRACEBACK_WORDS:
         assert word not in err, err
 
@@ -537,21 +541,18 @@ def _icon_session(tmp_path, edit):
 
 
 @pytest.mark.parametrize("edit, sentence, reason", [
-    # The issue's case: a label the file's character set cannot encode.
-    # pydicom cannot rebuild the `UnicodeEncodeError` from one string, so
-    # the reason is the interpreter's `TypeError` for that; its words are
-    # not pinned (they are CPython's), the absence of a traceback is.
-    (lambda inst: inst.sequences["0088,0200"].items[0].set_attr(
-        "0028,0004", "ＲＧＢ"),
-     "TypeError: With tag (0088,0200) got exception: ", None),
+    # The issue's case, an icon item's label the file cannot encode, is
+    # no longer a failure: since X6 that icon item is withheld with a row
+    # and the file written (#1063, owner ruling Q6;
+    # `test_an_icon_that_loses_its_label_is_withheld`).
     (lambda inst: inst.set_attr("0008,1090", list(NONE_IN_A_TEXT_LIST)),
-     "AttributeError: With tag (0008,1090) got exception: ", "words"),
+     "ValueError: pydicom's writer refused 0008,1090; the file is not "
+     "written", None),
     (lambda inst: inst.sequences["0088,0200"].items[0].set_attr(
         "0008,1090", list(NONE_IN_A_TEXT_LIST)),
-     "AttributeError: With tag (0088,0200) got exception: "
-     "With tag (0008,1090) got exception: ", "words")],
-    ids=["icon-label-not-encodable", "none-in-a-text-list",
-         "none-in-a-text-list-nested"])
+     "ValueError: pydicom's writer refused (0088,0200) > 0008,1090; the "
+     "file is not written", None)],
+    ids=["none-in-a-text-list", "none-in-a-text-list-nested"])
 def test_no_error_row_and_no_export_error_carries_a_traceback(
         tmp_path, edit, sentence, reason):
     """The row as stored, `ExportError`, its failures and the report (#1053).
@@ -620,9 +621,9 @@ def test_write_trees_error_carries_no_traceback(tmp_path):
     """`write_tree()` raises on the first failure, quoting its message.
 
     The serializer's `RuntimeError` is no row and no `ExportError`, and it
-    quoted the same message whole. Its text is otherwise as before (the
-    message with no class); only the traceback is cut. Killing mutation
-    (t7): `First error:` left quoting the message whole.
+    quoted the same message whole. Since #1077 it is spelled as the row
+    spells it: the class, then the message cut at its traceback. Killing
+    mutation (t7): `First error:` left quoting the message whole.
     """
     from datetime import date
 
@@ -643,7 +644,6 @@ def test_write_trees_error_carries_no_traceback(tmp_path):
         DicomExporter.write_tree(patient, str(tmp_path / "out"),
                                  compression=None, show_progress=False)
 
-    words = _root_words(_refused_by_pydicoms_writer(_none_in_a_text_list()))
     assert str(raised.value) == (
-        "Export incomplete. 1 failed. First error: With tag (0008,1090) "
-        f"got exception: {words}")
+        "Export incomplete. 1 failed. First error: ValueError: pydicom's "
+        "writer refused 0008,1090; the file is not written")

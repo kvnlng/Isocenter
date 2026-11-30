@@ -309,8 +309,9 @@ CELLS = [
           [("WARNING", f"Tag ({SEQ}) > {IS_TAG} (IS): a number that is not an "
                        f"integer {_ROUNDED_IS}1.5 as '2'.")], _REVIEW,
           nested=True),
+    # Since #1078 a row about an item's element names its sequence.
     _cell("nested-lo/int64", LO_TAG, lambda: np.int64(7), lambda: 7, None,
-          [_not_text("int", "LO")], nested=True),
+          [_not_text("int", "LO", f"({SEQ}) > {LO_TAG}")], nested=True),
     # Controls: cells that agreed before, and still do.
     _cell("control/is-int64", IS_TAG, lambda: np.int64(7), lambda: 7,
           ("IS", b"7 ")),
@@ -1330,21 +1331,6 @@ _STAMPED = [("0010,0010", "PN", b"CompressedSamples^CT1 "),
             ("0020,000e", "UI", b"1.3.6.1.4.1.5962.1.3.1.1.20040119072730.12322\x00")]
 
 
-def _rows_before_the_gate(make_kind):
-    """The rows an unwritable value in all five copies had before the
-    text gate, by tag: a number under PN and UI (pydicom refuses it at
-    `add_new`), `bytes` that do not decode under DA and UI. Never under
-    LO, and a number never under DA: pydicom took those, and the stamp
-    replaced them. The sentence for a number is the gate's own since
-    #939."""
-    if make_kind == "bytes":
-        return sorted(f"Tag {tag} not exported (data loss): UnicodeDecodeError"
-                      for tag, vr, _value in _STAMPED if vr in ("DA", "UI"))
-    return sorted(f"Tag {tag} not exported (data loss): TypeError: a "
-                  f"{make_kind} is not text, and {vr} holds text"
-                  for tag, vr, _value in _STAMPED if vr in ("PN", "UI"))
-
-
 _COPIES = [pytest.param(lambda: 7, "int", id="int"),
            pytest.param(lambda: 1.5, "float", id="float"),
            pytest.param(lambda: np.int64(7), "int", id="numpy-int"),
@@ -1354,15 +1340,17 @@ _COPIES = [pytest.param(lambda: 7, "int", id="int"),
 
 @pytest.mark.parametrize("reopen", [False, True], ids=["live", "reopened"])
 @pytest.mark.parametrize("make, kind", _COPIES)
-def test_an_instance_copy_of_a_stamped_tag_has_the_rows_it_had_before_the_gate(
+def test_an_instance_copy_of_a_stamped_tag_has_no_row(
         tmp_path, make, kind, reopen):
-    """Second delta review of #1009, N2; owner ruling of 2026-10-09 on
-    #1028. The file carries the owner's stamp, never the instance's copy.
-    The text gate (#939) gave a number in the copy of Patient ID or Study
-    Date a `not exported (data loss)` row beside a file holding the tag;
-    those rows are gone. The rows every release wrote for a copy pydicom
-    itself refuses (PN, UI, undecodable `bytes`) stay, and are #1029's:
-    30 of these 50 copies have a row, the other 20 have none."""
+    """#1029, owner ruling Q4 of 2026-11-25 (T15). The file carries the
+    owner's stamp, never the instance's copy, so no copy of the five
+    stamped tags has a `not exported` row. Before: 15 of these 25 cells
+    (and their 15 reopened twins) had one, for a number in Patient's Name
+    or either UID, and for undecodable `bytes` in Study Date or either
+    UID, beside a file holding the tag. The grade was PASS before and
+    is PASS now: those rows were STANDARD."""
+    del kind
+
     def edit(inst, _item, _session):
         for tag, _vr, _value in _STAMPED:
             inst.attributes[tag] = make()
@@ -1372,19 +1360,15 @@ def test_an_instance_copy_of_a_stamped_tag_has_the_rows_it_had_before_the_gate(
     assert result["written"] == 1, result["written"]
     for tag, vr, value in _STAMPED:
         assert _element(result, tag) == (vr, value)
-    assert all(action == "DATA_LOSS" and scope == "STANDARD"
-               for action, scope, _details in result["rows"])
-    expected = _rows_before_the_gate(kind)
-    got = sorted(details for _action, _scope, details in result["rows"])
-    assert len(got) == len(expected), got
-    assert all(row.startswith(start) for row, start in zip(got, expected)), got
+    assert result["rows"] == []
     assert result["grade"] == _PASS
 
 
 @pytest.mark.parametrize("make, kind", _COPIES)
-def test_write_tree_logs_the_same_rows_for_an_instance_copy(
+def test_write_tree_logs_no_row_for_an_instance_copy(
         tmp_path, monkeypatch, caplog, make, kind):
     """The other door, which logs a loss where `export()` writes a row."""
+    del kind
     monkeypatch.setenv("ISOCENTER_FORCE_THREADS", "1")
     patient = _hand_built("PAT", "Doe^Jane")
     (inst,) = patient.studies[0].series[0].instances
@@ -1398,12 +1382,8 @@ def test_write_tree_logs_the_same_rows_for_an_instance_copy(
     assert (written.PatientID, str(written.PatientName), written.StudyDate,
             written.StudyInstanceUID, written.SeriesInstanceUID) == (
         "PAT", "Doe^Jane", "20230102", "1.2.826.0.2.999", "1.2.826.0.3.999")
-    logged = sorted(message[message.index("Tag "):]
-                    for message in caplog.messages if "not exported" in message)
-    expected = _rows_before_the_gate(kind)
-    assert len(logged) == len(expected), logged
-    assert all(row.startswith(start)
-               for row, start in zip(logged, expected)), logged
+    assert [message for message in caplog.messages
+            if "not exported" in message] == []
 
 
 def test_only_the_instances_own_stamped_copies_are_spared_the_row(tmp_path):
@@ -1422,14 +1402,16 @@ def test_only_the_instances_own_stamped_copies_are_spared_the_row(tmp_path):
     assert _element(result, LO_TAG) is None
     assert sorted(details.split(" not exported")[0]
                   for _action, _scope, details in result["rows"]) == [
-        "Tag 0008,1090", "Tag 0010,0020"]
+        f"Tag ({SEQ}) > 0010,0020", "Tag 0008,1090"]
     assert all(action == "DATA_LOSS" for action, _s, _d in result["rows"])
 
 
-def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
-    """When the Patient's name cannot be written either, the file fails
-    and the instance's `DATA_LOSS` row for its own copy stands beside
-    the `ERROR` row, as it did: a PN row is not one the gate added."""
+def test_a_file_that_fails_on_its_stamp_has_only_the_error_row(tmp_path):
+    """When the Patient's name cannot be written either, the stamp fails
+    the file and its `ERROR` row names the tag and the reason. Until #1029
+    (owner ruling Q4 of 2026-11-25) a `DATA_LOSS` row for the instance's
+    own copy stood beside it, saying an element of a file never written
+    was lost; now the copy has no row, as when the file is written."""
     folder = tmp_path / "both"
     folder.mkdir()
     (folder / "in").mkdir()
@@ -1440,6 +1422,7 @@ def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
         session.ingest(str(folder / "in"))
         inst, patient = _instance(session), _owner(session, "patient")
         name, copy = patient.patient_name, inst.attributes["0010,0010"]
+        uid = inst.sop_instance_uid
         inst.attributes["0010,0010"] = 7
         patient.patient_name = 7
         with pytest.raises(ExportError):
@@ -1452,12 +1435,11 @@ def test_a_file_that_fails_keeps_the_row_for_the_instances_copy(tmp_path):
         rows = [(action, details or "") for action, details in conn.execute(
             "SELECT action_type, details FROM audit_log WHERE action_type "
             "IN ('ERROR', 'DATA_LOSS') ORDER BY rowid")]
-    losses = [details for action, details in rows if action == "DATA_LOSS"]
-    assert len(losses) == 1 and len(rows) == 2, rows
-    assert losses[0].startswith(
-        "Tag 0010,0010 not exported (data loss): TypeError: a int is not "
-        "text, and PN holds text")
-    assert "The file itself was not written" in losses[0]
+    assert rows == [(
+        "ERROR",
+        f"Export failed for instance {uid}: ValueError: the owner's value "
+        "for 0010,0010 cannot be written (TypeError: a int is not text, and "
+        "PN holds text); the file is not written")], rows
 
 
 # -- A file's own binary number under a text tag is a plain number ------------

@@ -260,7 +260,11 @@ def _cs_spelling(value):
       a long `ſ` is `S`), which for those labels is one the file can
       hold; the export says so with a WARNING. Where that spelling
       cannot be encoded either (fullwidth letters) it is still what is
-      returned, and the file fails, as it did.
+      returned. Over pixels the file fails, as it did, now in this
+      library's words (`the label for 0028,0004 cannot be written over
+      pixels (...); the file is not written`, #1063); with no pixel
+      element, or on an icon item, the label or the icon is dropped
+      under one row instead.
 
     Text only. A `bytes` value is not spelled: it is returned as held,
     ASCII or not, and written as held, which is what releases

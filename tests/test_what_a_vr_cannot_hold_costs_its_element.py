@@ -727,7 +727,8 @@ def test_an_instances_copy_of_a_stamped_tag_holding_a_backslash_has_no_row(
 
 def test_a_nested_copy_of_a_stamped_tag_holding_a_backslash_keeps_its_row(
         tmp_path):
-    """No owner stamps a nested item's Patient ID: its row stays."""
+    """No owner stamps a nested item's Patient ID: its row stays, and
+    since #1078 it names the item's sequence."""
     def edit(_inst, item, _session):
         item.set_attr("0010,0020", ["A\\B", "C"])
 
@@ -736,8 +737,8 @@ def test_a_nested_copy_of_a_stamped_tag_holding_a_backslash_keeps_its_row(
     assert [(a, s, "Tag " + d.split("Tag ", 1)[1])
             for a, s, d in result["rows"]] == [
         ("DATA_LOSS", "STANDARD",
-         "Tag 0010,0020 not exported (data loss): TypeError: a member "
-         "holding a backslash is several values, and LO holds one per "
+         "Tag (0008,1140) > 0010,0020 not exported (data loss): TypeError: "
+         "a member holding a backslash is several values, and LO holds one per "
          "member")]
 
 

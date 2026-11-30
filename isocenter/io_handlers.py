@@ -40,6 +40,7 @@ This module provides classes for:
 
 import concurrent.futures
 import contextlib
+import copy
 import dataclasses
 import os
 import pickle
@@ -606,7 +607,10 @@ def _written_photometric(value) -> Optional[str]:
         Optional[str]: The normalized label, or None for an absent or
         empty value (there is no claim to judge). A value that is not
         text (`bytes`, a number) is read as the text of its `str`, as
-        it was before #612: no row admits that, which is the answer.
+        it was before #612: no row admits that, which is the answer. A
+        `bytearray` or `memoryview` is read as the `bytes` it holds, and
+        any other object as `a <its type's name>`, never its `str`,
+        which can hold a memory address (#1079).
     """
     # Deliberately not `declared_int`'s rule, which reads `[1]` as "not
     # declared": that answers what the graph declared, this answers what
@@ -617,6 +621,14 @@ def _written_photometric(value) -> Optional[str]:
     # (`_PhotometricRefusal`) and fails the readback.
     if value is None:
         return None
+    # #1079. The worker hands pydicom the `bytes` a `bytearray` or
+    # `memoryview` holds, so the label judged is that label; `str()` of
+    # either was `BYTEARRAY(B'YBR_...` or `<MEMORY AT 0X...`, a label no
+    # file holds, and the second an address.
+    value = _as_bytes(value)
+    if not isinstance(value, (str, bytes, numbers.Number, list, tuple,
+                              MultiValue)):
+        return f"a {type(value).__name__}"
     return _cs_spelling(value if isinstance(value, str) else str(value)) \
         or None
 
@@ -719,11 +731,33 @@ def _holds_bytes(value) -> bool:
     pydicom hands a `bytes` Code String back as text, and a one-value
     list of them as that one text value, so on the dataset the two cannot
     be told from a label held as text.
+
+    A `bytearray` or `memoryview` is the `bytes` it holds (#1079): the
+    worker writes it as those bytes (`_label_as_written`), so it is asked
+    the same question.
     """
-    if isinstance(value, bytes):
+    if isinstance(value, _BYTES_LIKE):
         return True
     return isinstance(value, (list, tuple, MultiValue)) and any(
-        isinstance(one, bytes) for one in value)
+        isinstance(one, _BYTES_LIKE) for one in value)
+
+
+#: The values `_holds_bytes` reads as `bytes`, and `_label_as_written`
+#: and `_written_photometric` turn into the `bytes` they hold (#1079).
+_BYTES_LIKE = (bytes, bytearray, memoryview)
+
+
+def _as_bytes(value):
+    """A `bytearray` or `memoryview` as the `bytes` it holds, alone or as
+    a member of a list or tuple (a new list or tuple); anything else as
+    it is, the same object."""
+    if isinstance(value, (bytearray, memoryview)):
+        return bytes(value)
+    if isinstance(value, (list, tuple)) and any(
+            isinstance(one, (bytearray, memoryview)) for one in value):
+        return type(value)(bytes(one) if isinstance(
+            one, (bytearray, memoryview)) else one for one in value)
+    return value
 
 
 def _cs_falls_back(text: str) -> str:
@@ -769,8 +803,9 @@ def _label_as_written(attributes) -> Tuple[Mapping, Optional[str]]:
 
     Returns:
         Tuple[Mapping, Optional[str]]: The mapping to write from -- a
-        shallow copy holding the respelled value, or `attributes` itself
-        when there is nothing to respell -- and a one-sentence INFO note
+        shallow copy holding the respelled value (or the `bytes` a
+        `bytearray` or `memoryview` label holds, #1079), or `attributes`
+        itself when there is nothing to change -- and a one-sentence INFO note
         when the respelling changes what a reader sees, else None. A
         trailing pad alone (`'RGB '`) is respelled silently, because the
         file pads anyway.
@@ -794,6 +829,18 @@ def _label_as_written(attributes) -> Tuple[Mapping, Optional[str]]:
     # down (an icon labelled `' rgb'` is also dropped by this library's
     # own re-ingest); its note names the item.
     value = attributes.get("0028,0004")
+    # #1079. A `bytearray` or `memoryview` label, alone or in a list, is
+    # the `bytes` it holds, and is written as a `bytes` label is. Handed
+    # to pydicom as it was, a bare `bytearray` was read as 12 values (one
+    # per byte) and refused, a listed one was judged by its `str()`
+    # (`BYTEARRAY(B'YBR_`) under a WARNING about a label the file did not
+    # hold, and a `memoryview` was quoted by its address. `_merge` and
+    # both `_write_pixel_geometry` writes read this copy, so this is the
+    # one place the label is converted.
+    as_bytes = _as_bytes(value)
+    if as_bytes is not value:
+        attributes = dict(attributes)
+        attributes["0028,0004"] = value = as_bytes
     # Text only. A `bytes` label is written as held (owner ruling,
     # 2026-10-11): a file that states a binary VR for (0028,0004) brings
     # one in, and a source's own label exports as it did before #612.
@@ -7548,57 +7595,57 @@ def _without_traceback(text: str) -> str:
 def _export_failure_reason(exc: BaseException) -> str:
     """How an export worker's failure is spelled wherever it is recorded.
 
-    `describe_exception_without_paths`, and that exactly for every
-    exception whose text holds no formatted traceback. One that does (a
-    refusal by pydicom's writer) is spelled by its class and its message
-    up to where the traceback starts, which keeps pydicom's own sentence
-    naming the element: `TypeError: With tag (0042,0011) got exception: a
-    bytes-like object is required, not 'str'`. Its cause is then not
-    appended, because the message already quotes it. A cause that holds
-    a traceback under a message that does not is appended, cut the same
-    way.
+    The exception's class and its message, up to where a formatted Python
+    traceback starts in it, with an `OSError` spelled by its `strerror`
+    and no path (`NotADirectoryError: Not a directory`). Its cause is
+    never appended (#1083, owner ruling Q1 of 2026-11-25).
 
-    The export's `ERROR` row, `ExportError`'s message and the worker's
-    console line are all spelled by this. Never raises.
+    The export's `ERROR` row, `ExportError`'s message, the worker's
+    console line and `write_tree()`'s `RuntimeError` are all spelled by
+    this. Never raises.
 
     Args:
         exc (BaseException): The exception the worker caught, or the one
             a lost worker arrived as.
 
     Returns:
-        str: The one-line reason, with no traceback and no `OSError`
-        path in it.
+        str: The one-line reason, with no traceback, no cause and no
+        `OSError` path in it.
     """
     # #1053. A traceback names every frame's file by its absolute path
     # (`.../site-packages/pydicom/tag.py`), so the install's location and
     # the home directory's name reached the audit trail, the compliance
-    # report and `ExportError`. Measured for every refusal whose class
-    # pydicom can rebuild from one string, and for every refusal inside
-    # a sequence item, where the item's own re-raise is the cause and
-    # holds a second traceback: hence both halves are cut.
+    # report and `ExportError`. pydicom's writer puts one in the message
+    # of every refusal it re-raises (`tag_in_exception`), hence the cut.
+    #
+    # **No cause, ever** (#1083). `__cause__` does not survive the pickle
+    # that carries the exception out of a worker process, so the worker
+    # (which spells the live exception for its console line) and the
+    # parent (which spells the pickled one for the row) wrote two texts
+    # for one failure: a truncated sidecar's console line ended `(caused
+    # by RuntimeError: Integrity Error: ...)`, a repeat of its message.
+    # Every chained raise measured in the export worker either quotes
+    # its cause in its message (the pixel loader, `_verify_readback`'s
+    # wrappers, pydicom's `tag_in_exception`) or chains the interpreter's
+    # own words; none says a fact only in its cause.
     #
     # Here and not in `logger.describe_exception_without_paths`: that
-    # helper spells ingest, scan and redaction reasons too, none of which
-    # was measured to hold one, and this is the place a writer's refusal
-    # is turned into text.
-    #
-    # No cause after a cut message, for a second reason: `__cause__` does
-    # not survive the pickle that carries the exception out of a worker
-    # process, so with it the same failure would read differently under
-    # threads (`write_tree()` on a free-threaded build) and processes.
+    # helper spells ingest, scan and redaction reasons too, which keep
+    # their `(caused by ...)` tail.
     #
     # Not covered: an exception that writes a path into its own message
     # with no traceback (`describe_exception_without_paths` says the
-    # same of itself), and the words after `got exception:`, which are
-    # pydicom's or the interpreter's.
-    reason = describe_exception_without_paths(exc)
-    if _TRACEBACK_OPENS not in reason:
-        return reason
-    own = _type_and_reason(exc)
-    cause = exc.__cause__
-    if cause is None or _TRACEBACK_OPENS in own:
-        return _without_traceback(own)
-    return f"{own} (caused by {_without_traceback(_type_and_reason(cause))})"
+    # same of itself).
+    return _without_traceback(_type_and_reason(exc))
+
+
+def _ended(reason) -> str:
+    """`reason` ending in one period: one added only when it has none."""
+    # A reason that is a sentence already ends in one (a truncated
+    # sidecar's `Expected 14, got 0.`), and `ExportError` wrote `.. See`
+    # after it (#1083).
+    text = str(reason)
+    return text if text.endswith(".") else f"{text}."
 
 
 class ExportError(RuntimeError):
@@ -7655,8 +7702,8 @@ class ExportError(RuntimeError):
         super().__init__(
             f"Export{where} wrote 0 of {attempted} planned instances; "
             f"{len(self.failures)} failed and none is reported as written. "
-            f"First: {first[0]}: {first[1]}. See the audit log for the "
-            "rest.")
+            f"First: {first[0]}: {_ended(first[1])} See the audit log for "
+            "the rest.")
         # "none is reported as written", where it said "nothing reached
         # disk" until #1020: instances whose file names the volume resolved
         # to one file, which then could not be read back as any of them,
@@ -7841,6 +7888,21 @@ def _write_pixel_geometry(ds, geom, attributes, *, float_element: bool,
     # `_full_sample_label`'s, shared with an icon item's pixel door (#646).
     photometric = _full_sample_label(photometric, geom.samples)
     if photometric:
+        # A label over pixels is Type 1, so one the file cannot encode
+        # fails the file (#1063, #1078), in this library's words.
+        # `_merge` wrote no element and no row for it (the label is in
+        # `_ENCODED_ELSEWHERE`). Before X6 a `str` above U+00FF failed in
+        # `dcmwrite` with `TypeError: function takes exactly 5 arguments
+        # (1 given)`, and undecodable `bytes` failed at this assignment
+        # with CPython's sentence, which quotes a byte and its offset.
+        try:
+            _refuse_text_the_file_cannot_encode(
+                "CS", _export_value(photometric))
+        except ValueError as exc:
+            raise ValueError(
+                f"the label for 0028,0004 cannot be written over pixels "
+                f"({describe_exception(exc)}); the file is not "
+                f"written") from None
         ds.PhotometricInterpretation = photometric
 
     # **The label is held against the syntax being written, and
@@ -8609,7 +8671,7 @@ def _resolve_ds_item(ds, path):
 
 
 def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
-                              corrections) -> None:
+                              corrections, withheld=None) -> None:
     """Put each carried nested payload back into its sequence item.
 
     A post-pass over the dataset `_merge_sequences` has already built.
@@ -8645,6 +8707,10 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
         corrections (list): Appended to with width notes, and with
             the #1134 note for an icon whose Planar Configuration was inferred
             at ingest. Keyword-only, no default.
+        withheld (dict, optional): `{id(item): reason}` from
+            `_merge_sequences` for icon items whose label could not be
+            written: each is removed under one row, its pixels not
+            restored (owner ruling Q6).
     """
     # A post-pass rather than a change to `_merge_sequences`: the merge
     # walks `{tag: DicomSequence}` with no notion of a path, and this
@@ -8694,6 +8760,14 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
         if redacted is not None:
             removals.append((parent, seq_tag, item))
             losses.append((LOSS_SCOPE_SIGNAL, redacted))
+            continue
+
+        # An icon whose label could not be written (Q6): withheld, its
+        # pixels not restored, under its one row. After the redaction
+        # gate, whose SIGNAL row grades.
+        if withheld and id(item) in withheld:
+            removals.append((parent, seq_tag, item))
+            losses.append(_withheld_icon_row(path, withheld[id(item)]))
             continue
 
         # The shifted-index guard. Position is the only identity a sequence
@@ -8836,7 +8910,8 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
     # the file's as built; an item already decided is not reported twice.
     _drop_icons_without_pixels(
         ds, removals, losses,
-        decided={id(item) for _parent, _tag, item in removals})
+        decided={id(item) for _parent, _tag, item in removals},
+        withheld=withheld)
 
     for parent, seq_tag, item in removals:
         sequence = parent[seq_tag].value
@@ -8856,7 +8931,46 @@ def _write_back_nested_pixels(ds, inst, ctx, losses, *, warnings,
 ICON_IMAGE_SEQUENCE = "0088,0200"
 
 
-def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
+def _label_not_written(attributes, ds_item, rows) -> Optional[str]:
+    """Why an item's declared (0028,0004) is not on `ds_item`, or None.
+
+    None when the item declares no label (absent, `None` or empty), or
+    the merge wrote it. Otherwise the reason its loss row carries, and
+    that row is taken out of `rows` (edited in place).
+
+    Args:
+        attributes (Mapping): What the item's merge read.
+        ds_item (pydicom.Dataset): The item the merge built.
+        rows (list): That merge's `(scope, detail)` rows.
+    """
+    # The discriminator is the declaration, never the dataset alone: an
+    # icon that never declared a label is written as it always was.
+    declared = attributes.get("0028,0004")
+    if declared is None or _is_zero_length(declared) \
+            or "PhotometricInterpretation" in ds_item:
+        return None
+    reason = "it could not be written"
+    for entry in list(rows):
+        detail = entry[1]
+        if detail.startswith("Tag ") and \
+                "0028,0004 not exported (data loss): " in detail:
+            reason = detail.split("(data loss): ", 1)[1]
+            rows.remove(entry)
+    return reason
+
+
+def _withheld_icon_row(path, reason) -> Tuple[str, str]:
+    """The one row for an icon item withheld because its label could not
+    be written (owner ruling Q6 of 2026-11-25)."""
+    return (LOSS_SCOPE_STANDARD, (
+        f"Icon Image Sequence item at {_item_path_words(path)} was not "
+        f"exported: its Photometric Interpretation (0028,0004) could not "
+        f"be written ({reason}), and an icon item's pixels without their "
+        f"label describe no image (PS3.3 C.7.6.1.1.6)."))
+
+
+def _drop_icons_without_pixels(ds, removals, losses, *, decided,
+                               withheld=None) -> None:
     """Mark for removal every icon item holding no Pixel Data, with its row (#1082).
 
     Walks `ds` at every depth. An Icon Image Sequence item with no
@@ -8873,6 +8987,10 @@ def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
         losses (list): Appended to with `(scope, detail)`.
         decided (set): `id()` of items already marked for removal; neither
             reported again nor walked into.
+        withheld (dict, optional): `{id(item): reason}` for icon items
+            whose label could not be written (`_merge_sequences`); each
+            is removed under `_withheld_icon_row`, whether or not it
+            holds Pixel Data.
     """
     def walk(node, path):
         for elem in list(node):
@@ -8883,6 +9001,11 @@ def _drop_icons_without_pixels(ds, removals, losses, *, decided) -> None:
                 if id(item) in decided:
                     continue
                 step = path + ((seq_tag, index),)
+                if seq_tag == ICON_IMAGE_SEQUENCE and withheld \
+                        and id(item) in withheld:
+                    removals.append((node, elem.tag, item))
+                    losses.append(_withheld_icon_row(step, withheld[id(item)]))
+                    continue
                 if seq_tag == ICON_IMAGE_SEQUENCE and "PixelData" not in item:
                     removals.append((node, elem.tag, item))
                     losses.append((LOSS_SCOPE_STANDARD, (
@@ -9076,6 +9199,110 @@ class _Built:
     written_waveform: Any
 
 
+#: The top-level tags the encode gate in `_merge` leaves to the worker
+#: (#1063). The two SOP UIDs: the file meta repeats each (`_create_ds`), so
+#: neither may be dropped from the dataset alone, and a UID the file cannot
+#: encode fails the instance before the dataset is built (#1037). The
+#: label (0028,0004): over pixels `_write_pixel_geometry` writes it again,
+#: and a label over pixels is Type 1, so it is judged after the pixel arms,
+#: and only for an instance none of them wrote
+#: (`_drop_a_pixel_less_label_the_file_cannot_encode`).
+_ENCODED_ELSEWHERE = frozenset({"0008,0016", "0008,0018", "0028,0004"})
+
+
+def _drop_a_pixel_less_label_the_file_cannot_encode(ds, attributes,
+                                                    losses) -> None:
+    """Drop a pixel-less instance's top-level (0028,0004) that the file
+    cannot encode, under one STANDARD row (#1063, #1078).
+
+    A label without pixels describes nothing, so the closest honest
+    output is the file without it (the owner's tie-breaker, ruling of
+    2026-11-20 on #1018); before X6 no file was written. `_merge` wrote
+    no element and no row for such a label (`_ENCODED_ELSEWHERE`), so this
+    row is the tag's only one.
+
+    Args:
+        ds (pydicom.Dataset): The dataset being built; edited in place.
+        attributes (Mapping): What the instance's top-level merge read.
+        losses (list): The worker's rows; appended to.
+    """
+    try:
+        _refuse_text_the_file_cannot_encode(
+            "CS", _export_value(attributes.get("0028,0004")))
+        return
+    except ValueError as exc:
+        reason = describe_exception(exc)
+    if "PhotometricInterpretation" in ds:
+        del ds.PhotometricInterpretation
+    losses.append((LOSS_SCOPE_STANDARD,
+                   f"Tag 0028,0004 not exported (data loss): {reason}"))
+
+
+def _holds_a_view(item) -> bool:
+    """Whether `item` or an item beneath it holds a `memoryview`, alone or
+    as a member of a list or tuple."""
+    for each, _path in iter_item_tree(item):
+        for value in each.attributes.values():
+            if isinstance(value, memoryview) or (
+                    isinstance(value, (list, tuple)) and any(
+                        isinstance(one, memoryview) for one in value)):
+                return True
+    return False
+
+
+def _views_as_bytes(item):
+    """A shallow copy of `item` whose attributes, and each nested item's,
+    are new dicts holding `bytes` where `item` holds a `memoryview`.
+
+    Every other field is the item's own object (`copy.copy`), so the
+    instance's nested pixel references, statuses and recorded VRs travel
+    as they are. The live item is never written."""
+    clone = copy.copy(item)
+    clone.attributes = {
+        tag: (bytes(value) if isinstance(value, memoryview)
+              else type(value)(bytes(one) if isinstance(one, memoryview)
+                               else one for one in value)
+              if isinstance(value, (list, tuple)) and any(
+                  isinstance(one, memoryview) for one in value)
+              else value)
+        for tag, value in item.attributes.items()}
+    sequences = {}
+    for tag, sequence in item.sequences.items():
+        copied = entities.DicomSequence(tag=sequence.tag)
+        for nested in sequence.items:
+            nested_clone = _views_as_bytes(nested)
+            nested_clone._parent = clone
+            copied.items.append(nested_clone)
+        sequences[tag] = copied
+    clone.sequences = sequences
+    return clone
+
+
+def _with_views_as_bytes(task: "ExportContext") -> "ExportContext":
+    """`task`, or a copy of it whose instance holds `bytes` where the
+    instance holds a `memoryview` (#1079, owner ruling Q10 of 2026-11-25).
+
+    `write_tree()` only: `session.export()`'s save refuses a `memoryview`
+    first (`persistence._refuse_unstorable`), so none reaches its tasks.
+    """
+    # - **Before dispatch, in the parent.** On 3.12 the pool pickles a
+    #   chunk of ten tasks, and a `memoryview` cannot be pickled: the
+    #   whole chunk failed before any worker ran, siblings included,
+    #   counted as one failure (`cannot pickle memoryview objects`). On
+    #   3.14t the threads read the view itself, and an odd-length one
+    #   failed in pydicom's writer. One answer on both needs the parent.
+    # - **A copy, never the graph.** On 3.14t the workers read the live
+    #   instance, and `set_attr` would move its revision: an export must
+    #   not edit what it writes. Only an instance holding a view is
+    #   copied; the walk is a type test per value.
+    # - **Then the view is `bytes` for every rule after it**: under a
+    #   binary VR or the private fallback it is written as its bytes;
+    #   under a text VR it takes the rules `bytes` take (#1063, #1078).
+    if not _holds_a_view(task.instance):
+        return task
+    return dataclasses.replace(task, instance=_views_as_bytes(task.instance))
+
+
 def _build_export_dataset(ctx: ExportContext, losses, corrections,
                           warnings) -> _Built:
     """Build the dataset the DICOM export writes for one instance (#783).
@@ -9153,15 +9380,17 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     DicomExporter._merge(ds, attributes, losses,
                          vrs=getattr(inst, 'attribute_vrs', None),
                          revrs=revrs, corrections=corrections,
-                         warnings=warnings)
+                         warnings=warnings,
+                         encoded_elsewhere=_ENCODED_ELSEWHERE)
     # Before the items are merged, so that an item's own row for the
     # same tag is not deduped against one about to be taken away.
     DicomExporter._take_copies_a_stamp_replaces(
         losses, own_from, ctx.patient_attributes, ctx.study_attributes,
         ctx.series_attributes)
+    withheld: Dict[int, str] = {}
     DicomExporter._merge_sequences(ds, inst.sequences, losses,
                                    revrs=revrs, corrections=corrections,
-                                   warnings=warnings)
+                                   warnings=warnings, withheld=withheld)
     re_vr = _re_vr_warning(revrs)
     if re_vr is not None:
         warnings.append(re_vr)
@@ -9172,7 +9401,7 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     # so it cannot be reached by an `export_batch` caller separately,
     # and so both export paths get it from the one worker they share.
     _write_back_nested_pixels(ds, inst, ctx, losses, warnings=warnings,
-                              corrections=corrections)
+                              corrections=corrections, withheld=withheld)
 
     # 1. Patient Level. The three stamps go through `_merge_stamp`:
     # one that cannot be written fails the file, rather than export
@@ -9294,6 +9523,13 @@ def _build_export_dataset(ctx: ExportContext, losses, corrections,
     # which is where a contradiction belongs.
     geom = resolve_pixel_geometry(arr.shape, inst.attributes) \
         if arr is not None else None
+    # No pixel arm will write a label: the one `_merge` wrote is judged
+    # here, where that is known (#1063). Nothing after the top-level merge
+    # writes (0028,0004) at the top level of a pixel-less dataset, so the
+    # merge's value is the one the file would hold.
+    if geom is None:
+        _drop_a_pixel_less_label_the_file_cannot_encode(
+            ds, attributes, losses)
 
     if arr is not None:
         # Apply redaction zones before any pixel element is written.
@@ -9982,7 +10218,19 @@ def _serialize_dicom(built: _Built, ctx: ExportContext, losses, corrections,
     tmp_path = (f"{ctx.output_path}.{os.getpid()}."
                 f"{threading.get_ident()}.tmp")
     try:
-        ds.save_as(tmp_path, enforce_file_format=True)
+        try:
+            ds.save_as(tmp_path, enforce_file_format=True)
+        except Exception:
+            # Owner ruling Q3 (2026-11-25, #1063): a file pydicom's
+            # writer refuses is named by its elements, in this library's
+            # words. Only `save_as`: a readback failure has words of its
+            # own, and is not the writer's.
+            refused = _elements_the_writer_refuses(ds)
+            if not refused:
+                raise
+            raise ValueError(
+                f"pydicom's writer refused {', '.join(refused)}; the file "
+                f"is not written") from None
         # Before the rename, so a file that fails verification is
         # never published under its real name -- see
         # `_verify_readback`.
@@ -9996,6 +10244,90 @@ def _serialize_dicom(built: _Built, ctx: ExportContext, losses, corrections,
         except OSError:
             pass  # save_as raised before creating it
         raise
+
+
+#: Pixel elements are never trial-written by `_elements_the_writer_refuses`:
+#: the writer does not refuse them for their text, and one may be gigabytes.
+_NOT_TRIAL_WRITTEN = frozenset({0x7FE00008, 0x7FE00009, 0x7FE00010})
+
+
+def _elements_the_writer_refuses(ds) -> List[str]:
+    """Name every element pydicom's writer refuses, or `[]`.
+
+    Each element of `ds.file_meta` and `ds`, in tag order, is written
+    alone into memory (Explicit VR Little Endian, the dataset's character
+    sets). A sequence that fails is descended into, and its innermost
+    refused elements are named; a sequence none of whose elements fails
+    alone is named itself. Never raises: a probe that fails answers `[]`,
+    and the caller re-raises the writer's own error.
+
+    Args:
+        ds (pydicom.Dataset): The dataset `save_as` refused.
+
+    Returns:
+        list: `gggg,eeee` at the top level, `(gggg,eeee) > gggg,eeee` in an
+        item (outermost first, the spelling of `_merge`'s DS and IS rows),
+        and `gggg,eeee in the file meta`.
+    """
+    # Why (#1063, owner ruling Q3). pydicom's writer re-raises every
+    # refusal as `type(exc)(f"With tag {tag} got exception: {exc}\n{tb}")`
+    # (`tag_in_exception`): the words after `got exception:` are pydicom's
+    # or the interpreter's, may quote a value, and for a
+    # `UnicodeEncodeError` the re-raise itself fails, leaving `TypeError:
+    # function takes exactly 5 arguments (1 given)`, which names nothing.
+    #
+    # - **pydicom internals** (`write_data_element`, `DicomBytesIO`), under
+    #   the `pydicom<4.0` cap. Not a new dependency: the relabelling of
+    #   long values already calls `write_data_element`. Pinned by
+    #   `test_the_pydicom_internals_the_bunch_relies_on_are_as_measured`.
+    # - **Only on the failure path**, so a file that is written costs
+    #   nothing. The 2026-10-11 ruling that keeps pydicom's sentence for a
+    #   pixel-description element refused at decode is untouched: there
+    #   the sentence names the element, here it named nothing.
+    # - **A plugin is not covered**: it writes its own way. The gate in
+    #   `_merge` covers it for every element `_merge` writes.
+    try:
+        from pydicom.charset import convert_encodings
+        from pydicom.filebase import DicomBytesIO
+        from pydicom.filewriter import write_data_element
+
+        encodings = convert_encodings(
+            ds.get("SpecificCharacterSet", None) or "ISO_IR 6")
+
+        def fails(elem) -> bool:
+            fp = DicomBytesIO()
+            fp.is_little_endian, fp.is_implicit_VR = True, False
+            try:
+                write_data_element(fp, elem, encodings)
+            except Exception:  # pylint: disable=broad-except
+                return True
+            return False
+
+        def walk(dataset, within) -> List[str]:
+            named: List[str] = []
+            for elem in dataset:
+                if elem.tag in _NOT_TRIAL_WRITTEN or not fails(elem):
+                    continue
+                tag = f"{elem.tag.group:04x},{elem.tag.element:04x}"
+                inner: List[str] = []
+                if elem.VR == "SQ" and elem.value is not None:
+                    path = (f"{within} > ({tag})" if within else f"({tag})")
+                    for item in elem.value:
+                        for name in walk(item, path):
+                            if name not in inner:
+                                inner.append(name)
+                if inner:
+                    named.extend(inner)
+                else:
+                    named.append(f"{within} > {tag}" if within else tag)
+            return named
+
+        meta = getattr(ds, "file_meta", None)
+        found = [f"{name} in the file meta"
+                 for name in (walk(meta, "") if meta is not None else [])]
+        return found + walk(ds, "")
+    except Exception:  # pylint: disable=broad-except
+        return []
 
 
 def _check_source_claims(ds, written_pixels, inst, losses, warnings, *,
@@ -10108,6 +10440,44 @@ def _write_through_plugin(ds, ctx: ExportContext) -> Optional[str]:
     return path
 
 
+#: The two SOP UIDs: the instance's field, and the element the dataset
+#: is merged from. `(0008,0016)` and `(0008,0018)`, in tag order.
+_SOP_UIDS = (("SOP Class UID", "0008,0016", "sop_class_uid"),
+             ("SOP Instance UID", "0008,0018", "sop_instance_uid"))
+
+
+def _refuse_a_sop_uid_the_file_cannot_encode(inst) -> None:
+    """Refuse an instance whose SOP Class or SOP Instance UID holds text a
+    UI cannot hold (#1037, owner ruling Q2 of 2026-11-25).
+
+    Both the field (`inst.sop_class_uid`, `inst.sop_instance_uid`) and the
+    attribute (`(0008,0016)`, `(0008,0018)`) are asked: the file meta is
+    written from the fields, the dataset's elements from the attributes,
+    and `set_attr` writes the attribute alone.
+
+    Raises:
+        ValueError: Naming the element, never a character or the value.
+    """
+    # Not the per-element gate in `_merge`: the file meta repeats each
+    # UID (`_create_ds`), so the element cannot be dropped alone, and a
+    # file written with a file meta but no SOP element would not be a
+    # DICOM file. Before X6 the whole file failed inside `dcmwrite` with
+    # `TypeError: function takes exactly 5 arguments (1 given)`: pydicom's
+    # `tag_in_exception` cannot rebuild a `UnicodeEncodeError` from one
+    # string. #1037 put that on the parent's unpickle; it was measured in
+    # the worker, and under threads, on both interpreters. `_merge` leaves
+    # both tags alone (`_ENCODED_ELSEWHERE`), because this has run.
+    for name, tag, field in _SOP_UIDS:
+        for value in (getattr(inst, field, None), inst.attributes.get(tag)):
+            try:
+                _refuse_text_the_file_cannot_encode("UI", _export_value(value))
+            except ValueError:
+                raise ValueError(
+                    f"{name} ({tag}) holds text that a UI cannot hold, and "
+                    f"the file meta repeats it; the file is not "
+                    f"written") from None
+
+
 def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
     """
     Worker function to export a single instance.
@@ -10144,6 +10514,9 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # reads `ctx.output_path`, which is `""` for it.
         if ctx.refusal is not None:
             raise ctx.refusal
+        # After #1019's refusal (a UID that cannot name the file answers
+        # first) and before the dataset is built (#1037).
+        _refuse_a_sop_uid_the_file_cannot_encode(ctx.instance)
 
         built = _build_export_dataset(ctx, losses, corrections, warnings)
         # A plugin gets the dataset the DICOM export would write and writes
@@ -10180,7 +10553,8 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # The parent's `ERROR` row, `_report_export_failures`', has the
         # same shape, and both spell the reason with
         # `_export_failure_reason`, which also leaves out the traceback
-        # pydicom's writer puts in its message (#1053).
+        # pydicom's writer puts in its message (#1053), and the cause,
+        # which the parent's pickled copy no longer holds (#1083).
         named = f"instance {uid}" if uid else _NO_SOP_UID
         print(f"ERROR: Export failed for {named}: "
               f"{_export_failure_reason(e)}", file=sys.stderr)
@@ -13107,6 +13481,93 @@ def _refuse_a_number_as_text(vr, value):
                             f"holds text")
 
 
+#: The text VRs pydicom 3.0.2 encodes in its `default_encoding` (ISO 8859-1)
+#: whatever the file's Specific Character Set `(0008,0005)` says, and
+#: whose `bytes` `add_new` decodes as UTF-8. Measured (X6 brief, `p_enc`):
+#: under `ISO_IR 100`, `ISO_IR 192` and no character set alike, a character
+#: above U+00FF fails the whole write under each of these. Not `_TEXT_VRS`:
+#: under LO, LT, PN, SH, ST, UC and UT pydicom encodes by the character set
+#: and writes `?` for what it cannot encode (#1212, not this gate's).
+#: Not DS and IS either, though pydicom writes them in ISO 8859-1 too: a
+#: `str` of non-ASCII Unicode digits (fullwidth U+FF11, Arabic-Indic
+#: U+0661) is a number to Python's `Decimal` and `int`, so neither
+#: configuration door refuses it, and it still fails the whole file, now
+#: in the backstop's words (`pydicom's writer refused 0018,0050`; review
+#: of X6, round 1). Whether it should cost only its element is an owner
+#: call, not made here; adding DS or IS to this table is that call.
+_ENCODED_AS_LATIN_1_VRS = frozenset({"AE", "AS", "CS", "DA", "DT", "TM",
+                                     "UI", "UR"})
+
+
+def _holds_only_latin_1(text: str) -> bool:
+    """Whether every character of `text` is at or below U+00FF."""
+    return text.isascii() or max(text) <= "\xff"
+
+
+def _refuse_text_the_file_cannot_encode(vr, value):
+    """Raise when `value`, about to be written under `vr`, is text the
+    file cannot encode.
+
+    Only under `_ENCODED_AS_LATIN_1_VRS`. Each atom (the value, or each
+    member of a list, tuple or `MultiValue`) is refused when it is a `str`
+    holding a character above U+00FF, or `bytes` that do not decode as
+    UTF-8, or decode to text holding such a character. `bytes` whose
+    UTF-8 text is at or below U+00FF pass: pydicom decodes them and
+    writes the text re-encoded in ISO 8859-1, as it always did (owner
+    ruling Q7 of 2026-11-25).
+
+    Args:
+        vr (str): The VR about to be written.
+        value: The value, after `_export_value`.
+
+    Raises:
+        ValueError: Naming the VR, never a character, a byte or the
+            value. Raised inside `_merge`'s per-element `try`, so it
+            becomes that element's `DATA_LOSS` row.
+    """
+    # #1063, #1037, #1078 (owner rulings of 2026-11-25). pydicom writes
+    # these VRs in ISO 8859-1, so a `str` holding a character above U+00FF
+    # raises `UnicodeEncodeError` inside `dcmwrite`, past `_merge`'s `try`,
+    # and its `tag_in_exception` cannot rebuild that class from one string
+    # (`type(exc)(msg)`): the whole file failed with `TypeError: function
+    # takes exactly 5 arguments (1 given)`, naming nothing. `add_new`
+    # decodes `bytes` under these VRs as UTF-8 (`dataelem._convert`), so
+    # `bytes` whose text holds such a character failed the same way, and
+    # `bytes` that do not decode lost their element under CPython's
+    # sentence, which quotes a byte of the value and its offset. One
+    # sentence covers both `bytes` cases.
+    #
+    # - **Reached** by a caller's `set_attr`, by a pass that wrote a
+    #   caller's value, by a source file that states OB for one of these
+    #   tags (the store then holds `bytes`, X5's ruling Q2), and by a
+    #   configuration's REPLACE value on a private element recorded under
+    #   one of these VRs (Q8). Not by a configuration on a standard tag
+    #   under these eight: both loaders refuse such a value (they do not
+    #   under DS and IS, which are not in the table; see its comment).
+    #   Not by a source file that states the dictionary's VR: pydicom
+    #   reads these VRs as ISO 8859-1, so the text it hands back always
+    #   re-encodes.
+    # - **`isascii()` first**, so the common value is one C-level pass and
+    #   the value is never encoded to be judged.
+    if vr not in _ENCODED_AS_LATIN_1_VRS:
+        return
+    atoms = value if isinstance(value, (list, tuple, MultiValue)) \
+        else (value,)
+    for atom in atoms:
+        if isinstance(atom, str):
+            if not _holds_only_latin_1(atom):
+                raise ValueError(f"a str holding a character above U+00FF "
+                                 f"is not text {vr} can hold")
+        elif isinstance(atom, (bytes, bytearray)):
+            try:
+                text = bytes(atom).decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            if text is None or not _holds_only_latin_1(text):
+                raise ValueError(f"bytes that do not decode as UTF-8 to "
+                                 f"text {vr} can hold")
+
+
 #: The six binary VRs, derived from the word table so there is one list.
 _BINARY_VRS = frozenset(_BINARY_VR_WORD)
 
@@ -14021,8 +14482,8 @@ class DicomExporter:
                 # carried by `ExportError.failures`. The exception can
                 # repeat the path too -- an `OSError`'s `str()` appends
                 # its filename -- which is why the reason goes through
-                # `describe_exception_without_paths`, inside
-                # `_export_failure_reason`, which also cuts the traceback
+                # `_export_failure_reason`, which spells an `OSError` by
+                # its `strerror` and also cuts the traceback
                 # pydicom's writer puts in its message: every frame of
                 # one names a file by its absolute path (#1053). The same
                 # shape as the WFDB row and the worker's console line. The caller
@@ -14145,6 +14606,11 @@ class DicomExporter:
             logger.warning("No instances found to export.")
             return
 
+        # #1079, owner ruling Q10 of 2026-11-25: an instance holding a
+        # `memoryview` is handed to the worker as a copy holding the
+        # `bytes` it views; the others as they are.
+        export_tasks = [_with_views_as_bytes(task) for task in export_tasks]
+
         if show_progress:
             logger.info(f"Starting parallel export of {len(export_tasks)} instances...")
 
@@ -14181,14 +14647,19 @@ class DicomExporter:
 
         if failures:
             # The serializer has no summary to return: any failure raises,
-            # naming the count and the first error. That error's message
-            # as it is, less the traceback pydicom's writer puts in one
-            # (#1053): the text is otherwise unchanged, class-less as it
-            # always was, and an `OSError`'s still names its file.
+            # naming the count and the first error. That error is spelled
+            # as the export's `ERROR` row spells it (#1077, one spelling
+            # per behaviour, #1053): its class, its message cut at a
+            # traceback, an `OSError` by its `strerror` and never its
+            # path, which is `Subject_<Patient ID>/...`. An error that is
+            # already prose (a task stopped by `ISOCENTER_TASK_TIMEOUT`)
+            # is quoted as it stands.
+            first = failures[0]
+            spelled = (_export_failure_reason(first)
+                       if isinstance(first, BaseException) else str(first))
             raise RuntimeError(
-                f"Export incomplete. {
-                    len(failures)} failed. First error: {
-                    _without_traceback(str(failures[0]))}")
+                f"Export incomplete. {len(failures)} failed. "
+                f"First error: {spelled}")
 
     @staticmethod
     def export_batch(
@@ -14427,8 +14898,8 @@ class DicomExporter:
 
     @staticmethod
     def _take_copies_a_stamp_replaces(losses, start, *stamps):
-        """Take out the text gate's rows for the instance's own copies of
-        tags an owner stamps.
+        """Take out every row for the instance's own copies of tags an
+        owner stamps.
 
         Args:
             losses (list): The worker's `(scope, detail)` rows, edited in
@@ -14437,43 +14908,32 @@ class DicomExporter:
             start (int): Where that merge began appending.
             *stamps (dict): The owner mappings `_merge_stamp` will write.
         """
-        # Second delta review of #1009, N2; owner ruling of 2026-10-09 on
-        # #1028. An instance's copy of Patient ID or Study Date holding a
-        # number got `Tag 0010,0020 not exported (data loss)` once the
-        # text gate refused it (#939), beside a file holding the tag with
-        # its owner's value. Before the gate pydicom took the number at
-        # `add_new`, the stamp replaced it, and there was no row: the copy
-        # is never what the file carries.
+        # #1029, owner ruling Q4 of 2026-11-25. The file carries the
+        # owner's stamp, never the instance's copy: `export_stamp_attributes`
+        # maps all five stamped tags, and `_merge_stamp` either writes the
+        # owner's value or fails the file. So a row saying the copy was
+        # "not exported" is never true of a file that is written.
         #
-        # - **Only the rows the gate added.** A copy under PN or UI was
-        #   refused by pydicom at `add_new` before the gate and had a row
-        #   in every release; so had `bytes` that do not decode. Those
-        #   rows stay, as untrue as they were, and are #1029's. The gate's
-        #   own are told by its sentence under a VR other than PN and UI.
-        # - **Never put back.** With no file written there was no such
-        #   row before the gate either.
+        # - **Every row, whatever its reason.** Until X6 only the rows the
+        #   text gate added (#939, #1028, #1014) were taken out; those
+        #   pydicom wrote at `add_new` (a number under PN or UI, `bytes`
+        #   that do not decode under DA or UI) stayed, beside a file
+        #   holding the owner's value. Measured: 15 of 25 cells, live and
+        #   reopened. They were STANDARD, so no grade moves.
         # - **Taken out before the sequences are merged.** A nested
-        #   item's Patient ID is no owner's to stamp, its row has the
-        #   same text, and `_merge` dedupes by text: taken out any later,
-        #   the instance's row would have swallowed the item's first.
-        # - **The backslash row under every text VR, PN and UI included**
-        #   (X5, #1014). A list member holding a backslash was written and
-        #   then stamped over, with no row, under all fifteen; its row is
-        #   new, so it is taken out wherever the owner stamps.
+        #   item's Patient ID is no owner's to stamp. Since #1078 its row
+        #   names the sequence (`Tag (0088,0200) > 0010,0020 not
+        #   exported`), so the prefix below never matches it; the order
+        #   is kept so the instance's rows are the only ones looked at.
         # - **Matched on the row's own prefix**, the one `_merge` writes.
         stamped = tuple(f"Tag {tag} not exported" for attrs in stamps
                         for tag in attrs)
-        gates = tuple(f"is not text, and {vr} holds text"
-                      for vr in sorted(_TEXT_VRS - {"PN", "UI"})) + tuple(
-            f"several values, and {vr} holds one per member"
-            for vr in sorted(_TEXT_VRS))
         losses[start:] = [row for row in losses[start:]
-                          if not (row[1].startswith(stamped)
-                                  and row[1].endswith(gates))]
+                          if not row[1].startswith(stamped)]
 
     @staticmethod
     def _merge(ds, attrs, losses=None, vrs=None, *, revrs=None, within="",
-               corrections=None, warnings=None):
+               corrections=None, warnings=None, encoded_elsewhere=()):
         """Merges a dictionary of attributes into a pydicom Dataset.
 
         Keys that are not `gggg,eeee` (the `_`-prefixed bookkeeping keys)
@@ -14504,6 +14964,12 @@ class DicomExporter:
                 float set into a DS that was rounded to fit (#723). With
                 None, it is logged here instead. The three owner-stamp
                 merges pass neither.
+            encoded_elsewhere (Collection[str]): Tags that
+                `_refuse_text_the_file_cannot_encode` does not judge here,
+                because the worker writes or refuses them on its own
+                terms. The instance's top-level merge only: the two SOP
+                UIDs, which the file meta repeats, and a label over
+                pixels, which `_write_pixel_geometry` writes again.
         """
         # `losses` and `revrs` are accumulators rather than return values
         # because `_merge` is called five times per instance and once per
@@ -14655,6 +15121,28 @@ class DicomExporter:
                 if standard:
                     v = _file_text_under_a_text_vr(vr, v)
                     _refuse_what_the_vr_cannot_hold(vr, v)
+                # Text the file cannot encode (#1063, #1078), under the
+                # dictionary's VR or a private element's recorded one
+                # (owner ruling Q8: the element is lost under a PRIVATE
+                # row, never written under LO, which writes `?` for it in
+                # most files). Here, inside the per-element `try`: the
+                # recorded VR is chosen in the `except` above, where a
+                # raise would fail the file. Not for the fallback
+                # encoder's VR (`encoded`), which is LO, UT or UN.
+                if encoded is None and t not in encoded_elsewhere:
+                    _refuse_text_the_file_cannot_encode(vr, v)
+                elif encoded is None and t == "0028,0004":
+                    # The top-level label is the worker's to judge, once
+                    # it knows whether pixels are written: no element and
+                    # no row here. A row here would sit beside a file
+                    # `_write_pixel_geometry` writes with a label, or
+                    # beside one never written (a failed file keeps its
+                    # loss rows), and `add_new` would have spelled
+                    # undecodable bytes in CPython's words.
+                    try:
+                        _refuse_text_the_file_cannot_encode(vr, v)
+                    except ValueError:
+                        continue
                 # A caller's float in a standard DS, spelled to fit its 16
                 # characters (#723). Here, inside the loss arm's `try`, so
                 # a non-finite float is this element's DATA_LOSS row; and
@@ -14734,7 +15222,14 @@ class DicomExporter:
                 # which may be in a subprocess with no store handle and
                 # no logger the caller can see. The parent logs it and
                 # writes the audit entry.
-                loss = (f"Tag {t} not exported (data loss): "
+                # Inside an item the row names the sequence path, in the
+                # spelling of the DS and IS fit rows (`_ds_fit_sentence`),
+                # outermost first (#1078). Path only, no item index (owner
+                # ruling Q5 of 2026-11-25): two items of one sequence
+                # losing one tag for one reason are one row after the
+                # dedupe below, and an item's row is never the instance's.
+                named = f"{within} > {t}" if within else t
+                loss = (f"Tag {named} not exported (data loss): "
                         f"{describe_exception(exc)}")
                 if losses is None:
                     get_logger().warning(loss)
@@ -14933,7 +15428,7 @@ class DicomExporter:
     @staticmethod
     def _merge_sequences(ds, sequences: Dict[str, Any], losses=None, *,
                          revrs=None, within="", corrections=None,
-                         warnings=None):
+                         warnings=None, withheld=None):
         """Write the graph's sequences into `ds`, recursing into each item.
 
         Args:
@@ -14950,6 +15445,12 @@ class DicomExporter:
                 handed to every item's `_merge` for its #723 notes.
             warnings (list, optional): Handed to every item's `_merge`
                 for its #723 WARNING sentences.
+            withheld (dict, optional): Collects `{id(item): reason}` for
+                every Icon Image Sequence item whose declared (0028,0004)
+                could not be written, with the reason its loss row would
+                have carried. That row is not appended, and the item's
+                label notes are not either: the worker withholds the item
+                (`_write_back_nested_pixels`) under one row of its own.
         """
         for tag_str, dicom_seq in sequences.items():
             g, e = map(lambda x: int(x, 16), tag_str.split(','))
@@ -14968,20 +15469,42 @@ class DicomExporter:
                 # respelling afterwards would be too late. A copy, never
                 # `item.attributes` -- under threads that is the live graph.
                 attributes, respelled = _label_as_written(item.attributes)
-                if respelled is not None and corrections is not None:
-                    corrections.append(f"{path} item {index}: {respelled}")
                 fell_back = _label_fallback_warning(item.attributes)
-                if fell_back is not None and warnings is not None:
-                    warnings.append(f"{path} item {index}: {fell_back}")
-                DicomExporter._merge(ds_item, attributes, losses,
+                # An icon's rows are gathered apart first, so a label the
+                # merge could not write can be told from them (Q6).
+                icon = tag_str == ICON_IMAGE_SEQUENCE and withheld is not None
+                own = [] if icon else losses
+                DicomExporter._merge(ds_item, attributes, own,
                                      vrs=getattr(item, 'attribute_vrs', None),
                                      revrs=revrs, within=path,
                                      corrections=corrections,
                                      warnings=warnings)
+                reason = (_label_not_written(attributes, ds_item, own)
+                          if icon else None)
+                if reason is not None:
+                    # Owner ruling Q6 (2026-11-25): an icon item whose
+                    # label could not be written is withheld whole, under
+                    # one row naming it, as #1082 withholds an icon whose
+                    # pixels were not ingested. Its pixels without a label
+                    # describe no image (PS3.3 C.7.6.1.1.6). The label's
+                    # own row and notes would speak of an item the file
+                    # does not hold, so they are not kept.
+                    withheld[id(ds_item)] = reason
+                else:
+                    if respelled is not None and corrections is not None:
+                        corrections.append(
+                            f"{path} item {index}: {respelled}")
+                    if fell_back is not None and warnings is not None:
+                        warnings.append(f"{path} item {index}: {fell_back}")
+                if icon:
+                    for entry in own:
+                        if entry not in losses:
+                            losses.append(entry)
                 DicomExporter._merge_sequences(ds_item, item.sequences, losses,
                                                revrs=revrs, within=path,
                                                corrections=corrections,
-                                               warnings=warnings)
+                                               warnings=warnings,
+                                               withheld=withheld)
 
                 pydicom_seq.append(ds_item)
 
