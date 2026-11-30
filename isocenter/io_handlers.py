@@ -13488,6 +13488,13 @@ def _refuse_a_number_as_text(vr, value):
 #: above U+00FF fails the whole write under each of these. Not `_TEXT_VRS`:
 #: under LO, LT, PN, SH, ST, UC and UT pydicom encodes by the character set
 #: and writes `?` for what it cannot encode (#1212, not this gate's).
+#: Not DS and IS either, though pydicom writes them in ISO 8859-1 too: a
+#: `str` of non-ASCII Unicode digits (fullwidth U+FF11, Arabic-Indic
+#: U+0661) is a number to Python's `Decimal` and `int`, so neither
+#: configuration door refuses it, and it still fails the whole file, now
+#: in the backstop's words (`pydicom's writer refused 0018,0050`; review
+#: of X6, round 1). Whether it should cost only its element is an owner
+#: call, not made here; adding DS or IS to this table is that call.
 _ENCODED_AS_LATIN_1_VRS = frozenset({"AE", "AS", "CS", "DA", "DT", "TM",
                                      "UI", "UR"})
 
@@ -13534,10 +13541,12 @@ def _refuse_text_the_file_cannot_encode(vr, value):
     #   caller's value, by a source file that states OB for one of these
     #   tags (the store then holds `bytes`, X5's ruling Q2), and by a
     #   configuration's REPLACE value on a private element recorded under
-    #   one of these VRs (Q8). Not by a configuration on a standard tag:
-    #   both loaders refuse such a value. Not by a source file that
-    #   states the dictionary's VR: pydicom reads these VRs as ISO 8859-1,
-    #   so the text it hands back always re-encodes.
+    #   one of these VRs (Q8). Not by a configuration on a standard tag
+    #   under these eight: both loaders refuse such a value (they do not
+    #   under DS and IS, which are not in the table; see its comment).
+    #   Not by a source file that states the dictionary's VR: pydicom
+    #   reads these VRs as ISO 8859-1, so the text it hands back always
+    #   re-encodes.
     # - **`isascii()` first**, so the common value is one C-level pass and
     #   the value is never encoded to be judged.
     if vr not in _ENCODED_AS_LATIN_1_VRS:
