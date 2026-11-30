@@ -172,6 +172,8 @@ REFUSED_ENV = (
     "ISOCENTER_DISABLE_GC",
     "ISOCENTER_FORCE_THREADS",
     "ISOCENTER_FORCE_PROCESSES",
+    # A limit small enough to stop a task fails its file (#673).
+    "ISOCENTER_TASK_TIMEOUT",
 )
 
 #: The registry's other variables, and why each cannot change what is
