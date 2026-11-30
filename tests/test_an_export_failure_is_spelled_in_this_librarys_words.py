@@ -971,6 +971,70 @@ def test_a_bytes_like_label_is_written_as_its_bytes_are(
                    for word in ("BYTEARRAY", "MEMORY", "<"))
 
 
+def _with_an_rgb_icon(ds):
+    icon = Dataset()
+    icon.Rows = icon.Columns = 2
+    icon.BitsAllocated = icon.BitsStored = 8
+    icon.HighBit, icon.SamplesPerPixel, icon.PixelRepresentation = 7, 3, 0
+    icon.PlanarConfiguration = 0
+    icon.PhotometricInterpretation = "RGB"
+    icon.add_new(0x7FE00010, "OB", bytes(range(12)))
+    ds.IconImageSequence = Sequence([icon])
+
+
+def _written_icon(folder, label, caplog):
+    """`write_tree()` of CT_small with a three-sample icon whose label in
+    the graph is `label`: `(the icon's label as the file holds it, whether
+    the icon kept its Pixel Data, the warnings logged)`."""
+    import logging
+
+    from isocenter.io_handlers import DicomExporter
+
+    (folder / "in").mkdir(parents=True)
+    given = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    _with_an_rgb_icon(given)
+    given.save_as(str(folder / "in" / "a.dcm"))
+    session = DicomSession(str(folder / "s.db"))
+    try:
+        assert session.ingest(str(folder / "in")).ingested == 1
+        item = _instance(session).sequences[ICON].items[0]
+        item.set_attr("0028,0004", label)
+        with caplog.at_level(logging.WARNING):
+            DicomExporter.write_tree(session.store.patients[0],
+                                     str(folder / "tree"),
+                                     show_progress=False)
+        # So the session can close on a value the store holds.
+        item.set_attr("0028,0004", "RGB")
+    finally:
+        session.close()
+    (path,) = (folder / "tree").rglob("*.dcm")
+    (icon,) = pydicom.dcmread(str(path)).IconImageSequence
+    warned = [record.getMessage() for record in caplog.records
+              if record.levelno >= logging.WARNING]
+    return icon.PhotometricInterpretation, "PixelData" in icon, warned
+
+
+@pytest.mark.parametrize("make", [bytearray, memoryview],
+                         ids=["bytearray", "memoryview"])
+def test_a_bytes_like_icon_label_is_not_folded(tmp_path, caplog, make):
+    """T17 on an icon item (review of X6, round 1). Over three samples the
+    icon fold writes a text `YBR_FULL_422` as `YBR_FULL`, but a `bytes`
+    label is written as held (#612, owner ruling of 2026-10-11), and a
+    `bytearray` or `memoryview` is the `bytes` it holds (#1079): the icon
+    keeps `YBR_FULL_422` and its pixels, as its `bytes` twin does.
+
+    This is the one reader of `_holds_bytes`: the top level converts the
+    label with `_as_bytes` before it asks anything, so a top-level test
+    cannot tell a `bytearray` read as `bytes` from one that is not.
+    """
+    raw = b"YBR_FULL_422"
+    twin = _written_icon(tmp_path / "twin", raw, caplog)
+    caplog.clear()
+    got = _written_icon(tmp_path / "got", make(raw), caplog)
+    assert twin[:2] == ("YBR_FULL_422", True), twin
+    assert got == twin
+
+
 @pytest.mark.parametrize("raw", [b"RGB", b"RGB ", b"YBR_FULL"],
                          ids=["odd", "padded", "even"])
 def test_a_memoryview_does_not_cost_its_siblings_or_the_graph(
