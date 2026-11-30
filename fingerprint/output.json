@@ -60504,7 +60504,7 @@
        "failures": [
         [
          "JPEG2000-embedded-sequence-delimiter.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
         ]
        ],
        "ingested": 0,
@@ -60571,7 +60571,7 @@
        "failures": [
         [
          "JPEG2000-embedded-sequence-delimiter.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
         ]
        ],
        "ingested": 0,
@@ -60623,7 +60623,7 @@
        "failures": [
         [
          "JPEG2000-embedded-sequence-delimiter.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: Image size (3811783737344 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.; imagecodecs could not decode it either: Jpeg2kError: opj_read_header failed"
         ]
        ],
        "ingested": 0,
@@ -84562,7 +84562,7 @@
        [
         "ERROR",
         "<src>/badVR.dcm",
-        "Ingest failed for <src>/badVR.dcm: Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'",
+        "Ingest failed for <src>/badVR.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
         null,
         null
        ],
@@ -84633,7 +84633,7 @@
        "failures": [
         [
          "badVR.dcm",
-         "Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'"
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
         ]
        ],
        "ingested": 0,
@@ -84656,7 +84656,7 @@
        [
         "ERROR",
         "<src>/badVR.dcm",
-        "Ingest failed for <src>/badVR.dcm: Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'",
+        "Ingest failed for <src>/badVR.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
         null,
         null
        ],
@@ -84700,7 +84700,7 @@
        "failures": [
         [
          "badVR.dcm",
-         "Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'"
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
         ]
        ],
        "ingested": 0,
@@ -84722,7 +84722,7 @@
        [
         "ERROR",
         "<src>/badVR.dcm",
-        "Ingest failed for <src>/badVR.dcm: Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'",
+        "Ingest failed for <src>/badVR.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
         null,
         null
        ],
@@ -84752,7 +84752,7 @@
        "failures": [
         [
          "badVR.dcm",
-         "Decompression Failed: ValueError: invalid literal for int() with base 10: '1A'"
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
         ]
        ],
        "ingested": 0,
@@ -147260,6 +147260,592 @@
     "binary_number_vr_on_a_text_tag-1.dcm": "sha256:31008d53eb4006093d334b144fa755d262f8b076ae84c8cccf6194e68621d1e2"
    }
   },
+  "synthetic:control_character_in_a_refusal": {
+   "configs": {
+    "A": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/control_character_in_a_refusal-esc.dcm",
+        "Ingest failed for <src>/control_character_in_a_refusal-esc.dcm: Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom-j2k>",
+        "DICOM export to <out:A.dicom-j2k>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom>",
+        "DICOM export to <out:A.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.reopened.dicom>",
+        "DICOM export to <out:A.reopened.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.wfdb>",
+        "WFDB export to <out:A.wfdb>: wrote 0 records, 0 instances failed.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "A.dicom": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29__10605/Series_1_CT__61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.dicom-j2k": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29__10605/Series_1_CT__61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.reopened.dicom": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29__10605/Series_1_CT__61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.wfdb": {
+       "files": {},
+       "result": {
+        "returned": []
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "control_character_in_a_refusal-esc.dcm",
+         "Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok",
+      "redact": "redacted 0"
+     }
+    },
+    "B": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/control_character_in_a_refusal-esc.dcm",
+        "Ingest failed for <src>/control_character_in_a_refusal-esc.dcm: Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom-j2k>",
+        "DICOM export to <out:B.dicom-j2k>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom>",
+        "DICOM export to <out:B.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "B.dicom": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29__10605/Series_1_CT__61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "B.dicom-j2k": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29__10605/Series_1_CT__61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "control_character_in_a_refusal-esc.dcm",
+         "Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    },
+    "C": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/control_character_in_a_refusal-esc.dcm",
+        "Ingest failed for <src>/control_character_in_a_refusal-esc.dcm: Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:C.dicom>",
+        "DICOM export to <out:C.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "C.dicom": {
+       "files": {
+        "Subject_ANON_ffd529ace133e48c35980db5/Study_2022-08-29_Chest_10605/Series_1_CT_Axial_61810/2.25.148027288632968273748139263514664076838.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.148027288632968273748139263514664076838'",
+          "0008,0020": "DA '20220829'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_ffd529ace133e48c35980db5'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.143426153629636720626085298465440310605'",
+          "0020,000e": "UI '2.25.245381607502839646927597911588910861810'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.336060611640152573264832877459763639000'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.148027288632968273748139263514664076838'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "control_character_in_a_refusal-esc.dcm",
+         "Decompression Failed: ValueError: Unknown (0028,0004) 'Photometric Interpretation' value 'MO\\x1bNO'"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    }
+   },
+   "inputs": {
+    "control_character_in_a_refusal-esc.dcm": "sha256:8684ab7f9fd0e143e86a261fba730cebff71d946cc08aba156c526a73964b69c",
+    "control_character_in_a_refusal-good.dcm": "sha256:2d87d96b8f66d8fbd3cc884919786a732bec5ce9db3c7dd7db51715dbfa16d68"
+   }
+  },
   "synthetic:curve_overlay": {
    "configs": {
     "A": {
@@ -150963,7 +151549,7 @@
         ],
         [
          "decode_refusal_words-zeros.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
         ]
        ],
        "ingested": 1,
@@ -151196,7 +151782,7 @@
         ],
         [
          "decode_refusal_words-zeros.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
         ]
        ],
        "ingested": 1,
@@ -151353,7 +151939,7 @@
         ],
         [
          "decode_refusal_words-zeros.dcm",
-         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins:\n  pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
+         "Decompression Failed: RuntimeError: Unable to decode as exceptions were raised by all available plugins: pillow: cannot identify image file <_io.BytesIO object>; imagecodecs could not decode it either: Jpeg2kError: not a J2K or JP2 data stream"
         ]
        ],
        "ingested": 1,
@@ -179601,6 +180187,2278 @@
     "one_bit_excess-padded.dcm": "sha256:eaa7d970afa6ed58268ca91f7d2478f1a773781e2df6eef2821be6a1195a6e04"
    }
   },
+  "synthetic:pixel_description_not_one_value": {
+   "configs": {
+    "A": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-1a.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-1a.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-blank.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-blank.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-inf.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-inf.dcm: ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-pi-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-pi-two.dcm: ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-rows-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-rows-two.dcm: ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-samples-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-samples-two.dcm: Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom-j2k>",
+        "DICOM export to <out:A.dicom-j2k>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom>",
+        "DICOM export to <out:A.dicom>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.reopened.dicom>",
+        "DICOM export to <out:A.reopened.dicom>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.wfdb>",
+        "WFDB export to <out:A.wfdb>: wrote 0 records, 0 instances failed.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "A.dicom": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22__83833/Series_1_OT__62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'RGB'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26__99349/Series_1_CT__23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18__38088/Series_1_CT__61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04__33009/Series_1_CT__50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01__70143/Series_1_CT__51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      },
+      "A.dicom-j2k": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22__83833/Series_1_OT__62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'YBR_RCT'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26__99349/Series_1_CT__23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18__38088/Series_1_CT__61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04__33009/Series_1_CT__50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01__70143/Series_1_CT__51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      },
+      "A.reopened.dicom": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22__83833/Series_1_OT__62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'RGB'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26__99349/Series_1_CT__23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18__38088/Series_1_CT__61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04__33009/Series_1_CT__50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01__70143/Series_1_CT__51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b2d62bec'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      },
+      "A.wfdb": {
+       "files": {},
+       "result": {
+        "returned": []
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "pixel_description_not_one_value-frames-1a.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-blank.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-inf.dcm",
+         "ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one"
+        ],
+        [
+         "pixel_description_not_one_value-pi-two.dcm",
+         "ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-rows-two.dcm",
+         "ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-samples-two.dcm",
+         "Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3"
+        ]
+       ],
+       "ingested": 5,
+       "skipped": 0
+      },
+      "load_config": "ok",
+      "redact": "redacted 0"
+     }
+    },
+    "B": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-1a.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-1a.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-blank.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-blank.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-inf.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-inf.dcm: ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-pi-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-pi-two.dcm: ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-rows-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-rows-two.dcm: ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-samples-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-samples-two.dcm: Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom-j2k>",
+        "DICOM export to <out:B.dicom-j2k>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom>",
+        "DICOM export to <out:B.dicom>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "B.dicom": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22__83833/Series_1_OT__62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'RGB'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26__99349/Series_1_CT__23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18__38088/Series_1_CT__61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04__33009/Series_1_CT__50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01__70143/Series_1_CT__51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      },
+      "B.dicom-j2k": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22__83833/Series_1_OT__62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'YBR_RCT'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26__99349/Series_1_CT__23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18__38088/Series_1_CT__61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04__33009/Series_1_CT__50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01__70143/Series_1_CT__51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:27d1c730'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "pixel_description_not_one_value-frames-1a.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-blank.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-inf.dcm",
+         "ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one"
+        ],
+        [
+         "pixel_description_not_one_value-pi-two.dcm",
+         "ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-rows-two.dcm",
+         "ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-samples-two.dcm",
+         "Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3"
+        ]
+       ],
+       "ingested": 5,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    },
+    "C": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "DATA_LOSS",
+        "2.25.333521122955436366201925174670018835097",
+        "Tag 0028,0008 not exported (data loss): ValueError: could not convert string to float: '1A'",
+        "STANDARD",
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-1a.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-1a.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-blank.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-blank.dcm: ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-frames-inf.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-frames-inf.dcm: ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-pi-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-pi-two.dcm: ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-rows-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-rows-two.dcm: ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it.",
+        null,
+        null
+       ],
+       [
+        "ERROR",
+        "<src>/pixel_description_not_one_value-samples-two.dcm",
+        "Ingest failed for <src>/pixel_description_not_one_value-samples-two.dcm: Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:C.dicom>",
+        "DICOM export to <out:C.dicom>: wrote 5 of 5 planned instances from 5 patients.",
+        null,
+        null
+       ],
+       [
+        "WARNING",
+        "2.25.271883514723615660975446535374287507659",
+        "PhotometricInterpretation (0028,0004) is VM 1; this instance, which has no pixel element, declares 2 values ('MONOCHROME2', 'MONOCHROME1'). Written as declared: a file with no pixels re-ingests carrying all of them. This file carries no pixel element at all -- no (7fe0,0010), (7fe0,0008) or (7fe0,0009) -- so the label describes nothing and no remedy involving the pixels applies. An instance with no pixels should carry no (0028,0004); the value reaching the file is the one the graph declared.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "C.dicom": {
+       "files": {
+        "Subject_ANON_150033c66264db061361316f/Study_2022-02-22_Chest_83833/Series_1_OT_Axial_62308/2.25.156868506605008392270361852181763438211.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0008,0018": "UI '2.25.156868506605008392270361852181763438211'",
+          "0008,0020": "DA '20220222'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'OT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_150033c66264db061361316f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237564625429960808642580894606022083833'",
+          "0020,000e": "UI '2.25.16517605242633336994954522646100962308'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.148282942115401009588846428406496457376'",
+          "0028,0002": "US [3]",
+          "0028,0004": "CS 'RGB'",
+          "0028,0006": "US [0]",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [5]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.7'",
+          "0002,0003": "UI '2.25.156868506605008392270361852181763438211'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 5, 3] sha256:7bd95141eac5a39d"
+        },
+        "Subject_ANON_77f58f7fb15911aaf01309d6/Study_2022-05-26_Chest_99349/Series_1_CT_Axial_23032/2.25.279950022201313913780171342016187974231.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.279950022201313913780171342016187974231'",
+          "0008,0020": "DA '20220526'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_77f58f7fb15911aaf01309d6'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.237569260886493236510943278232297999349'",
+          "0020,000e": "UI '2.25.308971375977534195174045587705860623032'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.41790985294597228727811914120158433060'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.279950022201313913780171342016187974231'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        },
+        "Subject_ANON_87a6f4653a04edba8e616969/Study_2022-03-18_Chest_38088/Series_1_CT_Axial_61907/2.25.333521122955436366201925174670018835097.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.333521122955436366201925174670018835097'",
+          "0008,0020": "DA '20220318'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_87a6f4653a04edba8e616969'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.263919359427354215972544360716076138088'",
+          "0020,000e": "UI '2.25.252291718956719503671338741268375661907'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.272964880786089275978427078402854056698'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.333521122955436366201925174670018835097'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_99da92d7b7b444f27b92cf63/Study_2022-01-04_Chest_33009/Series_1_CT_Axial_50311/2.25.271883514723615660975446535374287507659.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.271883514723615660975446535374287507659'",
+          "0008,0020": "DA '20220104'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_99da92d7b7b444f27b92cf63'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.12569821758871267814854104535721633009'",
+          "0020,000e": "UI '2.25.334703350519559010679021642387420550311'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.37023075943580954975110144973623514759'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2\\\\MONOCHROME1'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.271883514723615660975446535374287507659'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         }
+        },
+        "Subject_ANON_aa8538150461f840eb52ff2f/Study_2022-10-01_Chest_70143/Series_1_CT_Axial_51624/2.25.128009641367880186030723313342016412652.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.128009641367880186030723313342016412652'",
+          "0008,0020": "DA '20221001'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_aa8538150461f840eb52ff2f'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:045612b3'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.165435704064808257462156441683012270143'",
+          "0020,000e": "UI '2.25.305439742697863101763121561995719251624'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.338141341482757115637283910808640001984'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0010": "US [16]",
+          "0028,0011": "US [16]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [16]",
+          "0028,0101": "US [16]",
+          "0028,0102": "US [15]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.128009641367880186030723313342016412652'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "<u2 [16, 16] sha256:4213a37102986bb9"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 5
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "pixel_description_not_one_value-frames-1a.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-blank.dcm",
+         "ValueError: NumberOfFrames (0028,0008) does not hold a whole number; the frame count divides Pixel Data into frames, so the image cannot be read without one."
+        ],
+        [
+         "pixel_description_not_one_value-frames-inf.dcm",
+         "ValueError: NumberOfFrames (0028,0008) reads as infinite; the frame count divides Pixel Data into frames, so the image cannot be read without a finite one"
+        ],
+        [
+         "pixel_description_not_one_value-pi-two.dcm",
+         "ValueError: PhotometricInterpretation (0028,0004) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-rows-two.dcm",
+         "ValueError: Rows (0028,0010) holds 2 values and takes one; the image's pixels are read by it, and none is chosen for it."
+        ],
+        [
+         "pixel_description_not_one_value-samples-two.dcm",
+         "Decompression Failed: ValueError: A (0028,0002) 'Samples per Pixel' value of '[1, 1]' is invalid, it must be 1 or 3"
+        ]
+       ],
+       "ingested": 5,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    }
+   },
+   "inputs": {
+    "pixel_description_not_one_value-frames-1a-no-pixels.dcm": "sha256:de275bba54c172dd438bfb5448f3945a1c49969992fcb0e57faea323748fefaa",
+    "pixel_description_not_one_value-frames-1a.dcm": "sha256:8d4bad49a1aa7c01c5ebfeeffe2f888c3d0fda9598ea1dc13dc95ad1aac02f4b",
+    "pixel_description_not_one_value-frames-blank.dcm": "sha256:5f73e4ac229886a9e9d4d405fd54fd0ee40f7f8a0fbe2ec80132404ed9b322ff",
+    "pixel_description_not_one_value-frames-inf.dcm": "sha256:e9f5c2d0b386a8b857220732a91ba3e2e0b088c2ab7c0655c81fd37d23c89b71",
+    "pixel_description_not_one_value-frames-one-and-a-half-jpegls.dcm": "sha256:3214bea85d6349651812db63a7bcf37feb3031c79e41a5c5c7a6cf26a81ac258",
+    "pixel_description_not_one_value-good.dcm": "sha256:87361183d022370fbdfcb0f8c4d5bba1ee42cc51bf0e9be2ea70363f6bc830c6",
+    "pixel_description_not_one_value-high-bit-two.dcm": "sha256:cbadff2609844bda3b6cc8f1713c329bb157c9e88062d917f592c203f285be35",
+    "pixel_description_not_one_value-pi-two-no-pixels.dcm": "sha256:824d0f596524ae97b855e7caf24bc46b5c1709787b4e1073481c3f619423f04d",
+    "pixel_description_not_one_value-pi-two.dcm": "sha256:89aa1259da7226041bf2dca674703569445ffddfea86ff4d3b04c400c428c968",
+    "pixel_description_not_one_value-rows-two.dcm": "sha256:dd44a46f0f405628e82656a8797e07513d0dcab7c73f507cddadfc7042dce296",
+    "pixel_description_not_one_value-samples-two.dcm": "sha256:36f2a2b78a799f5d5831ec2ab733b4d82defb2751f758a9416e4839208460467"
+   }
+  },
   "synthetic:pixels_elsewhere": {
    "configs": {
     "A": {
@@ -192377,12 +195235,12 @@
  "provenance": {
   "dirty": false,
   "gil": true,
-  "git_sha": "498892e563909c326a479530eb7cb2b7f52d71e9",
+  "git_sha": "fa20344a5f0740216dd41eb814b410be9f27f80e",
   "isocenter_version": "1.0.1",
   "jobs": 4,
   "platform": "macOS-27.2.1-arm64-arm-64bit",
   "python": "3.12.14",
-  "seconds": 801
+  "seconds": 671
  },
  "schema": 1,
  "toolchain": {
