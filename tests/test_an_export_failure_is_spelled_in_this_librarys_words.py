@@ -735,20 +735,37 @@ def _writer_refused(names):
             f"written")
 
 
-@pytest.mark.parametrize("nested, names", [
-    (False, "0008,1090"), (True, "(0008,1140) > 0008,1090")],
-    ids=["top-level", "in-an-item"])
-def test_a_file_the_writer_refuses_names_the_element(tmp_path, nested, names):
+def _two_items_deep(tag, value):
+    """An edit writing `value` under `tag` in an item of (0008,1199)
+    nested in `_run`'s item of (0008,1140): two items deep."""
+    def edit(_inst, item, _session):
+        from isocenter.entities import DicomItem
+
+        inner = DicomItem()
+        item.add_sequence_item("0008,1199", inner)
+        inner.set_attr(tag, value)
+    return edit
+
+
+@pytest.mark.parametrize("depth, names", [
+    (0, "0008,1090"), (1, "(0008,1140) > 0008,1090"),
+    (2, "(0008,1140) > (0008,1199) > 0008,1090")],
+    ids=["top-level", "in-an-item", "two-items-deep"])
+def test_a_file_the_writer_refuses_names_the_element(tmp_path, depth, names):
     """T11 (owner ruling Q3). A list holding `None` under LO (#1203, not
     X6's to write) still fails the file inside `dcmwrite`; the row names
-    the element, outermost first, and quotes no word of pydicom's.
+    the element, outermost first, and quotes no word of pydicom's. Two
+    items deep is the case that tells outermost first from innermost
+    first (review of X6, round 1): one item deep reads the same both ways.
 
     Red before: `AttributeError: With tag (0008,1090) got exception:
     'NoneType' object has no attribute 'encode'` (`With tag (0008,1140)
     got exception: ...` before it in an item).
     """
-    result = _run(tmp_path / "out",
-                  _through_set_attr("0008,1090", ["A", None], nested=nested))
+    value = ["A", None]
+    edit = (_two_items_deep("0008,1090", value) if depth == 2 else
+            _through_set_attr("0008,1090", value, nested=depth == 1))
+    result = _run(tmp_path / "out", edit)
     uid = result["instance"].sop_instance_uid
     assert isinstance(result["written"], ExportError), result
     assert result["rows"] == [
