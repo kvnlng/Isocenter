@@ -33,6 +33,13 @@ from support.project_secret import FIXED_A, load_fixed_secret
 from test_parallel_contract import _run_bounded
 
 BOUND = 6
+# The bound of the two recycling-pool tests. That pool times a task from
+# when its worker is handed it, so a worker's first task includes the
+# worker's start (numpy and pydicom imported). The wedged task must start
+# before the bound runs out for its one start to be counted: with 6 s a
+# slow spawn could leave none, and "at most one start" then also passed
+# with none, where a run alone would be missed (review round 2 of X4).
+RECYCLING_BOUND = 12
 
 
 @pytest.fixture(autouse=True)
@@ -108,8 +115,7 @@ def _wedged_verify_logging(log):
 
 
 def _starts(log):
-    """The lines `log` holds; none when the task never started (a spawn
-    slow enough to trip the bound first)."""
+    """The lines `log` holds, one per start of the wedged task."""
     try:
         with open(log, encoding="utf-8") as handle:
             return handle.read().split()
@@ -252,7 +258,7 @@ def test_an_audit_on_the_recycling_pool_raises_at_the_first_stop(
     (two starts and `_TaskDidNotFinish`), or `_TaskDidNotFinish` caught
     and turned into the `RuntimeError` (two starts).
     """
-    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(RECYCLING_BOUND))
     monkeypatch.setenv("ISOCENTER_MAX_TASKS_PER_CHILD", "5")
     log = str(tmp_path / "starts.log")
     session = _session_of(tmp_path, str(tmp_path / "s.db"))
@@ -267,9 +273,9 @@ def test_an_audit_on_the_recycling_pool_raises_at_the_first_stop(
         assert type(error) is RuntimeError, outcome
         text = str(error)
         assert text.startswith("audit() did not finish"), text
-        assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in text, text
+        assert f"{RECYCLING_BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in text, text
         assert "Nothing was recorded" in text, text
-        assert len(_starts(log)) <= 1, _starts(log)
+        assert _starts(log) == ["start"], _starts(log)
         assert _statuses(session) == ["UNSCANNED"]
         assert _no_new_child_left(before), (before, _children())
     finally:
@@ -285,7 +291,7 @@ def test_a_pixel_scan_on_the_recycling_pool_raises_at_the_first_stop(
 
     Killing mutation: `retry_alone=False` left off its dispatch.
     """
-    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(BOUND))
+    monkeypatch.setenv("ISOCENTER_TASK_TIMEOUT", str(RECYCLING_BOUND))
     monkeypatch.setenv("ISOCENTER_MAX_TASKS_PER_CHILD", "5")
     monkeypatch.setenv("ISOCENTER_MAX_WORKERS", "1")
     log = str(tmp_path / "starts.log")
@@ -302,8 +308,8 @@ def test_a_pixel_scan_on_the_recycling_pool_raises_at_the_first_stop(
         error = outcome.get("error")
         assert type(error) is RuntimeError, outcome
         assert str(error).startswith("scan_pixel_content() did not finish")
-        assert f"{BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
-        assert len(_starts(log)) <= 1, _starts(log)
+        assert f"{RECYCLING_BOUND} s bound (ISOCENTER_TASK_TIMEOUT)" in str(error)
+        assert _starts(log) == ["start"], _starts(log)
         assert _no_new_child_left(before), (before, _children())
     finally:
         monkeypatch.undo()
