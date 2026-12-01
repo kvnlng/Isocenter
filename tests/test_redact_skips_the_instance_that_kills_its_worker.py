@@ -368,6 +368,124 @@ def test_a_skip_is_listed_in_a_redaction_error_raised_for_a_zone(tmp_path,
         session.close()
 
 
+def test_a_mark_cleared_by_a_redact_that_changes_nothing_survives_a_reopen(
+        tmp_path, monkeypatch):
+    """A `redact()` whose task for a marked instance returns with nothing to
+    change (its attestation hash is current) clears the mark, and the clear
+    reaches the store: after `save()` and a reopen the mark is gone and the
+    next export writes all 8.
+
+    The path is redact; `redact(force=True)` with the culprit killed (it
+    keeps its hash from the first pass and gains the mark); save; reopen;
+    `redact()` (hash skip, `ok=True`); save; reopen. Only the clear changes
+    the instance, so nothing else moves its revision.
+
+    Killing mutation: the `mark_modified()` after the mark is deleted
+    (the clear is in memory only; the reopen brings the mark back and the
+    export withholds the instance). Adopted from review round 3 of X4.
+    """
+    db = str(tmp_path / "s.db")
+    _cohort(tmp_path)
+    session = _open(tmp_path, db)
+    try:
+        session.ingest(str(tmp_path / "in"))
+        session.configuration.rules = [dict(RULE)]
+        assert session.redact(show_progress=False) == 8
+        culprit = sorted(i.sop_instance_uid for i in _instances(session))[4]
+        with monkeypatch.context() as patch:
+            _killing(patch, functools.partial(_end_redacting, culprit))
+            outcome = _run_bounded(lambda: session.redact(
+                show_progress=False, force=True), 240)
+        assert "error" not in outcome, outcome.get("error")
+        assert io_handlers.REDACTION_NOT_DONE_ATTR in _by_source_uid(
+            session, culprit).attributes
+        session.save(sync=True)
+    finally:
+        session.close()
+    assert _no_child_left(), multiprocessing.active_children()
+
+    with DicomSession(db) as reopened:
+        reopened.configuration.rules = [dict(RULE)]
+        inst = _by_source_uid(reopened, culprit)
+        assert io_handlers.REDACTION_NOT_DONE_ATTR in inst.attributes
+        reopened.redact(show_progress=False)
+        assert io_handlers.REDACTION_NOT_DONE_ATTR not in inst.attributes
+        assert inst.has_unsaved_changes
+        reopened.save(sync=True)
+
+    with DicomSession(db) as again:
+        again.configuration.rules = [dict(RULE)]
+        assert io_handlers.REDACTION_NOT_DONE_ATTR not in _by_source_uid(
+            again, culprit).attributes, "the cleared mark came back"
+        summary = again.export(str(tmp_path / "out"), use_compression=False,
+                               show_progress=False)
+    assert summary.written == 8
+
+
+ESC_UID = "1.2.826.0.1.668\x1b[31m"
+
+
+def test_a_skip_row_holds_printable_text(tmp_path):
+    """X8a's rule (#1076, #1021) on the skip row: a SOP Instance UID holding
+    ESC (reachable only through a caller's assignment) is written in the
+    row's text as its escape. The row's key stays the UID as held, as the
+    export `ERROR` row's does.
+
+    Killing mutation: the skip row's text built without `printable` (a raw
+    ESC in the store and the report).
+    """
+    _cohort(tmp_path, 1)
+    db = str(tmp_path / "s.db")
+    session = _open(tmp_path, db)
+    try:
+        session.ingest(str(tmp_path / "in"))
+        (inst,) = _instances(session)
+        inst.sop_instance_uid = ESC_UID
+        marker = parallel._TaskEndedItsWorker(  # pylint: disable=protected-access
+            {"original_sop_uid": ESC_UID}, -9)
+        reported = session._skip_instances_not_redacted(  # pylint: disable=protected-access
+            [marker], {ESC_UID: inst}, [], 600)
+        session.store_backend.flush_audit_queue()
+        rows = _rows(db, "ERROR")
+        assert [r[1] for r in rows] == [ESC_UID], rows
+        assert "\x1b" not in rows[0][2], rows[0][2]
+        assert rows[0][2].startswith(
+            "Redaction skipped instance 1.2.826.0.1.668\\x1b[31m: "), rows[0][2]
+        assert ["\x1b" in detail for _uid, detail in reported] == [False]
+    finally:
+        session.close()
+
+
+def test_a_withhold_row_for_a_skip_holds_printable_text(tmp_path):
+    """The same rule on `export()`'s withhold row for a marked instance:
+    the UID in the text is its escape, and the key is the UID as held.
+
+    Killing mutation: the withhold row built without `printable`.
+    """
+    _cohort(tmp_path, 2)
+    db = str(tmp_path / "s.db")
+    session = _open(tmp_path, db)
+    try:
+        session.ingest(str(tmp_path / "in"))
+        session.configuration.rules = [dict(RULE)]
+        inst = sorted(_instances(session), key=lambda i: i.sop_instance_uid)[0]
+        inst.sop_instance_uid = ESC_UID
+        inst.attributes[io_handlers.REDACTION_NOT_DONE_ATTR] = \
+            "ended its worker"
+        inst.mark_modified()
+        summary = session.export(str(tmp_path / "out"),
+                                 use_compression=False, show_progress=False)
+        session.store_backend.flush_audit_queue()
+        assert summary.written == 1, summary
+        held = [r for r in _rows(db, "WARNING")
+                if "redact() could not redact it" in r[2]]
+        assert [r[1] for r in held] == [ESC_UID], _rows(db, "WARNING")
+        assert "\x1b" not in held[0][2], held[0][2]
+        assert "withheld instance 1.2.826.0.1.668\\x1b[31m: " in held[0][2]
+    finally:
+        session.close()
+
+
 def test_a_redaction_error_has_one_period_before_see():
     """X6 §9: a first failure whose detail ends in a period read `.. See`.
 

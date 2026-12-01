@@ -396,9 +396,9 @@ class _FakeExecutor:
     """A one-worker executor. `script` is a list, one entry per executor
     opened, each a dict: `"canary"` (a submit of an empty chunk) is
     `"returns"` or `"dies"`, and an item
-    maps to `"returns"` or `"dies"` (default `"returns"`). A death fails
-    every future of the executor with `BrokenProcessPool`, as a real one
-    does."""
+    maps to `"returns"`, `"dies"` or `"wedges"` (default `"returns"`). A
+    death fails every future of the executor with `BrokenProcessPool`, as a
+    real one does; a wedged item's future is never settled."""
 
     def __init__(self, script, made):
         self.plan = script.pop(0) if script else {}
@@ -430,6 +430,8 @@ class _FakeExecutor:
             return future
         if any(self.plan.get(item) == "dies" for item in chunk):
             self._die()
+        elif any(self.plan.get(item) == "wedges" for item in chunk):
+            pass
         else:
             future.set_result(list(chunk))
         return future
@@ -522,6 +524,39 @@ def test_a_result_between_two_canary_deaths_resets_the_count(fake_slots):
     assert values[0] == 10, values
     assert type(values[1]) is parallel._TaskEndedItsWorker, values
     assert values[2] == 30, values
+
+
+def test_a_canary_that_returns_before_a_stop_resets_the_count(fake_slots):
+    """A fresh worker whose canary returned shows that workers can start,
+    even when the item it then runs is stopped at the bound rather than
+    ending its worker. Item 20 kills its regular worker; its first alone
+    canary dies (one canary death); its second alone canary returns and 20
+    then wedges and is stopped (no death, no delivery); its third alone
+    canary dies. That is not two canary deaths in a row, so 20 runs a
+    fourth time alone and returns.
+
+    Nothing is delivered between the two canary deaths (10 is delivered
+    before them, and no item is behind 20, so no regular worker can deliver
+    one in between), so the only reset on the path is the one `_settle`
+    makes for an alone slot whose canary returned.
+
+    Killing mutation: that reset removed from `_settle` (the third canary
+    death is read as the second in a row, the terminal stop, and 20 is
+    `_TaskNotRun`). Review round 3 of X4, survivor E.
+    """
+    made, script = fake_slots
+    script.extend([{20: "dies"}, {"canary": "dies"}, {20: "wedges"},
+                   {"canary": "dies"}, {}])
+    pool = parallel._SlotPool(  # pylint: disable=protected-access
+        1, recycle_after=None, disable_gc=False, depth=1, isolate=True,
+        task_timeout=0.3)
+    outcome = _run_bounded(lambda: _values(pool.run(
+        parallel._ExceptionAsResult(abs), [10, 20], 1, True)), 60)
+    assert not outcome["hung"], [e.plan for e in made]
+    values = outcome.get("value")
+    assert values == [10, 20], (values, [e.plan for e in made])
+    assert [e.canaries for e in made[1:5]] == [1, 1, 1, 1], [
+        (e.plan, e.canaries) for e in made]
 
 
 def test_a_refused_spawn_is_a_pool_failure_not_a_death(fake_slots,
