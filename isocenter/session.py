@@ -51,7 +51,7 @@ from .config_manager import (ConfigLoader, _is_tag_key,
                              require_package_resource, validate_phi_policy)
 from .privacy import (PhiInspector, PhiFinding, PhiReport,
                       _is_replacement_id, _is_replacement_name, _owned_rule)
-from .logger import configure_logger, describe_exception, get_logger
+from .logger import configure_logger, describe_exception, get_logger, printable
 from .reporting import (ComplianceReport, PixelScanSummary, BurnedInTextSummary,
                         get_renderer, GAP_REMOVED,
                         GAP_RETAINED, GAP_UNRESOLVED)
@@ -7865,9 +7865,14 @@ class DicomSession:
             else:
                 what = ("no worker process could start, so its redaction "
                         "was not run")
-            rows.append((uid, f"Redaction skipped instance {uid}: {what}. It "
-                              f"was not redacted, and export() withholds it "
-                              f"while a configured zone covers it."))
+            # Flattened, then each character that is not printable as its
+            # escape, as the ingest and export rows are (#1076, #1021): a
+            # UID can hold ESC through a caller's assignment. The key
+            # stays the UID as held.
+            text = (f"Redaction skipped instance {uid}: {what}. It was not "
+                    f"redacted, and export() withholds it while a "
+                    f"configured zone covers it.")
+            rows.append((uid, printable(" ".join(text.split()))))
         return _report_redaction_failures(rows, self.store_backend)
 
     def _burned_in_text_entries(self, policy, names_by=None, reader=None):
@@ -9376,9 +9381,12 @@ class DicomSession:
                           f"{uid}: redact() could not redact it ({why}), and "
                           f"a configured zone covers it. Run redact() again "
                           f"to redact it.")
+                # Printable, as the skip row is (#1076, #1021); the key
+                # stays the UID as held.
                 self.store_backend.log_audit(
                     action_type="WARNING", entity_uid=uid or "UNKNOWN",
-                    details=" ".join(detail.split()).replace("|", "\\|"))
+                    details=printable(" ".join(detail.split())).replace(
+                        "|", "\\|"))
         # The `burned_in_text` gate's rows (#1108), one per instance it
         # withheld or wrote unchecked, in the same place for the same
         # reason. `WARNING`, so each costs the run its PASS.
