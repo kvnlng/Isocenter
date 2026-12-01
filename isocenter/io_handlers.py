@@ -4979,72 +4979,127 @@ def _its_key_is_in_use(patient) -> bool:
     return False
 
 
-def _link_patient(store, patient_map, study_owner, meta, owner):
-    """The patient a file links under; and whether it was the WARNING case.
+class _PatientLink(NamedTuple):
+    """Which patient a file links under, decided before the graph changes.
+
+    `_plan_patient_link` decides it by reading only; `_apply_patient_link`
+    does it. The split is #995's: everything that can raise is done before
+    the first mutation, so a file refused at its link leaves nothing of
+    itself in the graph.
+
+    Attributes:
+        kind (str): `"held"` (link under `target` as it stands), `"rekey"`
+            (re-key the ID-less `owner` to the file's ID), `"merge"` (move
+            `owner`'s studies onto `target`, the patient with that ID, and
+            remove `owner`), or `"new"` (append the patient the caller
+            built).
+        owner (Patient): The ID-less patient a `"rekey"` or `"merge"`
+            changes; otherwise None.
+        target (Patient): The patient the file links under, for every kind
+            but `"new"`.
+        linked_under_id_less (bool): True when the file carries a Patient
+            ID and is linked under an ID-less patient whose key is in use;
+            the linkage then owes its `WARNING` row.
+    """
+
+    kind: str
+    owner: Any
+    target: Any
+    linked_under_id_less: bool
+
+
+def _plan_patient_link(patient_map, meta, owner) -> _PatientLink:
+    """The patient a file links under, decided by reading only.
 
     - **No Patient ID:** the owner, or the patient keyed on this study's
       synthetic key, created if need be.
     - **A Patient ID, and the study is held by an ID-less patient** (a
       study whose Patient ID was stripped from some of its files): that
-      patient is **re-keyed** to the real ID (and marked modified) -- or,
-      when a patient with that ID exists, its studies move onto it and the
-      ID-less patient is removed from `store`. Only while nothing has been
-      derived under the ID-less key (`_its_key_is_in_use`); otherwise the
-      file links under the ID-less patient and this returns the WARNING
-      case. Neither branch creates an empty patient.
-    - **Otherwise**: the patient with the file's ID, created and appended
-      to `store` if need be.
+      patient is **re-keyed** to the real ID -- or, when a patient with
+      that ID exists, its studies move onto it and the ID-less patient is
+      removed. Only while nothing has been derived under the ID-less key
+      (`_its_key_is_in_use`); otherwise the file links under the ID-less
+      patient and the plan says it owes the `WARNING` row. Neither branch
+      creates an empty patient.
+    - **Otherwise**: the patient with the file's ID, created if need be.
+
+    Nothing here changes `patient_map`, a patient or the store.
+
+    Args:
+        patient_map (dict): Patient ID to `Patient`.
+        meta (dict): The file's metadata, with `_linkage_keys`' `pid` and
+            `no_patient_id`.
+        owner (Patient): The patient already holding the file's study, or
+            None.
+
+    Returns:
+        _PatientLink: The decision. Its kind is `"new"` exactly when the
+        caller must build the patient (`Patient(pid, meta['pname'])`).
+    """
+    # Two patients sharing a real Study UID never reach here: the later
+    # file is declined above the sidecar write (`_held_by_another_patient`,
+    # #745).
+    pid = meta['pid']
+    if meta['no_patient_id']:
+        if owner is not None:
+            return _PatientLink("held", None, owner, False)
+    elif owner is not None and is_synthetic_patient_id(owner.patient_id):
+        if _its_key_is_in_use(owner):
+            return _PatientLink("held", None, owner, True)
+        existing = patient_map.get(pid)
+        if existing is None:
+            return _PatientLink("rekey", owner, owner, False)
+        return _PatientLink("merge", owner, existing, False)
+    pat = patient_map.get(pid)
+    if pat is None:
+        return _PatientLink("new", None, None, False)
+    return _PatientLink("held", None, pat, False)
+
+
+def _apply_patient_link(store, patient_map, study_owner, plan, pid,
+                        new_patient):
+    """Do what `_plan_patient_link` decided; the patient the file links under.
+
+    Graph mutation only. It is called once every object and row the file
+    owes has been built and queued, so nothing here is expected to raise.
 
     Args:
         store (DicomStore): The store being populated.
         patient_map (dict): Patient ID to `Patient`, updated in place.
         study_owner (dict): Study UID to owning `Patient`, updated in
             place when studies move.
-        meta (dict): The file's metadata, with `_linkage_keys`' `pid` and
-            `no_patient_id` and the file's `pname`.
-        owner (Patient): The patient already holding the file's study, or
-            None.
+        plan (_PatientLink): The decision.
+        pid (str): The file's Patient ID (`meta['pid']`).
+        new_patient (Patient): The patient the caller built for a `"new"`
+            plan; None otherwise.
 
     Returns:
-        tuple: `(patient, linked_under_id_less)`; the flag is True when the
-        caller must write the `WARNING` row.
+        Patient: The patient the file links under.
     """
-    # Two patients sharing a real Study UID never reach here: the later
-    # file is declined above the sidecar write (`_held_by_another_patient`,
-    # #745). The studies move is what
-    # `SqliteStore._reparent_studies` persists.
-    pid = meta['pid']
-    if meta['no_patient_id']:
-        if owner is not None:
-            return owner, False
-    elif owner is not None and is_synthetic_patient_id(owner.patient_id):
-        if _its_key_is_in_use(owner):
-            return owner, True
-        old_key = owner.patient_id
-        existing = patient_map.get(pid)
-        patient_map.pop(old_key, None)
-        if existing is None:
+    # The studies move is what `SqliteStore._reparent_studies` persists.
+    if plan.kind == "new":
+        store.patients.append(new_patient)
+        patient_map[pid] = new_patient
+        return new_patient
+    if plan.kind in ("rekey", "merge"):
+        owner = plan.owner
+        patient_map.pop(owner.patient_id, None)
+        if plan.kind == "rekey":
             owner.patient_id = pid
             owner.mark_modified()
             patient_map[pid] = owner
-            return owner, False
+            return owner
         moved = list(owner.studies)
-        existing.studies.extend(moved)
+        plan.target.studies.extend(moved)
         for moved_study in moved:
-            study_owner[moved_study.study_instance_uid] = existing
+            study_owner[moved_study.study_instance_uid] = plan.target
         owner.studies.clear()
         store.patients.remove(owner)
-        return existing, False
-    pat = patient_map.get(pid)
-    if pat is None:
-        pat = Patient(pid, meta['pname'])
-        store.patients.append(pat)
-        patient_map[pid] = pat
-    return pat, False
+    return plan.target
 
 
-def _audit_linkage(store_backend, uid, meta, linked_under_id_less):
-    """Write the `WARNING` rows a linkage owes, one per fact, naming the
+def _linkage_rows(uid, meta, linked_under_id_less) -> List[Dict[str, Any]]:
+    """The `WARNING` rows a linkage owes, one per fact, naming the
     instance and never a value.
 
     One row per UID the source lacked (a generated Study or Series
@@ -5053,29 +5108,36 @@ def _audit_linkage(store_backend, uid, meta, linked_under_id_less):
     ID-less patient. An absent or empty Patient ID writes no row: it is
     Type 2, and empty is legal.
 
+    Built, not written: `import_files` queues them with the file's other
+    rows just before the link (#997).
+
     Args:
-        store_backend: The `SqliteStore` the rows are written to.
         uid (str): The instance's SOP Instance UID.
         meta (dict): The file's metadata, with `_linkage_keys`'
             `generated_study` and `generated_series`.
-        linked_under_id_less (bool): `_link_patient`'s WARNING flag.
+        linked_under_id_less (bool): `_PatientLink.linked_under_id_less`.
+
+    Returns:
+        list: `log_audit` keyword arguments, one dict per row.
     """
+    rows = []
     for key, element in (('generated_study', "Study Instance UID"),
                          ('generated_series', "Series Instance UID")):
         if meta.get(key):
-            store_backend.log_audit(
+            rows.append(dict(
                 action_type="WARNING", entity_uid=uid,
                 details=(f"{element} absent from the source of instance "
-                         f"{uid}; the export writes a UID generated for it."))
+                         f"{uid}; the export writes a UID generated for it.")))
     if linked_under_id_less:
-        store_backend.log_audit(
+        rows.append(dict(
             action_type="WARNING", entity_uid=uid,
             details=(f"Instance {uid} carries a Patient ID, and its study "
                      "belongs to a patient whose files carried none, under "
                      "whose key a date was already shifted or an identity "
                      "locked; it was linked under that patient, which exports "
                      "an empty Patient ID, because re-keying would contradict "
-                     "them."))
+                     "them.")))
+    return rows
 
 
 def _held_under(held, uid, secret):
@@ -5117,7 +5179,7 @@ def _held_by_another_patient(owner, meta, secret) -> bool:
     (`canonical_patient_key`, the key the date shift and the remediation
     holder check already use), so a file of a study `anonymize()` renamed,
     carrying its patient's original ID, is that patient's. An ID-less file
-    or an ID-less owner is `_link_patient`'s case (#584), never this one.
+    or an ID-less owner is `_plan_patient_link`'s case (#584), never this one.
 
     Args:
         owner (Patient): The patient holding the file's study, or None.
@@ -6192,7 +6254,7 @@ class DicomImporter:
     @staticmethod
     def import_files(file_paths: List[str], store: DicomStore, executor=None,
                      sidecar_manager=None, store_backend=None,
-                     on_executor_broken=None):
+                     on_executor_broken=None, on_linked=None):
         """
         Parses a list of files or directories. Recurses into directories to find all files.
 
@@ -6213,6 +6275,11 @@ class DicomImporter:
                 see `_ingest_results`. Called from inside the
                 import, so it should only record; `Session.ingest()`
                 passes `list.append` and replaces the pool afterwards.
+            on_linked (optional): Called with no argument once per file,
+                after the file is linked into the graph. `Session.ingest()`
+                counts with it, so that an ingest that raises can tell
+                whether it linked anything to save (#666). It should only
+                record.
 
         Returns:
             IngestSummary: what reached the graph and what did not. A
@@ -6470,12 +6537,26 @@ class DicomImporter:
                 store_backend.log_audit(
                     action_type="ERROR", entity_uid=path, details=detail)
 
+        # The rows the file being linked owes (#997). Each fact's row is
+        # built as the file's header is read, here, and queued only once
+        # nothing but the link is left: a file refused before its link
+        # (`Linkage Failed`) gets no row but its `ERROR`. Cleared for each
+        # file. The log lines are not deferred: a log line is a reading of
+        # the file, and the trail is the record of what the store holds.
+        # Not the declined arms above the frame write (each is the file's
+        # own outcome) and not `record_blob_ref` (blob rows, which
+        # compaction reconciles, #943).
+        owed: List[Dict[str, Any]] = []
+
+        def _owe(**row):
+            """Owe one `log_audit` row for the file being linked."""
+            owed.append(row)
+
         def _record_high_bit(uid, detail):
             """One HighBit row, at the top level or on a carried icon.
 
             Logs the first five at WARNING, then one suppression line, and
-            writes a `WARNING` audit row for every one when there is a
-            store.
+            owes a `WARNING` audit row for every one (`_owe`).
             """
             # One counter and one suppression line for both depths: it is
             # one fact about the header, and a cohort whose every instance
@@ -6490,9 +6571,8 @@ class DicomImporter:
                     "... (suppressing further per-instance "
                     "messages for HighBit other than BitsStored "
                     "- 1) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         def _record_lossy(uid, detail):
             """One LossyImageCompression row, on its own log cap."""
@@ -6508,9 +6588,8 @@ class DicomImporter:
                     "... (suppressing further per-instance messages for "
                     "LossyImageCompression recorded from the pixel data) "
                     "...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         def _record_in_pixel_overlay(uid, detail):
             """One in-pixel overlay row (#755), on its own log cap."""
@@ -6526,10 +6605,9 @@ class DicomImporter:
                 logger.warning(
                     "... (suppressing further per-instance messages for "
                     "an overlay in Pixel Data's unused bits) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="DATA_LOSS", entity_uid=uid, details=detail,
-                    loss_scope=LOSS_SCOPE_STANDARD)
+            _owe(
+                action_type="DATA_LOSS", entity_uid=uid, details=detail,
+                loss_scope=LOSS_SCOPE_STANDARD)
 
         def _record_byte_order(uid, detail):
             """One big-endian byte-order row, on its own log cap."""
@@ -6542,9 +6620,8 @@ class DicomImporter:
                     "... (suppressing further per-element messages for "
                     "big-endian values whose byte order could not be "
                     "converted) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         def _record_ambiguous_unsigned(uid, detail):
             """One #700 row, on its own log cap; the row is per element."""
@@ -6557,9 +6634,8 @@ class DicomImporter:
                     "... (suppressing further per-element messages for "
                     "Implicit VR values held unsigned with no Pixel "
                     "Representation) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         def _record_precision(uid, detail):
             """One stream-precision row, top level or icon, on its own cap."""
@@ -6575,9 +6651,8 @@ class DicomImporter:
                 logger.warning(
                     "... (suppressing further per-instance messages for "
                     "a stream wider than BitsStored) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         def _record_beyond_precision(uid, detail):
             """One over-precision row, top level or icon, on its own cap."""
@@ -6593,9 +6668,8 @@ class DicomImporter:
                 logger.warning(
                     "... (suppressing further per-instance messages for "
                     "a sample beyond the stream's own precision) ...")
-            if store_backend is not None:
-                store_backend.log_audit(
-                    action_type="WARNING", entity_uid=uid, details=detail)
+            _owe(
+                action_type="WARNING", entity_uid=uid, details=detail)
 
         for meta, inst, p_bytes, p_hash, p_alg, w_bytes, w_hash, err in results:
             # `is not None`, not truthiness. An empty reason is still a
@@ -6608,6 +6682,7 @@ class DicomImporter:
                 _record_failure((meta or {}).get('path', '<unknown>'), err)
                 continue
             if inst:
+                owed.clear()
                 try:
                     # Above the sidecar write, deliberately. This file is
                     # the un-redacted original of an image the store
@@ -6781,8 +6856,10 @@ class DicomImporter:
                     # the user's data, so it bars PASS. One row per
                     # instance, as the declined rows above are; the log is
                     # capped the same way, so a large legacy cohort prints
-                    # five lines and a suppression line. After both
-                    # declined `continue`s: a file not linked gets no row.
+                    # five lines and a suppression line. Owed, not
+                    # written (`_owe`): a file's rows are built as it is
+                    # read and queued once nothing but the link is left, so
+                    # a file refused before its link gets no row (#997).
                     high_bit = meta.get('high_bit_mismatch')
                     if high_bit:
                         _record_high_bit(inst.sop_instance_uid,
@@ -6844,12 +6921,11 @@ class DicomImporter:
                                   f"Kept the first {declared} and discarded "
                                   f"{table_frames - declared}.")
                         logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                loss_scope=LOSS_SCOPE_SIGNAL)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            loss_scope=LOSS_SCOPE_SIGNAL)
 
                     # Native bytes beyond the declared frames that are not
                     # a frame (#1090). STANDARD, by owner ruling
@@ -6859,12 +6935,11 @@ class DicomImporter:
                     trailing = meta.get('native_trailing')
                     if trailing:
                         logger.warning(f"{inst.sop_instance_uid}: {trailing}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=trailing,
-                                loss_scope=LOSS_SCOPE_STANDARD)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=trailing,
+                            loss_scope=LOSS_SCOPE_STANDARD)
 
                     # Multi-rate records are not supported, so the groups
                     # are dropped; the drop must never be silent. A record
@@ -6892,12 +6967,11 @@ class DicomImporter:
                         # Still not PRIVATE:
                         # the scope states what the element was, and
                         # this one was neither private nor routine.
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                loss_scope=LOSS_SCOPE_SIGNAL)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            loss_scope=LOSS_SCOPE_SIGNAL)
 
                     # Annotations whose references the group discard
                     # left dangling. Dropping them without a row would be
@@ -6947,12 +7021,11 @@ class DicomImporter:
                             f"are positional so the survivors are never "
                             f"renumbered.")
                         logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                loss_scope=LOSS_SCOPE_STANDARD)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            loss_scope=LOSS_SCOPE_STANDARD)
 
                     # Persist nested pixel payloads to the sidecar.
                     #
@@ -7015,12 +7088,11 @@ class DicomImporter:
                                 f"Kept the first {t_counted[1]} and "
                                 f"discarded {t_counted[0] - t_counted[1]}.")
                             logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                            if store_backend is not None:
-                                store_backend.log_audit(
-                                    action_type="DATA_LOSS",
-                                    entity_uid=inst.sop_instance_uid,
-                                    details=detail,
-                                    loss_scope=LOSS_SCOPE_STANDARD)
+                            _owe(
+                                action_type="DATA_LOSS",
+                                entity_uid=inst.sop_instance_uid,
+                                details=detail,
+                                loss_scope=LOSS_SCOPE_STANDARD)
                         # The top level's HighBit row, for a carried icon.
                         # Below the no-sidecar branch for the
                         # offset-table row's reason: only an icon that is
@@ -7106,12 +7178,11 @@ class DicomImporter:
                             f"table does not name, and it is not in the "
                             f"exported file.")
                         logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                loss_scope=LOSS_SCOPE_STANDARD)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            loss_scope=LOSS_SCOPE_STANDARD)
 
                     for entry in meta.get('dropped_private_binary', ()):
                         # `(tag, vr)` from `populate_attrs`; `(tag, vr,
@@ -7158,12 +7229,11 @@ class DicomImporter:
                                       f"ingested; {reason}, so it is "
                                       f"not in the exported file.")
                         logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="DATA_LOSS",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                loss_scope=scope)
+                        _owe(
+                            action_type="DATA_LOSS",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            loss_scope=scope)
 
                     # Retained, not lost -- and that is exactly why this
                     # is not a DATA_LOSS row. The bytes are whole in the
@@ -7192,12 +7262,11 @@ class DicomImporter:
                                   f"verbatim; the PHI scan could not open "
                                   f"it.")
                         logger.warning(f"{inst.sop_instance_uid}: {detail}")
-                        if store_backend is not None:
-                            store_backend.log_audit(
-                                action_type="SCAN_GAP",
-                                entity_uid=inst.sop_instance_uid,
-                                details=detail,
-                                element_tag=tag)
+                        _owe(
+                            action_type="SCAN_GAP",
+                            entity_uid=inst.sop_instance_uid,
+                            details=detail,
+                            element_tag=tag)
 
                     # A binary value read from a big-endian source that
                     # the graph could not bring to little-endian whole:
@@ -7246,7 +7315,19 @@ class DicomImporter:
                             sidecar_manager.filepath, w_off, w_len, 'zlib',
                             instance=inst, waveform_hash=w_hash)
 
-                    # Linkage Logic
+                    # Linkage, in three steps (#995, #997). Step 1
+                    # prepares: every key, object and row the link needs,
+                    # and everything here that can raise. Step 2 queues the
+                    # rows. Step 3 changes the graph and nothing else. A
+                    # raise in step 1 or 2 refuses the file with nothing of
+                    # it in the graph (`Linkage Failed`, below); rows queued
+                    # before a raise in step 2 stay, which is the side that
+                    # costs a PASS. Keep any new call that can raise above
+                    # step 3: one between two of its mutations would refuse
+                    # a file part-linked, which the end-of-ingest save then
+                    # stores.
+                    #
+                    # Step 1: prepare.
                     pid = meta['pid']
                     sid = _held_under(study_map, meta['sid'], uid_secret)
                     ser_id = _held_under(series_map, meta['ser_id'], uid_secret)
@@ -7255,15 +7336,16 @@ class DicomImporter:
                     # with no Patient ID joins the patient holding its
                     # study, and a file with one never creates an empty
                     # patient beside a study someone else already holds
-                    # for it. See `_link_patient`.
+                    # for it. See `_plan_patient_link`.
                     study = study_map.get(sid)
-                    pat, linked_under_id_less = _link_patient(
-                        store, patient_map, study_owner, meta,
+                    plan = _plan_patient_link(
+                        patient_map, meta,
                         study_owner.get(sid) if study else None)
-                    if meta['no_patient_id']:
-                        id_less_files += 1
+                    new_patient = (Patient(pid, meta['pname'])
+                                   if plan.kind == "new" else None)
 
                     # Study
+                    new_study = None
                     if not study:
                         # A date we cannot read is a date we do not have.
                         # Substituting one here is indistinguishable
@@ -7278,21 +7360,48 @@ class DicomImporter:
                                     f"Study {sid} has an unreadable Study "
                                     f"Date ({meta['sdate']!r}); it will be "
                                     "treated as absent rather than guessed.")
-
-                        study = Study(sid, sdate)
-                        pat.studies.append(study)
-                        study_map[sid] = study
-                        study_owner[sid] = pat
+                        new_study = Study(sid, sdate)
 
                     # Series
                     series = series_map.get(ser_id)
+                    new_series = None
                     if not series:
-                        series = Series(ser_id, meta['modality'], meta['series_num'])
+                        new_series = Series(ser_id, meta['modality'],
+                                            meta['series_num'])
                         # The "is this equipment?" rule lives on
                         # `Equipment.from_parts`, shared with both store
                         # hydration routes and the builder.
-                        series.equipment = Equipment.from_parts(
+                        new_series.equipment = Equipment.from_parts(
                             meta['man'], meta['model'], meta['dev_sn'])
+
+                    # The linkage's own rows, last of the file's rows.
+                    owed.extend(_linkage_rows(
+                        inst.sop_instance_uid, meta,
+                        plan.linked_under_id_less))
+
+                    # Step 2: queue the file's rows. Before the link, not
+                    # after: `save()` stores the whole graph, so a Ctrl-C
+                    # after the link would otherwise let the save after a
+                    # raised ingest (#666) store this instance without the
+                    # rows that bar its PASS. The window left is a row for
+                    # a file the store does not hold, the safe side.
+                    if store_backend is not None:
+                        for row in owed:
+                            store_backend.log_audit(**row)
+                    owed.clear()
+
+                    # Step 3: link. Graph mutation only.
+                    pat = _apply_patient_link(store, patient_map, study_owner,
+                                              plan, pid, new_patient)
+                    if meta['no_patient_id']:
+                        id_less_files += 1
+                    if new_study is not None:
+                        study = new_study
+                        pat.studies.append(study)
+                        study_map[sid] = study
+                        study_owner[sid] = pat
+                    if new_series is not None:
+                        series = new_series
                         study.series.append(series)
                         series_map[ser_id] = series
 
@@ -7303,9 +7412,8 @@ class DicomImporter:
                     # against a later file that could have been kept.
                     held[inst.sop_instance_uid] = inst
                     count += 1
-                    if store_backend is not None:
-                        _audit_linkage(store_backend, inst.sop_instance_uid,
-                                       meta, linked_under_id_less)
+                    if on_linked is not None:
+                        on_linked()
                 except Exception as e:
                     # A parent-side failure is the same failure to the
                     # caller as a worker-side one: the file is not in the
