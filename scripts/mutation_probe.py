@@ -237,6 +237,7 @@ TARGETS = {
     # on test_manifest_says_what_was_done.py::
     # test_a_manifest_item_nobody_described_is_not_anonymized. Two files.
     "isocenter/manifest.py": (["tests/test_manifest.py",
+                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the HTML manifest escapes every value
                                "tests/test_manifest_says_what_was_done.py",
                                "tests/test_a_manifest_names_the_source_file.py"], 30),
     # 24 sites, exhaustive: 23 killed. Three files, 6.6s per pass.
@@ -372,6 +373,7 @@ TARGETS = {
     "isocenter/reporting.py": (["tests/test_a_declared_planar_configuration_under_compression_is_read_as_0.py", "tests/test_a_colour_image_with_no_planar_configuration_is_read_interleaved.py", "tests/test_burned_in_text_with_a_text_detector.py", "tests/test_burned_in_text_reads_its_scope.py", "tests/test_burned_in_text_redacts_kinds_of_text.py", "tests/test_check_burned_in_reads_burned_in_text.py", "tests/test_redact_blanks_burned_in_text.py", "tests/test_tutorials_run.py", "tests/test_data_loss_reporting.py",
                                 "tests/test_private_sequence_implicit_vr.py",
                                 "tests/test_reporting.py",
+                                "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: _cell
                                 "tests/test_report_export_boundary.py",
                                 "tests/test_export_delivery_counters.py", "tests/test_the_grade_counts_findings_not_acted_on.py", "tests/test_the_grade_counts_entities_never_scanned.py"], 30),
     "isocenter/privacy.py": (["tests/test_an_owned_uid_in_upper_case_is_removed_like_lower_case.py", "tests/test_a_replace_reaches_only_the_exported_fields.py", "tests/test_a_pseudonym_is_settled_under_the_id_the_audit_saw.py", "tests/test_an_owner_already_holding_its_replacement_writes_nothing.py", "tests/test_a_satisfied_key_ends_the_key.py", "tests/test_a_pass_that_changes_nothing_leaves_a_saved_instance_saved.py", "tests/test_a_kept_report_keeps_its_content_without_its_identifiers.py", "tests/test_a_description_keeps_its_text_without_its_identifiers.py", "tests/test_a_private_rule_names_its_creator.py", "tests/test_a_rule_can_name_series_with_no_serial.py", "tests/test_a_rule_can_select_by_manufacturer_and_model.py", "tests/test_redact_blanks_burned_in_text.py", "tests/test_config_behaviour_is_versioned.py", "tests/test_an_empty_value_on_a_uid_is_refused.py", "tests/test_an_absent_patient_name_exports_empty.py", "tests/test_a_private_copy_of_a_replaced_uid_is_replaced.py","tests/test_tutorials_run.py", "tests/test_an_owner_stamped_copy_follows_its_owner.py", "tests/test_safe_export.py", "tests/test_a_restore_reads_the_token_it_was_given.py", "tests/test_a_restored_study_date_reaches_the_file.py", "tests/test_one_token_per_value_set.py", "tests/test_patients_sharing_an_id_are_merged.py", "tests/test_reingest_after_anonymize_keeps_studies.py", "tests/test_uids_are_replaced_by_the_project_secret.py", "tests/test_a_redacted_uid_is_derived_not_drawn.py", "tests/test_ingest_finds_what_anonymize_renamed.py", "tests/test_repeating_group_rules.py", "tests/test_the_d_codes_write_a_dummy.py", "tests/test_a_config_value_means_one_thing.py", "tests/test_one_loader_reads_a_config.py", "tests/test_a_token_this_store_did_not_write_is_not_replaced.py", "tests/test_the_grade_counts_findings_not_acted_on.py", "tests/test_subjects_without_a_patient_id_are_kept_apart.py", "tests/test_a_missing_study_or_series_uid_is_not_shared.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
@@ -469,6 +471,9 @@ TARGETS = {
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
     "isocenter/io_handlers.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+                                  "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
+                                  "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
+                                  "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
                                   "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088
                                   "tests/test_bytes_beyond_the_frames_that_are_no_frame_are_said.py",  # #1090
                                   "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
@@ -798,6 +803,10 @@ TARGETS = {
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
     "isocenter/session.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+                              "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056
+                              "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
+                              "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session
+                              "tests/test_a_session_ingest_holds_text_keys_under_datetime_conversion.py",  # #1051: Session.ingest() holds text under datetime_conversion
                               "tests/test_a_reversibly_transformed_codestream_is_labelled_ycbcr_rct.py",  # #1080
                               "tests/test_an_icon_without_pixels_is_not_exported.py",  # #1082
                               "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
@@ -1380,6 +1389,7 @@ TARGETS = {
     # now pins it and kills both by a real edit. The decode-error print is
     # gone with `get_pixel_data`, and `is_available()`'s print is killed.
     "isocenter/imagecodecs_handler.py": (["tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088
+                                          "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942: _header_refusal hands back pydicom's exception
                                           "tests/test_bytes_beyond_the_frames_that_are_no_frame_are_said.py",  # #1090
                                           "tests/test_the_signed_refusal_asks_pydicom_first.py",  # #1085: the signed refusal yields to pydicom's header refusal
                                           "tests/test_a_one_bit_file_keeps_its_declared_frames.py",  # #1094: a 1-bit excess keeps the declared frames
@@ -1462,9 +1472,11 @@ NOT_PROBED = {
         "a hand list needs a mutant run over them first, ~80 minutes at "
         "session-sized passes",
     "isocenter/logger.py":
-        "deferred: 14 sites, 2 importers -- reached through get_logger() "
-        "and describe_exception(), whose spelling "
-        "tests/test_ingest_failure_audit.py pins directly (#435), and "
+        "deferred: 36 sites, 8 importers (counted at #1076) -- reached "
+        "through get_logger() and describe_exception(), whose spelling "
+        "tests/test_ingest_failure_audit.py pins directly (#435), "
+        "printable(), whose table "
+        "tests/test_a_refusal_row_holds_printable_text.py pins (#1076), and "
         "configure_logger(), whose close of the handlers it replaces "
         "tests/test_logger_closes_replaced_handlers.py pins (#611); a row "
         "would still need its list written by hand",

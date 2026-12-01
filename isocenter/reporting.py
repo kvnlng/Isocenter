@@ -1,7 +1,11 @@
 """The compliance report: its data, and its Markdown rendering."""
 import datetime
+import re
 from dataclasses import dataclass, field
 from typing import ClassVar, Dict, List, Optional, Protocol
+
+from .logger import printable
+from .manifest import _escaped
 
 #: What section 3.2 says became of an element the PHI scan could not
 #: open. The `SCAN_GAP` row is written at ingest, before
@@ -607,6 +611,40 @@ class ReportRenderer(Protocol):
         ...
 
 
+#: A `|` that a writer has not already escaped (#1021).
+_UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+
+
+def _cell(value) -> str:
+    """One data value of a report table, as `MarkdownRenderer` writes it.
+
+    Flattened to one line, as the writers already flatten a row's
+    `details`; each character that is not printable written as its escape
+    (`logger.printable`); `&` as `&amp;` and `<` as `&lt;`; and each `|`
+    not already preceded by a backslash as ``\\|`` (#1021, owner ruling
+    2026-11-25, X8-Q6). Never applied to the renderer's own markup.
+
+    Args:
+        value: The value, of any type; it is rendered by `str()`.
+
+    Returns:
+        str: The text the cell holds.
+    """
+    # The entity column was rendered raw until #1021: a SOP Instance UID
+    # holding `|` added a column, and one holding a newline split the
+    # row. The writers flatten and pipe-escape `details` themselves, so
+    # the pipe escape skips a `|` they escaped: a plain replace would
+    # write a second backslash, which renders as a backslash and a column
+    # break. `&` before `<`, or every `&lt;` would become `&amp;lt;`. `>`
+    # is kept: `<` alone opens raw HTML in CommonMark, and the nested-path
+    # sentences (`<sequence> > (gggg,eeee) item 0`) stay readable in the
+    # raw file. Render-side, so a row a 1.0.x store holds renders escaped
+    # too; stored rows are not rewritten.
+    text = printable(" ".join(str(value).split()))
+    text = text.replace("&", "&amp;").replace("<", "&lt;")
+    return _UNESCAPED_PIPE.sub(r"\\|", text)
+
+
 class MarkdownRenderer:
     """Renders the ComplianceReport as a formatted Markdown document."""
 
@@ -629,8 +667,8 @@ class MarkdownRenderer:
         written_row = ""
         if report.instances_written is not None:
             written_row = (
-                f"| Instances Written | {report.instances_written} of "
-                f"{report.instances_requested} requested |\n")
+                f"| Instances Written | {_cell(report.instances_written)} of "
+                f"{_cell(report.instances_requested)} requested |\n")
 
         # The boundary note sits under the grade, not in section 3,
         # because the grade is the part people quote, and a pre-export
@@ -651,18 +689,18 @@ class MarkdownRenderer:
         md_content = f"""# Compliance Report
 
 **Generated At:** {report.generated_at.strftime('%Y-%m-%d %H:%M:%S')}
-**Project:** {report.project_name}
+**Project:** {_cell(report.project_name)}
 **System Version:** Isocenter v{report.isocenter_version}
 
 ## 1. Executive Summary
 
 | Metric | Value |
 | :--- | :--- |
-| **Validation Status** | **{report.validation_status}** |
-| Total Patients | {report.total_patients} |
-| Total Instances | {report.total_instances} |
-{written_row}| Privacy Profile | {report.privacy_profile} |
-| De-ID Method | {report.deid_method} |
+| **Validation Status** | **{_cell(report.validation_status)}** |
+| Total Patients | {_cell(report.total_patients)} |
+| Total Instances | {_cell(report.total_instances)} |
+{written_row}| Privacy Profile | {_cell(report.privacy_profile)} |
+| De-ID Method | {_cell(report.deid_method)} |
 {boundary_note}
 ## 2. Processing Audit
 
@@ -674,7 +712,7 @@ The following actions were recorded in the secure audit trail:
         # Add audit rows
         if report.audit_summary:
             for action, count in sorted(report.audit_summary.items()):
-                md_content += f"| {action} | {count} |\n"
+                md_content += f"| {_cell(action)} | {_cell(count)} |\n"
         else:
             md_content += "| *No audit logs found* | 0 |\n"
 
@@ -703,7 +741,8 @@ The following actions were recorded in the secure audit trail:
                 # "unrecorded" is a row from a store older than the
                 # column, not a third kind of loss.
                 scope = loss[3] or "unrecorded"
-                md_content += f"| {loss[0]} | {loss[1]} | {loss[2]} | {scope} |\n"
+                md_content += (f"| {_cell(loss[0])} | {_cell(loss[1])} | "
+                               f"{_cell(loss[2])} | {_cell(scope)} |\n")
         else:
             md_content += "\n### 3.1 Data Loss\n\n*No data loss was recorded.*\n"
 
@@ -721,7 +760,8 @@ The following actions were recorded in the secure audit trail:
             md_content += "| Timestamp | Instance | Element | Disposition |\n| :--- | :--- | :--- | :--- |\n"
             for gap in report.scan_gaps:
                 # (timestamp, entity_uid, details, disposition)
-                md_content += f"| {gap[0]} | {gap[1]} | {gap[2]} | {gap[3]} |\n"
+                md_content += (f"| {_cell(gap[0])} | {_cell(gap[1])} | "
+                               f"{_cell(gap[2])} | {_cell(gap[3])} |\n")
         else:
             md_content += "\n### 3.2 Unscanned Content\n\n*No unscanned content was recorded.*\n"
 
@@ -748,17 +788,17 @@ The following actions were recorded in the secure audit trail:
                            "| :--- | :--- | :--- |\n")
             for decline in report.declined_remediations:
                 # (timestamp, entity_uid, details)
-                md_content += (f"| {decline[0]} | {decline[1]} | "
-                               f"{decline[2]} |\n")
+                md_content += (f"| {_cell(decline[0])} | {_cell(decline[1])} | "
+                               f"{_cell(decline[2])} |\n")
 
         # Exceptions Section
         if report.exceptions:
             md_content += f"\n## 4. Exceptions & Errors\n\n> [!WARNING]\n> The following issues were encountered during processing:\n\n"
             md_content += "| Timestamp | Action | Details |\n| :--- | :--- | :--- |\n"
             for exc in report.exceptions:
-                # exc is expected to be (timestamp, action, details)
-                # truncate details if too long?
-                md_content += f"| {exc[0]} | {exc[1]} | {exc[2]} |\n"
+                # (timestamp, action, details)
+                md_content += (f"| {_cell(exc[0])} | {_cell(exc[1])} | "
+                               f"{_cell(exc[2])} |\n")
         else:
             md_content += f"\n## 4. Exceptions & Errors\n\n*No exceptions or errors were recorded.*\n"
 
@@ -773,7 +813,12 @@ The following actions were recorded in the secure audit trail:
         md_content += _burned_in_text_line(report)
         md_content += _planar_configuration_line(report)
         md_content += _planar_configuration_override_line(report)
-        md_content += (f"*   **Methodology:** {report.deid_method}. "
+        # The De-ID Method through the HTML manifest's escape, not
+        # `_cell` (owner ruling 2026-11-30): it can hold a custom
+        # profile's name or path, and was written raw until then. So `>`
+        # and a quote are entities here, where section 1's cell, which
+        # renders the same value through `_cell`, keeps them.
+        md_content += (f"*   **Methodology:** {_escaped(report.deid_method)}. "
                        f"{_METHODOLOGY_DISCLAIMER}\n")
         md_content += """
 ---

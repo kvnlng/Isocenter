@@ -113,7 +113,7 @@ from . import entities
 from .uids import generated_uid
 from .reversibility import ReversibilityService
 from .logger import (describe_exception, describe_exception_without_paths,
-                     get_logger, _type_and_reason)
+                     get_logger, printable, _type_and_reason)
 from .pixel_geometry import (
     FLOAT_DTYPE_BY_ELEMENT,
     SIDECAR_DTYPE_NAMES,
@@ -132,7 +132,8 @@ from .pixel_geometry import (
 )
 from .blob_kind import serialize_blob_kind
 from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
-                                  T81_SYNTAXES,
+                                  T81_SYNTAXES, HEADER_REFUSED,
+                                  _header_refusal,
                                   _j2k_irreversible,
                                   _jpeg_frame_type, _sign_extend,
                                   _jpegls_near, _stream_precision,
@@ -5309,6 +5310,12 @@ def _refuse_an_infinite_frame_count(ds) -> None:
     of #900, F3). A file with no Pixel Data is not refused: the count lays
     nothing out there.
 
+    Until 1.1 the sentence quoted the file's text (`('inf')`) and ended in
+    CPython's `(caused by OverflowError: cannot convert float infinity to
+    integer)`. Both are gone (owner ruling 2026-11-25, X8-Q3, #1056): no
+    refusal of this library's quotes a file's bytes (#747, #1022, #1097),
+    and the tail was the interpreter's words, not ours.
+
     Raises:
         ValueError: The image's NumberOfFrames reads as infinite.
     """
@@ -5316,15 +5323,125 @@ def _refuse_an_infinite_frame_count(ds) -> None:
         return
     try:
         ds.get("NumberOfFrames")
-    except OverflowError as exc:
-        text = ds.get_item(0x00280008).value
-        if isinstance(text, (bytes, bytearray)):
-            text = bytes(text).decode("ascii", "replace")
+    except OverflowError:
+        # `from None`: a cause would be appended to the row by
+        # `describe_exception`, in CPython's words.
         raise ValueError(
-            f"NumberOfFrames (0028,0008) reads as infinite "
-            f"({str(text).strip()!r}); the frame count divides Pixel Data "
-            f"into frames, so the image cannot be read without a finite "
-            f"one") from exc
+            "NumberOfFrames (0028,0008) reads as infinite; the frame count "
+            "divides Pixel Data into frames, so the image cannot be read "
+            "without a finite one") from None
+
+
+#: The pixel-description elements read before any pixel is, each of which
+#: takes one value, in the order a file holding two of them is named by
+#: (#942). The keyword, and the name the refusal spells it by: the form
+#: every group 0028 sentence of this library uses. HighBit and Planar
+#: Configuration are not here: a file with two values in either is
+#: ingested, and adding them would refuse files that ingest today.
+#: Samples per Pixel and Pixel Representation are not here either: pydicom
+#: refuses two values in each in its own sentence naming the element,
+#: which is kept (the 2026-10-11 ruling).
+_PIXEL_DESCRIPTION_NAMES = (
+    ("PhotometricInterpretation", "PhotometricInterpretation (0028,0004)"),
+    ("NumberOfFrames", "NumberOfFrames (0028,0008)"),
+    ("Rows", "Rows (0028,0010)"),
+    ("Columns", "Columns (0028,0011)"),
+    ("BitsAllocated", "BitsAllocated (0028,0100)"),
+    ("BitsStored", "BitsStored (0028,0101)"),
+)
+
+
+def _int_reads(text: str) -> bool:
+    """Whether pydicom's `int()` of a frame count held as `text` succeeds.
+
+    The same call pydicom makes (`int(nr_frames) if isinstance(nr_frames,
+    str)`, `pixels.utils`), so Rule B refuses exactly the texts pydicom
+    refused and no other. Do not replace it with a pattern of digits: a
+    count stated under a text VR (`' 1 '`, `'+1'`) reads under `int()` and
+    was ingested, and a stricter test refuses it (review of X8a, round 1).
+    This is `int()` of a `str` only, never of the element: a zero-length
+    IS count is None and never reaches here.
+    """
+    try:
+        int(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _refuse_a_pixel_description_that_does_not_read(ds) -> None:
+    """Refuse an image whose pixel description pydicom reads in CPython's words.
+
+    Two rules, both only for a file holding Pixel Data (`_FRAMED_PIXEL_TAGS`):
+    a file without it is ingested whatever these elements hold.
+
+    **Rule B, a frame count that is not a number (#1056).** NumberOfFrames
+    that pydicom hands over as a `str` -- an IS it could not convert (`1A`,
+    `nan`, or `''` from a value of spaces), or any value stated under a
+    text VR such as LO -- is converted by pydicom with Python's `int()`.
+    Where that `int()` fails, the file was refused quoting its value; it
+    is refused here unasked: pydicom's answer is a `ValueError`, the class
+    of its own sentences, and only the message text could tell them
+    apart. Where it succeeds (`'1'`, `' 1 '` or `'+1'` under LO), the file
+    is not this rule's and reads as it did (X8-Q2: only the wording
+    changes). An absent or zero-length IS count (read as 1), `0` and a
+    negative count are not this rule's either.
+
+    **Rule A, two values (#942).** When one of `_PIXEL_DESCRIPTION_NAMES`
+    holds more than one value, pydicom's own reader is asked first
+    (`imagecodecs_handler._header_refusal`). Only when it answers with a
+    `TypeError`, which is CPython's words (two values compared or
+    hashed), is the first such element named here. Where it answers in
+    its own sentence, or could not be asked, this returns and the decode
+    says what it says today.
+
+    Both are exceptions to the 2026-10-11 ruling that a refusal made
+    before the decode yields to pydicom's, by owner ruling of 2026-11-25
+    (X8-Q1, X8-Q2). Neither sentence quotes a value.
+
+    Raises:
+        ValueError: Naming the element; never its value.
+    """
+    if not any(tag in ds for tag in _FRAMED_PIXEL_TAGS):
+        return
+    # Rule B first, so a file holding both faults gets its sentence. Read
+    # with `ds.get`, never `int()` of the element: a zero-length count is
+    # None and read as 1 (`declared_frame_count`). Not guarded: the one
+    # read that raises, an infinite count's `OverflowError`, is
+    # `_refuse_an_infinite_frame_count`'s, which runs first under the same
+    # gate and names it. Run before it, this read would turn #870's
+    # sentence back into CPython's `OverflowError` (T1d pins the order).
+    frames = ds.get("NumberOfFrames")
+    if isinstance(frames, str) and not _int_reads(frames):
+        raise ValueError(
+            "NumberOfFrames (0028,0008) does not hold a whole number; the "
+            "frame count divides Pixel Data into frames, so the image "
+            "cannot be read without one.")
+    # `VM` and not `isinstance(..., MultiValue)`: pydicom hands two US
+    # values over as a plain `list`. pydicom is asked only when an
+    # element holds two values, so an ordinary file costs nothing and
+    # draws no warning from its runner.
+    held = []
+    for keyword, name in _PIXEL_DESCRIPTION_NAMES:
+        try:
+            if keyword in ds and ds[keyword].VM > 1:
+                held.append((name, ds[keyword].VM))
+        except Exception:  # pylint: disable=broad-except
+            return
+    if not held:
+        return
+    # By class, never by text: a `TypeError` is CPython's, a `ValueError`
+    # or `AttributeError` is pydicom's own sentence naming an element
+    # (measured on native, RLE, JPEG 2000 and JPEG-LS sources). A runner
+    # that cannot be asked, or that refuses the transfer syntax itself,
+    # answers something else, and the decode speaks as before.
+    verdict, exc = _header_refusal(ds)
+    if verdict != HEADER_REFUSED or not isinstance(exc, TypeError):
+        return
+    name, count = held[0]
+    raise ValueError(
+        f"{name} holds {count} values and takes one; the image's pixels "
+        f"are read by it, and none is chosen for it.")
 
 
 #: The four elements ingest links a file by, each of which takes one value.
@@ -5489,9 +5606,18 @@ def _refuse_a_key_that_is_not_text(ds) -> None:
     # is parsed, so its VR here is `SQ` and it is refused as one.
     #
     # `pydicom.config.datetime_conversion` is the other switch of the
-    # `UN` one's kind: switched on, pydicom hands a key stated `DA`, `DT`
-    # or `TM` over as a date or time object. Nothing in the library sets
-    # it, and the rule does not read it (#1046, reported).
+    # `UN` one's kind, and the rule does not read it. Switched on in the
+    # process that reads the file, pydicom hands every `DA`, `DT` and `TM`
+    # value over as a date or time object: a key stated `DA` (which this
+    # rule takes as text) and every date and time in the graph. Measured
+    # (#1051): the private bare importer run in threads (3.14t, or
+    # `ISOCENTER_FORCE_THREADS=1` on 3.12) then holds pydicom's objects.
+    # `Session.ingest()` reads in its own spawned processes, which a
+    # switch set in the caller's process does not reach, so it holds `str`
+    # on every build. Nothing in the library sets the switch. Left as
+    # documented by owner ruling 2026-11-25 (X8-Q10);
+    # `test_a_session_ingest_holds_text_keys_under_datetime_conversion`
+    # fails the day `Session.ingest()` reads where the switch reaches.
     #
     # A file that states no VR for the key (`_states_no_vr`) is read under
     # the dictionary's `UI` and `LO`, and is not this rule's.
@@ -5595,6 +5721,10 @@ def ingest_worker(fp: str) -> Tuple:
         # hand the parent an unhashable Patient ID or a list's text.
         _refuse_a_multi_valued_key(ds)
         _refuse_an_infinite_frame_count(ds)
+        # After #870's, which names an infinite count: run first, this
+        # one's read of NumberOfFrames raises CPython's `OverflowError`
+        # for it. Before every decode-side refusal (#942, #1056).
+        _refuse_a_pixel_description_that_does_not_read(ds)
         # After the linkage-key refusals, so their rows speak first for a
         # file both would refuse (#1097). Asked of the dataset alone, by
         # presence: the read door's own two facts.
@@ -6019,7 +6149,10 @@ class IngestSummary:
     Attributes:
         ingested (int): Files read into the graph.
         failures (List[Tuple[str, str]]): `(path, reason)` per rejected
-            file, the same pair that its `ERROR` audit row carries.
+            file, the same pair that its `ERROR` audit row carries. The
+            path is the file's path as walked; the reason is on one line,
+            with each character that is not printable written as its
+            escape (#1076).
         declined (int): Files refused because the session already holds
             their SOP Instance UID, as another instance's UID or as a
             redacted instance's UID before redaction. It also counts files
@@ -6035,7 +6168,9 @@ class IngestSummary:
     """
     ingested: int = 0
     #: `(path, reason)` per rejected file. It is the same pair that the `ERROR`
-    #: audit row carries, so the summary and the trail cannot disagree.
+    #: audit row carries, so the summary and the trail cannot disagree. The
+    #: reason is flattened to one line and made printable as the row's is
+    #: (#1076); the path is as walked.
     failures: List[Tuple[str, str]] = field(default_factory=list)
     declined: int = 0
     skipped: int = 0
@@ -6316,11 +6451,21 @@ class DicomImporter:
             # file that failed to parse has no SOP Instance UID, as in
             # `_report_export_failures`. Flattened and pipe-escaped: the
             # detail is rendered straight into a markdown table row.
+            #
+            # The reason is flattened for the summary too, so the summary
+            # and the row hold one reason (the docstring's "the same
+            # pair"), and every character that is not printable is
+            # written as its escape (#1076): a label quoted by pydicom can
+            # hold a raw ESC, which a terminal printing the console line
+            # runs. **The key and the summary's path stay as walked**,
+            # ESC included: they are what the caller opens the file with.
+            # Only the copy of the path inside the text is escaped.
+            text = printable(" ".join(str(reason).split()))
             detail = " ".join(
-                f"Ingest failed for {path}: {reason}".split()
+                f"Ingest failed for {printable(str(path))}: {text}".split()
             ).replace("|", "\\|")
             logger.error(detail)
-            failures.append((path, str(reason)))
+            failures.append((path, text))
             if store_backend is not None:
                 store_backend.log_audit(
                     action_type="ERROR", entity_uid=path, details=detail)
@@ -7699,10 +7844,17 @@ class ExportError(RuntimeError):
         self.attempted = attempted
         first = self.failures[0] if self.failures else ("UNKNOWN", "unknown")
         where = f" to {folder}" if folder else ""
+        # The UID and the reason through `printable` (#1021, owner ruling
+        # 2026-11-30), as the `ERROR` row and the console line are: a UID
+        # holding ESC ran as an escape sequence in the terminal that
+        # printed this message. `self.failures` keeps the UID as held: it
+        # is the key a caller looks the instance up by. The reason is
+        # already printable on the DICOM path; the `wfdb` path's is not.
         super().__init__(
             f"Export{where} wrote 0 of {attempted} planned instances; "
             f"{len(self.failures)} failed and none is reported as written. "
-            f"First: {first[0]}: {_ended(first[1])} See the audit log for "
+            f"First: {printable(str(first[0]))}: "
+            f"{printable(_ended(first[1]))} See the audit log for "
             "the rest.")
         # "none is reported as written", where it said "nothing reached
         # disk" until #1020: instances whose file names the volume resolved
@@ -10556,8 +10708,10 @@ def _export_instance_worker(ctx: ExportContext) -> "ExportOutcome":
         # pydicom's writer puts in its message (#1053), and the cause,
         # which the parent's pickled copy no longer holds (#1083).
         named = f"instance {uid}" if uid else _NO_SOP_UID
-        print(f"ERROR: Export failed for {named}: "
-              f"{_export_failure_reason(e)}", file=sys.stderr)
+        # Through `printable` (#1021): a UID or a reason holding ESC runs
+        # as an escape sequence in the terminal that prints this line.
+        print(printable(f"ERROR: Export failed for {named}: "
+                        f"{_export_failure_reason(e)}"), file=sys.stderr)
         return ExportOutcome(ok=False, output_path=ctx.output_path,
                              sop_instance_uid=uid, losses=losses,
                              corrections=corrections,
@@ -14511,8 +14665,15 @@ class DicomExporter:
                         if isinstance(r, BaseException) else r)
                 detail = f"Export worker failed: {died}"
 
-            detail = " ".join(str(detail).split()).replace("|", "\\|")
-            logger.error("%s: %s", uid, detail)
+            # Each character that is not printable as its escape, as the
+            # ingest row does (#1021, X8-Q4): a UID or a reason holding
+            # ESC ran as an escape sequence in the terminal and reached
+            # the report raw. **The key stays the UID as held**: it is
+            # what the store and `ExportError.failures` name the
+            # instance by. Only the console line's copy is escaped.
+            detail = printable(" ".join(str(detail).split())).replace(
+                "|", "\\|")
+            logger.error("%s: %s", printable(str(uid)), detail)
             failures.append((uid, detail))
             if store_backend is not None:
                 # `log_audit`, not `log_audit_batch` -- see the note in
@@ -14653,10 +14814,12 @@ class DicomExporter:
             # traceback, an `OSError` by its `strerror` and never its
             # path, which is `Subject_<Patient ID>/...`. An error that is
             # already prose (a task stopped by `ISOCENTER_TASK_TIMEOUT`)
-            # is quoted as it stands.
+            # is quoted as it stands. Through `printable`, as the row is
+            # (#1021, owner ruling 2026-11-30).
             first = failures[0]
-            spelled = (_export_failure_reason(first)
-                       if isinstance(first, BaseException) else str(first))
+            spelled = printable(_export_failure_reason(first)
+                                if isinstance(first, BaseException)
+                                else str(first))
             raise RuntimeError(
                 f"Export incomplete. {len(failures)} failed. "
                 f"First error: {spelled}")

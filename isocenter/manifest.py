@@ -1,7 +1,10 @@
 """The export manifest: one entry per instance, rendered as JSON or HTML."""
 from dataclasses import dataclass, asdict
 from typing import List, Optional, Protocol
+import html as _html
 import json
+
+from .logger import printable
 
 
 @dataclass
@@ -120,25 +123,59 @@ class JSONManifestRenderer:
             json.dump(manifest.to_dict(), f, indent=2)
 
 
+def _escaped(value) -> str:
+    """`value` as the HTML manifest writes it (#1021).
+
+    `str()` of it, with each character that is not printable written as
+    its escape (`logger.printable`), and then through `html.escape`, so
+    `<`, `>`, `&` and a quote are entities.
+
+    Args:
+        value: The value, of any type.
+
+    Returns:
+        str: The escaped text.
+    """
+    # One escape for two documents: the HTML manifest's cells, and the
+    # report's section 5 Methodology line, which the owner ruled is
+    # escaped the same way (2026-11-30). A second spelling of it in
+    # `reporting.py` would drift from this one.
+    return _html.escape(printable(str(value)))
+
+
 class HTMLManifestRenderer:
     """Renders the manifest as a standalone HTML file."""
 
     def render(self, manifest: Manifest, output_path: str) -> None:
         """Writes the manifest to `output_path` as one HTML table.
 
-        One row per item. Values are interpolated without HTML escaping.
+        One row per item. Every value, the project name and the
+        generation time included, is written with each character that is
+        not printable as its escape (`logger.printable`: ESC is ``\\x1b``)
+        and then through `html.escape`: `<` is `&lt;`, `>` is `&gt;`, `&`
+        is `&amp;` and a quote is an entity (#1021). An instance with no
+        source file is an empty File Path cell.
 
         Args:
             manifest (Manifest): The manifest data.
             output_path (str): The destination file path, overwritten.
         """
+        # Until #1021 every value was interpolated raw, as this docstring
+        # said: a Patient ID of `<i>PAT</i>` (legal in LO) was rendered as
+        # italics, a source SOP Instance UID of `<script>...</script>` was
+        # a script in the page, and an ESC in a path stayed raw. The HTML
+        # layout is documented as internal (analytics.md), so this was a
+        # `Breaking` entry. The JSON manifest is unchanged: JSON escapes
+        # ESC itself, and `<` is text there.
+        esc = _escaped
+        project = esc(manifest.project_name)
         # Basic accessible HTML table
         html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Isocenter Manifest - {manifest.project_name}</title>
+    <title>Isocenter Manifest - {project}</title>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 2rem; color: #333; }}
         h1 {{ margin-bottom: 0.5rem; }}
@@ -154,8 +191,8 @@ class HTMLManifestRenderer:
 <body>
     <h1>Data Manifest</h1>
     <div class="meta">
-        <strong>Project:</strong> {manifest.project_name} &bull;
-        <strong>Generated:</strong> {manifest.generated_at} &bull;
+        <strong>Project:</strong> {project} &bull;
+        <strong>Generated:</strong> {esc(manifest.generated_at)} &bull;
         <strong>Files:</strong> {len(manifest.items)}
     </div>
 
@@ -177,14 +214,14 @@ class HTMLManifestRenderer:
         for item in manifest.items:
             html += f"""
             <tr>
-                <td>{item.patient_id}</td>
-                <td>{item.study_instance_uid}</td>
-                <td>{item.series_instance_uid}</td>
-                <td>{item.modality}</td>
-                <td>{item.manufacturer}</td>
-                <td>{item.model_name}</td>
-                <td>{item.sop_instance_uid}</td>
-                <td><code>{"" if item.file_path is None else item.file_path}</code></td>
+                <td>{esc(item.patient_id)}</td>
+                <td>{esc(item.study_instance_uid)}</td>
+                <td>{esc(item.series_instance_uid)}</td>
+                <td>{esc(item.modality)}</td>
+                <td>{esc(item.manufacturer)}</td>
+                <td>{esc(item.model_name)}</td>
+                <td>{esc(item.sop_instance_uid)}</td>
+                <td><code>{"" if item.file_path is None else esc(item.file_path)}</code></td>
             </tr>
 """
         html += """
