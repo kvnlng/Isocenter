@@ -323,3 +323,95 @@ def test_a_refused_files_rows_do_not_ride_on_the_next_linked_file(
     b_uid = pydicom.dcmread(b).SOPInstanceUID
     assert [(x, e) for x, e, _d in _rows(db)] == [("ERROR", a),
                                                   ("WARNING", b_uid)]
+
+
+# ---------------------------------------------------------------------------
+# T4h: every owed row is queued above the one flush
+# ---------------------------------------------------------------------------
+
+def _owing_calls_and_flushes():
+    """The calls in `import_files` that owe a row, and its `log_audit(**row)`.
+
+    A call owes a row when it is `_owe(...)`, one of the `_record_*`
+    closures other than `_record_failure` (which writes its `ERROR` row at
+    once, by design), or `owed.extend(...)` / `owed.append(...)`. The flush
+    is the `log_audit` call whose only argument is `**row`.
+    """
+    import ast
+    import inspect
+    import textwrap
+
+    source = textwrap.dedent(
+        inspect.getsource(io_handlers.DicomImporter.import_files))
+    tree = ast.parse(source)
+    owing, flushes = [], []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and (
+                func.id == "_owe"
+                or (func.id.startswith("_record_")
+                    and func.id != "_record_failure")):
+            owing.append((node.lineno, func.id))
+        elif (isinstance(func, ast.Attribute)
+              and isinstance(func.value, ast.Name)
+              and func.value.id == "owed"
+              and func.attr in ("extend", "append")):
+            owing.append((node.lineno, f"owed.{func.attr}"))
+        elif (isinstance(func, ast.Attribute) and func.attr == "log_audit"
+              and not node.args and len(node.keywords) == 1
+              and node.keywords[0].arg is None):
+            flushes.append(node.lineno)
+    return owing, flushes
+
+
+def test_every_owed_row_is_queued_above_the_flush():
+    """T4h. Every call that owes a row sits above the one `log_audit(**row)`
+    of step 2, in the source of `import_files`.
+
+    A row owed below the flush is never written for that file: `owed` is
+    cleared after the flush and again at the next file. The behavioural
+    tests above reach the sites they drive; this reads every site,
+    including one added later. Read by line, not by control flow: the
+    closures are defined above the loop, and every call site of them is in
+    the loop above step 2. Red if one `_owe(...)` or `_record_*(...)` call
+    is moved below the flush (review of X8b, rounds 1 and 2)."""
+    owing, flushes = _owing_calls_and_flushes()
+    assert len(flushes) == 1, (
+        f"expected exactly one `log_audit(**row)` in import_files, found "
+        f"{len(flushes)}; re-anchor this test on the step-2 flush")
+    # A floor, so a renamed builder cannot leave this test passing on
+    # nothing: 7 `_record_*` closures each owe through `_owe`, and the
+    # file holds more direct `_owe` calls and the `_linkage_rows` extend.
+    assert len(owing) >= 25, owing
+    assert any(name == "owed.extend" for _line, name in owing), owing
+    below = [(line, name) for line, name in owing if line > flushes[0]]
+    assert below == [], (
+        f"these calls owe a row below the flush at line {flushes[0]} of "
+        f"import_files, so their rows are never written: {below}")
+
+
+# ---------------------------------------------------------------------------
+# T4i: a refusal at the link is written as printable text (#1076, X8a)
+# ---------------------------------------------------------------------------
+
+def test_a_refusal_at_the_link_is_written_as_printable_text(
+        tmp_path, monkeypatch):
+    """T4i. A `Linkage Failed` reason holding ESC reaches the summary and
+    the `ERROR` row as `\\x1b`, as every ingest refusal does since X8a
+    (#1076): the link's refusal goes through `_record_failure` too. Red if
+    the link's `except` writes its row by another route."""
+    _in_process(monkeypatch)
+    path = _ct(tmp_path / "in")
+    monkeypatch.setattr(io_handlers, "_apply_patient_link",
+                        _raising(lambda _m: ValueError("a\x1bb")))
+
+    summary, graph, db = _ingest(tmp_path, tmp_path / "in")
+
+    assert graph == (0, 0, 0, 0)
+    assert summary.failures == [(path, "Linkage Failed: ValueError: a\\x1bb")]
+    rows = [(x, e, d) for x, e, d in _rows(db) if x == "ERROR"]
+    assert len(rows) == 1, rows
+    assert rows[0][1] == path
+    assert "\x1b" not in rows[0][2] and "a\\x1bb" in rows[0][2], rows
