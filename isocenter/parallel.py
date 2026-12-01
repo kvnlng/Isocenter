@@ -437,14 +437,37 @@ def resolve_task_timeout() -> Optional[float]:
     return configured or None
 
 
-class _TaskDidNotFinish(Exception):
+#: The least time the trivial task ahead of a run alone gets, whatever the
+#: bound (#673, #668). It runs on a worker that has only just been spawned,
+#: and a spawn that imports numpy and pydicom has been measured at seconds
+#: under load: starting a process is not running a task, and a short bound
+#: must not make every task left "not run". No variable. `_ingest_results`
+#: reads it here at call time, so there is one place to patch.
+_CANARY_FLOOR_S = 60
+
+
+class _TaskNotDone(Exception):
+    """A task the pool reports, in its place, instead of a result: the base
+    of the three kinds a consumer may be handed (#673, #668).
+
+    Made in the parent, never pickled. Yielded in the task's place under
+    `yield_exceptions`, raised otherwise.
+
+    Attributes:
+        item: The item whose task did not produce a result. It is the
+            caller's own object: the pool keeps its items in the parent.
+    """
+
+    def __init__(self, message, item):
+        super().__init__(message)
+        self.item = item
+
+
+class _TaskDidNotFinish(_TaskNotDone):
     """A task that ran past the time bound twice, the second time alone on a
     fresh worker process, which was then stopped (#673). A task of a chunk
     of several is charged only with its runs alone, so it was stopped three
     times: once in its chunk, then twice alone.
-
-    Made in the parent, never pickled. Yielded in the task's place under
-    `yield_exceptions`, raised otherwise.
 
     Attributes:
         item: The item whose task did not finish.
@@ -455,14 +478,51 @@ class _TaskDidNotFinish(Exception):
         super().__init__(
             f"the task did not finish within the {bound:g} s bound "
             f"(ISOCENTER_TASK_TIMEOUT) twice, the second time alone on a "
-            f"fresh worker process; each worker it ran on was stopped")
-        self.item = item
+            f"fresh worker process; each worker it ran on was stopped", item)
         self.bound = bound
+
+
+class _TaskEndedItsWorker(_TaskNotDone):
+    """A task whose worker process ended while it ran alone, on a fresh
+    worker on which a trivial task had already returned (#668). That is the
+    rule of #654 for a death: a task is named only when a fresh worker,
+    given it alone, ends on it.
+
+    Attributes:
+        item: The item whose task ended its worker.
+        exit_code (Optional[int]): The worker's exit code, read once its
+            sentinel was ready; None when it could not be known. 0 and None
+            are never quoted as the cause.
+    """
+
+    def __init__(self, item, exit_code):
+        code = f" (exit code {exit_code})" if exit_code else ""
+        super().__init__(
+            f"the task ended the worker process it ran on{code}, alone on "
+            f"a fresh worker process after a trivial task had run on it",
+            item)
+        self.exit_code = exit_code
+
+
+class _TaskNotRun(_TaskNotDone):
+    """A task the pool never ran: two fresh worker processes in a row ended
+    before they could run a trivial task, so no worker could start (#668;
+    the rule of #654 for ingest).
+
+    Attributes:
+        item: The item whose task was not run.
+    """
+
+    def __init__(self, item):
+        super().__init__(
+            "no worker process could start, so the task was not run", item)
 
 
 class _RanPastTheBound(BrokenProcessPool):
     """A shared process pool whose workers were sent SIGKILL because the
-    caller waited on one task for longer than the bound (#673).
+    caller waited on one task for longer than the bound (#673); or a
+    recycling pool run with `retry_alone=False`, whose workers were all sent
+    SIGKILL when one chunk ran past the bound.
 
     A `BrokenProcessPool`, because that is what the pool now is, and every
     caller that survives a dead worker (`_ingest_results`) survives this.
@@ -851,9 +911,13 @@ class _HeadWatch:
     the same watch is exact (owner ruling Q9).
     """
 
-    def __init__(self, executor, bound):
+    def __init__(self, executor, bound, shared=True):
         self._executor = executor
         self._bound = bound
+        # On a pool the caller shares (ingest's round 0), the tasks are
+        # read again alone; on `run_parallel`'s own pool (`audit()`,
+        # `scan_pixel_content()`) nothing is, and the caller raises.
+        self._shared = shared
         # A float or None, written by the reader and read by the watch
         # thread: one reference store, atomic on every build.
         self._since = None
@@ -909,13 +973,22 @@ class _HeadWatch:
         values = _workers_of(self._executor)
         self.waited = waited
         killed = _kill_each(values)
-        get_logger().warning(
-            "No result came back from a shared process pool for %.1f s, "
-            "past the %g s bound (ISOCENTER_TASK_TIMEOUT); its %d worker "
-            "process(es) were sent SIGKILL (pid %s). The tasks they held are "
-            "read again, each alone, before any is reported (#673).",
-            waited, self._bound, len(killed),
-            ", ".join(str(pid) for pid in killed))
+        # No issue number in the text: a user cannot act on one (#811).
+        if self._shared:
+            get_logger().warning(
+                "No result came back from a shared process pool for %.1f s, "
+                "past the %g s bound (ISOCENTER_TASK_TIMEOUT); its %d worker "
+                "process(es) were sent SIGKILL (pid %s). The tasks they held "
+                "are read again, each alone, before any is reported.",
+                waited, self._bound, len(killed),
+                ", ".join(str(pid) for pid in killed))
+        else:
+            get_logger().warning(
+                "No result came back from a process pool for %.1f s, past "
+                "the %g s bound (ISOCENTER_TASK_TIMEOUT); its %d worker "
+                "process(es) were sent SIGKILL (pid %s), and the call stops.",
+                waited, self._bound, len(killed),
+                ", ".join(str(pid) for pid in killed))
 
 
 def _bounds_processes(executor) -> bool:
@@ -1205,7 +1278,7 @@ class _Slot:  # pylint: disable=too-few-public-methods
     """One one-worker executor of `_SlotPool`, and what it holds."""
 
     __slots__ = ("executor", "process", "given", "inflight", "shut",
-                 "submitted", "last_done", "alone")
+                 "submitted", "last_done", "alone", "canary", "canary_at")
 
     def __init__(self, executor, alone=False):
         self.executor = executor
@@ -1225,6 +1298,18 @@ class _Slot:  # pylint: disable=too-few-public-methods
         # A worker opened to run one task again alone (owner ruling Q8):
         # given nothing else, and not counted in the width.
         self.alone = alone
+        # An alone worker's trivial first task (#668), never in `inflight`
+        # and never counted in `given`: its future, and when it was handed
+        # over. Its done callback is `returned`, so the item behind it is
+        # timed from its return, not from the worker's start.
+        self.canary = None
+        self.canary_at = 0.0
+
+    def canary_returned(self) -> bool:
+        """Whether this slot's trivial first task came back with a result."""
+        canary = self.canary
+        return (canary is not None and canary.done()
+                and not canary.cancelled() and canary.exception() is None)
 
     def returned(self, _future):
         """A future's done callback; runs on the executor's manager thread.
@@ -1241,9 +1326,14 @@ class _SlotPool:
     takes no more; when its last one returns it is told to leave, and the
     next chunk opens a new worker. A worker told to leave that is still
     running `_BROKEN_POOL_GRACE_S` later is sent SIGKILL and named in one
-    WARNING. A worker that dies while the pool runs fails the stream with
-    `BrokenProcessPool`, after the results already delivered, and the
-    exception's `lost` attribute names the chunks it held.
+    WARNING. Without `isolate`, a worker that dies while the pool runs fails
+    the stream with `BrokenProcessPool`, after the results already
+    delivered.
+
+    Every run alone starts with a trivial task, the canary: the item's own
+    module is imported and nothing is run (`_run_chunk(func, [])`), so a
+    worker that cannot start dies on it and not on the item, and the item
+    is timed from the canary's return.
 
     Args:
         width (int): How many workers run at once.
@@ -1261,6 +1351,21 @@ class _SlotPool:
             chunk of its own is charged with its chunk's stop; an item of
             a chunk of several is charged with its runs alone only. None:
             no bound.
+        retry_alone (bool): False: the first chunk past `task_timeout`
+            stops every worker and fails the stream with
+            `_RanPastTheBound`, as the other pools' bound does; nothing is
+            run again alone (owner ruling Q3 on X4, for `audit()` and
+            `scan_pixel_content()`). True, the default: as `task_timeout`
+            says.
+        isolate (bool): A death does not end the stream (#668). The chunk
+            the dead worker was running is run again one item at a time,
+            each alone on a fresh worker after its canary; its later chunks
+            are run again as they were. An item whose alone worker dies
+            after its canary returned comes back as `_TaskEndedItsWorker`.
+            Two canary deaths in a row, with no result between them, end
+            the stream: every item taken and not delivered comes back as
+            `_TaskNotRun`. Any other failure of the pool (an `OSError` at a
+            spawn) ends the stream as without `isolate`.
 
     Raises:
         ValueError: `width` or `depth` below 1, or `recycle_after` neither
@@ -1291,7 +1396,8 @@ class _SlotPool:
     #    code: a worker whose initializer raises exits with code 0.
 
     def __init__(self, width, *, recycle_after, disable_gc,
-                 depth=_SLOT_DEPTH, task_timeout=None):
+                 depth=_SLOT_DEPTH, task_timeout=None, isolate=False,
+                 retry_alone=True):
         if not isinstance(width, int) or width < 1:
             raise ValueError(f"max_workers must be at least 1, not {width!r}")
         if recycle_after is not None and (
@@ -1310,6 +1416,13 @@ class _SlotPool:
         self._chunks = None
         self._func = None
         self._bound = task_timeout
+        # False for a caller whose first wait past the bound is its answer
+        # (`audit()`, `scan_pixel_content()`; owner ruling Q3 on X4). They
+        # reach this pool only under ISOCENTER_MAX_TASKS_PER_CHILD, and
+        # without it ran the item alone a second time and raised
+        # `_TaskDidNotFinish`, not the RuntimeError the ruling names
+        # (review round 1 of X4).
+        self._retry_alone = retry_alone
         # The time bound's queues (#673). `_again`: chunks a stopped worker
         # held behind the one that ran too long, which never started and
         # are run again as they were. `_confirm`: one item each, of a chunk
@@ -1327,6 +1440,17 @@ class _SlotPool:
         # brings an item to 2 rejects it.
         self._strikes = {}
         self._yields_values = False
+        # Isolation (#668). `_canary_deaths` counts alone workers that died
+        # before their canary returned, in a row: any result resets it, and
+        # a regular worker's death never moves it, whenever it comes (#654's
+        # rule; a first-chunk death of a regular worker is the item's, not
+        # the start's, as two culprits side by side show). Two is the
+        # terminal stop, which sets `_terminal`.
+        self._isolate = isolate
+        self._canary_deaths = 0
+        self._terminal = False
+        self._canary_bound = (None if task_timeout is None
+                              else max(task_timeout, _CANARY_FLOOR_S))
 
     def _started(self, process):
         """Called with each worker's process once it is spawned. A hook for
@@ -1395,6 +1519,26 @@ class _SlotPool:
         self._process_of(slot)
         return True
 
+    def _submit_canary(self, slot):
+        """Hand an alone `slot` its trivial first task (#668). Returns False
+        when the slot's worker has died.
+
+        `_run_chunk(func, [])` rather than `os.getpid` (ingest's): it
+        imports the module the item's function lives in and runs nothing,
+        so the item's clock starts after the imports its own unpickling
+        would do, and a worker that cannot import that module (a script with
+        no main guard) dies here, on the canary, not on the item.
+        """
+        try:
+            future = slot.executor.submit(_run_chunk, self._func, [])
+        except BrokenProcessPool:
+            return False
+        slot.canary = future
+        slot.canary_at = time.monotonic()
+        future.add_done_callback(slot.returned)
+        self._process_of(slot)
+        return True
+
     def _fill(self):
         """Hand out chunks until every worker holds `depth` or the items are
         used up. Returns `[slot]` for the slot whose worker refused a
@@ -1414,6 +1558,11 @@ class _SlotPool:
                 # workers told to leave.
                 piece = self._confirm.popleft()
                 slot = self._open(alone=True)
+                if not self._submit_canary(slot):
+                    # Held as a chunk the worker never ran, so its death
+                    # sends it back.
+                    slot.inflight[_LostChunk()] = piece
+                    return [slot]
                 if not self._submit(slot, piece):
                     return [slot]
                 continue
@@ -1543,8 +1692,8 @@ class _SlotPool:
 
     def _broken(self, dead):
         """The `BrokenProcessPool` for the deaths of the workers of `dead`
-        (a list of slots, every one seen in the same wake), its `lost`
-        naming the chunks they held. The message names the first."""
+        (a list of slots, every one seen in the same wake). The message
+        names the first."""
         slot = dead[0]
         process = slot.process
         pid = process.pid if process is not None else None
@@ -1569,15 +1718,11 @@ class _SlotPool:
                 f"pool was running; a worker whose initializer raises ends "
                 f"this way. The work it held cannot finish, so the pool was "
                 f"stopped.")
-        exc = BrokenProcessPool(message)
-        # For #668: `(first item index, chunk)` for each chunk a dead worker
-        # held, every worker that died in the same wake included (owner
-        # ruling Q-B on #1199), so they can be run again one at a time.
-        # Nothing reads it yet.
-        exc.lost = tuple(sorted(((start, chunk) for each in dead
-                                 for _, start, chunk in each.inflight.values()),
-                                key=lambda pair: pair[0]))
-        return exc
+        # No `lost` (owner ruling Q9 on X4): it named only the chunks the
+        # dead workers held, and left out what live workers, `_again`,
+        # `_confirm` and `_pieces` held, so it read as complete and was not.
+        # Isolation (#668) runs inside the pool instead, under `isolate`.
+        return BrokenProcessPool(message)
 
     # --- the stream -------------------------------------------------------
 
@@ -1615,7 +1760,7 @@ class _SlotPool:
             finished = True
         finally:
             try:
-                if finished:
+                if finished and not self._terminal:
                     self._finished_exit()
                 else:
                     self._unfinished_exit()
@@ -1642,9 +1787,31 @@ class _SlotPool:
             return taken
 
         dead = self._fill()
-        while not dead:
+        while True:
+            if dead and self._isolate:
+                # A death does not end the stream (#668): each dead slot's
+                # chunks go back, then the pool is filled again.
+                for slot in dead:
+                    self._on_death(slot, sink)
+                dead = []
+                if self._terminal:
+                    self._terminal_stop(sink)
+                else:
+                    dead = self._fill()
+                for outcome in ready():
+                    if isinstance(outcome, BaseException):
+                        raise outcome
+                    yield from outcome
+                if self._terminal:
+                    return
+                continue
+            if dead:
+                break
             futures = [f for s in self._live for f in s.inflight]
             if not futures:
+                # Under `isolate` the queues are empty here too: `_fill`
+                # opens a slot for any work left while a place is free, and
+                # every slot holding work has a future in `inflight`.
                 break
             done, _ = concurrent.futures.wait(
                 futures, timeout=_POOL_WATCH_S,
@@ -1653,21 +1820,21 @@ class _SlotPool:
             if not dead:
                 dead = self._ended([s for s in self._live if not s.inflight])
             if not dead:
-                self._stop_overdue(sink)
+                dead = self._stop_overdue(sink)
+            if not dead:
                 self._end_late_leavers(time.monotonic())
                 dead = self._fill()
             if dead:
-                break
+                continue
             for outcome in ready():
                 if isinstance(outcome, BaseException):
                     raise outcome
                 yield from outcome
         if not dead:
             return
-        # Every other worker found ended by now died in the same wake: its
-        # futures may not be failed yet (the executor's manager thread marks
-        # them), but the chunks it held are lost all the same (owner ruling
-        # Q-B on #1199).
+        # Without `isolate`. Every other worker found ended by now died in
+        # the same wake: its futures may not be failed yet (the executor's
+        # manager thread marks them), and the stream fails all the same.
         dead += self._ended([s for s in self._live if s not in dead])
         # Every result another worker had already returned is delivered
         # before the death is raised, whichever way the death was seen (a
@@ -1683,6 +1850,137 @@ class _SlotPool:
             yield from outcome
         raise self._broken(dead)
 
+    # --- isolation (#668) ---------------------------------------------------
+
+    def _on_death(self, slot, sink):
+        """Take a dead slot's chunks back, under `isolate`.
+
+        Its futures that returned are delivered first. The first one that
+        did not, in submission order, is the chunk its worker was running:
+        on a regular slot each of its items goes to be run alone; on an
+        alone slot whose canary returned, its item is named
+        (`_TaskEndedItsWorker`); on an alone slot whose canary did not, the
+        item goes back with no mark and the death is a canary death. Every
+        later chunk never started and is run again as it was.
+        """
+        process = self._process_of(slot)
+        if slot in self._live:
+            self._live.remove(slot)
+        slot.shut = True
+        held = list(slot.inflight.items())
+        slot.inflight.clear()
+        slot.submitted.clear()
+        # After a death the executor fails every pending future, so every
+        # future here is done; "returned a result" is the test, never "not
+        # done" (a worker found ended through its sentinel may not have its
+        # futures failed yet, and then they read as not returned).
+        running = None
+        again = []
+        for future, chunk in held:
+            if (not isinstance(future, _LostChunk) and future.done()
+                    and not future.cancelled()
+                    and not isinstance(future.exception(), BrokenProcessPool)):
+                self._deliver(chunk[0], future.exception() or future.result(),
+                              sink)
+                self._canary_deaths = 0
+            elif running is None:
+                running = chunk
+            else:
+                again.append(chunk)
+        canary_back = slot.canary_returned()
+        if canary_back:
+            self._canary_deaths = 0
+        code = self._exit_code(process)
+        pid = "unknown" if process is None else process.pid
+        how = f"pid {pid}, exit code {code}" if code else f"pid {pid}"
+        if running is not None and slot.alone and canary_back:
+            self._strikes.pop(running[0], None)
+            marker = _TaskEndedItsWorker(running[2][0], code)
+            self._deliver(running[0],
+                          [marker] if self._yields_values else marker, sink)
+            # No issue number in a runtime string (#811); this is #668.
+            get_logger().warning(
+                "A worker process ended (%s) while it ran one task alone, "
+                "after a trivial task had run on it; that task is reported "
+                "as having ended its worker.", how)
+        elif running is not None and slot.alone:
+            # It never ran: the worker could not start. Back to the front,
+            # with no strike of either kind.
+            self._confirm.appendleft(running)
+            self._canary_deaths += 1
+            if self._canary_deaths >= 2:
+                self._terminal = True
+            get_logger().warning(
+                "A fresh worker process ended (%s) before it could run a "
+                "trivial task; the task it held is run again alone on "
+                "another.", how)
+        elif running is not None or again:
+            if running is not None:
+                sequence, start, items = running
+                self._pieces[sequence] = {"results": [None] * len(items),
+                                          "left": len(items)}
+                for index, item in enumerate(items):
+                    piece = ("piece", sequence, index)
+                    # A death charges no time strike (#673's `_strikes`).
+                    self._strikes[piece] = 0
+                    self._confirm.append((piece, start + index, [item]))
+            count = sum(len(chunk[2]) for chunk in
+                        ([running] if running is not None else []) + again)
+            get_logger().warning(
+                "A worker process ended (%s) while it held %d task(s); each "
+                "item of the task it was running is run again alone on a "
+                "fresh worker process after a trivial task, and the rest "
+                "are run again as they were.", how, count)
+        self._again.extendleft(reversed(again))
+        if process is not None:
+            # Watched like a worker told to leave, so the exits see it until
+            # its sentinel says it has gone.
+            self._retiring.append((process, time.monotonic()))
+        try:
+            slot.executor.shutdown(wait=False, cancel_futures=True)
+        except Exception:  # pylint: disable=broad-exception-caught
+            pass
+
+    def _undelivered(self):
+        """Every chunk taken and not delivered, as `(sequence, first index,
+        chunk)`, emptying where each was held: every live slot's chunks,
+        `_again`, `_confirm` (the missing pieces of a `_pieces` entry are
+        there or in an alone slot) and the rest of the items, drained. The
+        one reader of "what was taken and not delivered"."""
+        found = []
+        for slot in self._live:
+            found.extend(slot.inflight.values())
+            slot.inflight.clear()
+            slot.submitted.clear()
+        found.extend(self._again)
+        self._again.clear()
+        found.extend(self._confirm)
+        self._confirm.clear()
+        while True:
+            chunk = self._next_chunk()
+            if chunk is None:
+                break
+            found.append(chunk)
+        return found
+
+    def _terminal_stop(self, sink):
+        """Two canary deaths in a row: no worker can start. Deliver every
+        result already returned, then name every item taken and not
+        delivered `_TaskNotRun`, in its place."""
+        returned = {f for s in self._live for f in s.inflight
+                    if not isinstance(f, _LostChunk) and f.done()}
+        self._settle(returned, sink, deaths=False)
+        left = self._undelivered()
+        for sequence, _, items in left:
+            markers = [_TaskNotRun(item) for item in items]
+            self._deliver(sequence,
+                          markers if self._yields_values else markers[0],
+                          sink)
+        get_logger().warning(
+            "Two fresh worker processes in a row ended before they could "
+            "run a trivial task; the %d task(s) left are not run.",
+            sum(len(items) for _, _, items in left))
+
     def _settle(self, done, sink, deaths=True):
         """Take each finished future in `done` off its slot and hand its
         results, or its task's exception, to `sink(sequence, outcome)`.
@@ -1695,6 +1993,9 @@ class _SlotPool:
         """
         dead = []
         for slot in list(self._live):
+            if slot.alone and slot.canary_returned():
+                # A fresh worker ran a trivial task: workers can start.
+                self._canary_deaths = 0
             for future in [f for f in slot.inflight if f in done]:
                 exc = future.exception()
                 if isinstance(exc, BrokenProcessPool):
@@ -1703,6 +2004,7 @@ class _SlotPool:
                     continue
                 sequence, _, _ = slot.inflight.pop(future)
                 slot.submitted.pop(future, None)
+                self._canary_deaths = 0
                 self._deliver(sequence,
                               exc if exc is not None else future.result(),
                               sink)
@@ -1735,20 +2037,57 @@ class _SlotPool:
             sink(whole, held["results"])
 
     def _stop_overdue(self, sink):
-        """Stop every worker whose running chunk is past the bound."""
+        """Stop every worker whose running chunk is past the bound.
+
+        Returns:
+            The alone slots whose canary ran past `_canary_bound`, their
+            worker sent SIGKILL: each is a death whose canary never
+            returned (ingest's `TimeoutError` arm reads it the same way).
+        """
         if self._bound is None:
-            return
+            return []
         now = time.monotonic()
+        stuck = []
         for slot in list(self._live):
+            if slot.canary is not None and not slot.canary_returned():
+                # The item has not started; the canary's own bound decides.
+                if (not slot.canary.done()
+                        and now - slot.canary_at >= self._canary_bound):
+                    process = self._process_of(slot)
+                    if process is not None:
+                        _kill_each([process])
+                    stuck.append(slot)
+                continue
             head = next(iter(slot.inflight), None)
             if head is None or isinstance(head, _LostChunk) or head.done():
                 continue
             # The later of its handover and its predecessor's return: a
             # chunk queued behind another in the same worker is not running
-            # yet, and its wait is not its own.
+            # yet, and its wait is not its own. On an alone slot the
+            # predecessor is the canary.
             began = max(slot.submitted.get(head, now), slot.last_done)
             if now - began >= self._bound:
+                if not self._retry_alone:
+                    self._stop_every_worker(now - began)
                 self._stop(slot, head, now - began, sink)
+        return stuck
+
+    def _stop_every_worker(self, waited):
+        """Without `retry_alone`: SIGKILL every worker, in one WARNING, and
+        fail the stream with `_RanPastTheBound`. The stream's unfinished
+        exit then shuts every executor down."""
+        processes = [self._process_of(slot) for slot in self._live]
+        processes += [process for process, _ in self._retiring]
+        killed = _kill_each([p for p in processes if p is not None])
+        # The shared-pool watch's words for its own pool, so the two stops
+        # read alike. No issue number in the text (#811).
+        get_logger().warning(
+            "A task ran for %.1f s, past the %g s bound "
+            "(ISOCENTER_TASK_TIMEOUT); the %d worker process(es) of the pool "
+            "were sent SIGKILL (pid %s), and the call stops.",
+            waited, self._bound, len(killed),
+            ", ".join(str(pid) for pid in killed) or "unknown")
+        raise _RanPastTheBound(self._bound, waited)
 
     def _stop(self, slot, head, ran, sink):
         """SIGKILL the slot's worker, whose chunk `head` ran `ran` seconds:
@@ -1808,7 +2147,8 @@ class _SlotPool:
             pass
         pids = ", ".join(str(pid) for pid in killed) or "unknown"
         # Neither "after the pool was told to stop" nor "had finished their
-        # tasks": tests count the two exit lines by those words.
+        # tasks": tests count the two exit lines by those words. No issue
+        # number in the text (#811); this is #673.
         if first_alone:
             # An item of a stopped chunk of several, run alone: the chunk's
             # stop was charged to none of its items, so this is its first.
@@ -1818,22 +2158,22 @@ class _SlotPool:
                 "after the chunk of several it was in had been stopped; that "
                 "worker was sent SIGKILL (pid %s), and the task is run once "
                 "more, alone, on another fresh worker process before it is "
-                "reported (#673).",
+                "reported.",
                 ran, self._bound, pids)
         elif slot.alone:
             get_logger().warning(
                 "A task ran for %.1f s, past the %g s bound "
                 "(ISOCENTER_TASK_TIMEOUT), a second time, alone on a fresh "
                 "worker process; that worker was sent SIGKILL (pid %s), and "
-                "the task is reported as not finished (#673).",
+                "the task is reported as not finished.",
                 ran, self._bound, pids)
         else:
             get_logger().warning(
                 "A task ran for %.1f s, past the %g s bound "
                 "(ISOCENTER_TASK_TIMEOUT); its worker process was sent "
                 "SIGKILL (pid %s), and each of its items is run once more, "
-                "alone, on a fresh worker process before any is reported "
-                "(#673).", ran, self._bound, pids)
+                "alone, on a fresh worker process before any is reported.",
+                ran, self._bound, pids)
 
     # --- exits ------------------------------------------------------------
 
@@ -1913,8 +2253,8 @@ class _SlotPool:
 
 
 class _LostChunk:  # pylint: disable=too-few-public-methods
-    """Stands in for the future of a chunk a broken executor refused, so
-    the chunk is named in `lost` with the ones the dead worker held."""
+    """Stands in for the future of a chunk a broken executor refused, so a
+    death takes the chunk back with the ones the dead worker held."""
 
     def done(self):
         return False
@@ -1967,7 +2307,8 @@ threading._register_atexit(_end_open_slot_pools)  # pylint: disable=protected-ac
 
 
 def _run_on_recycling_pool(func, items, strategy, ordered=False,
-                           task_timeout=None):
+                           task_timeout=None, isolate=False,
+                           retry_alone=True):
     """Runs on one-worker spawned pools, each replaced after N tasks.
 
     Args:
@@ -1978,6 +2319,9 @@ def _run_on_recycling_pool(func, items, strategy, ordered=False,
         ordered (bool): Yield in submission order rather than as workers
             finish.
         task_timeout (Optional[float]): `_SlotPool`'s time bound.
+        isolate (bool): `_SlotPool`'s isolation (#668).
+        retry_alone (bool): `_SlotPool`'s; False stops every worker at the
+            first wait past the bound.
 
     Yields:
         Each result, as workers finish unless `ordered`.
@@ -1995,7 +2339,8 @@ def _run_on_recycling_pool(func, items, strategy, ordered=False,
     pool = _SlotPool(strategy.max_workers,
                      recycle_after=strategy.maxtasksperchild,
                      disable_gc=strategy.disable_gc,
-                     task_timeout=task_timeout)
+                     task_timeout=task_timeout, isolate=isolate,
+                     retry_alone=retry_alone)
     stream = pool.run(func, items, strategy.chunksize, ordered)
     try:
         yield from _tracked(stream, items, strategy)
@@ -2006,7 +2351,7 @@ def _run_on_recycling_pool(func, items, strategy, ordered=False,
         stream.close()
 
 
-def _run_on_new_executor(func, items, strategy):
+def _run_on_new_executor(func, items, strategy, *, task_timeout=None):
     """Runs in a pool created for this call and shut down with it.
 
     A `ThreadPoolExecutor` when the strategy uses threads, else a spawned
@@ -2017,33 +2362,58 @@ def _run_on_new_executor(func, items, strategy):
         items: The items to process.
         strategy (_Strategy): Its worker count, initializer, `chunksize`
             and progress settings apply.
+        task_timeout (Optional[float]): On processes, the seconds the reader
+            may wait on one result before every worker is sent SIGKILL and
+            the stream fails with `_RanPastTheBound` (#673). None, and on
+            threads always: no bound.
 
     Yields:
         Each result, in submission order.
     """
     if strategy.use_threads:
-        executor = concurrent.futures.ThreadPoolExecutor(
-            max_workers=strategy.max_workers)
-    else:
-        # This is the pool that pickles the store, so it is the one #220's
-        # spawn pin was for; `new_spawn_process_pool` holds it.
-        executor = new_spawn_process_pool(strategy.max_workers,
-                                          disable_gc=strategy.disable_gc)
-
-    with executor:
-        try:
+        # Threads wait on every way out, as before: a thread cannot be
+        # ended, and one left running would go on writing to the live
+        # objects it shares (a `redact()` worker writes the instance) after
+        # the call has returned or raised.
+        with concurrent.futures.ThreadPoolExecutor(
+                max_workers=strategy.max_workers) as executor:
             iterator = executor.map(func, items, chunksize=strategy.chunksize)
             yield from _tracked(iterator, items, strategy)
-        finally:
-            # Inside the `with`, and on every way out of it: its exit is
-            # `shutdown(wait=True)`, which would wait for good on a worker
-            # that outlived a broken pool's SIGTERM (#796). A future's
-            # `BrokenProcessPool` is one way out of a broken pool, which
-            # `_trailing_exception` sees only after the `with` exit; a
-            # reader that stops (`GeneratorExit`: `redact()` streams),
-            # Ctrl-C and a task's own exception are others. On a pool that
-            # is not broken, or a thread pool, this costs a `getattr` or two.
-            _end_broken_pool_stragglers(executor)
+        return
+
+    # This is the pool that pickles the store, so it is the one #220's
+    # spawn pin was for; `new_spawn_process_pool` holds it.
+    executor = new_spawn_process_pool(strategy.max_workers,
+                                      disable_gc=strategy.disable_gc)
+    watch = None
+    if task_timeout is not None:
+        watch = _HeadWatch(executor, task_timeout, shared=False)
+    # Whether every result was read. Any other way out (a death,
+    # `_RanPastTheBound`, a reader that stops, Ctrl-C, a task's own
+    # exception) may leave a worker that never returns, and the old `with`
+    # exit, `shutdown(wait=True)`, waited on it for good (#673; X4
+    # carry-over (c)). The pattern is `_ingest_results`' `settled`.
+    settled = False
+    try:
+        iterator = executor.map(func, items, chunksize=strategy.chunksize)
+        if watch is not None:
+            watch.start()
+            iterator = watch.wrap(iterator)
+        yield from _tracked(iterator, items, strategy)
+        settled = True
+    finally:
+        # The watch first: it must not fire on a pool being ended.
+        if watch is not None:
+            watch.close()
+        if settled:
+            # Nothing is in flight: every result was read.
+            executor.shutdown(wait=True)
+        else:
+            # SIGTERM, then SIGKILL `_BROKEN_POOL_GRACE_S` later with one
+            # WARNING, then a shutdown that does not wait. It also ends a
+            # worker that outlived a broken pool's SIGTERM (#796), which
+            # `_end_broken_pool_stragglers` ended here before.
+            stop_process_pool(executor)
 
 
 def run_parallel(
@@ -2063,7 +2433,9 @@ def run_parallel(
     yield_exceptions: bool = False,  # Exceptions come back as values
     strategy: Optional[_Strategy] = None,  # Already resolved by the caller
     ordered: bool = False,  # Submission order on the recycling pool too
-    task_timeout: Optional[float] = None  # Seconds per task (#673)
+    task_timeout: Optional[float] = None,  # Seconds per task (#673)
+    isolate: bool = False,  # A death costs its task alone (#668)
+    retry_alone: bool = True  # False: the first stop is the answer
 ) -> Any:  # Union[List[R], Iterator[R]]
     """
     Executes `func(item)` in parallel using multiple processes or threads.
@@ -2097,7 +2469,8 @@ def run_parallel(
             pool can no longer deliver are over. Only for callers that
             branch on `isinstance(result, Exception)`; by default a raise
             is a raise, because a caller with no such arm must never
-            receive an exception as data. Under `maxtasksperchild`, a
+            receive an exception as data. Under `maxtasksperchild`
+            without `isolate`, a
             worker that dies while the pool runs (killed, or its
             initializer raised) fails the pool with `BrokenProcessPool`,
             yielded last after the results already delivered: at once
@@ -2108,7 +2481,10 @@ def run_parallel(
             line (#888, #885). On any way out other than reading every
             result, each worker is sent SIGTERM, and one still running
             `_BROKEN_POOL_GRACE_S` later is sent SIGKILL and named in one
-            WARNING log line (#860).
+            WARNING log line (#860); the process pool this call builds
+            without `maxtasksperchild` ends the same way (#673). Under
+            `isolate`, `_TaskEndedItsWorker` and `_TaskNotRun` arrive as
+            values in their tasks' places.
         strategy (optional): A `_Strategy` the caller has already
             resolved with `_resolve_strategy`. When given it is used as
             it stands and **every resolution keyword above is ignored**
@@ -2116,7 +2492,8 @@ def run_parallel(
             `disable_gc`, `force_threads`, `show_progress`, `progress`,
             `desc` and `total` -- because the caller has settled them
             already. `executor`, `return_generator`, `yield_exceptions` and
-            `ordered` are not resolution settings and still apply.
+            `ordered`, `task_timeout` and `isolate` are not resolution
+            settings and still apply.
         ordered (bool): If True, results come back in submission order
             on the recycling pool (`maxtasksperchild`), which otherwise
             yields them as workers finish. The shared-executor path
@@ -2125,29 +2502,57 @@ def run_parallel(
             changes nothing there.
         task_timeout (float, optional): Seconds one task may run before
             its worker process is stopped (#673); None, the default, is no
-            bound. The caller passes `resolve_task_timeout()`; only
-            `ingest()` and `export()` do. On the recycling pool a chunk
-            past it is stopped and each of its items run once more alone
-            on a fresh worker, and an item past it again comes back as a
-            `_TaskDidNotFinish` (yielded under `yield_exceptions`, raised
-            otherwise). An item of a chunk of several is charged only with
-            its runs alone, so it is rejected at its second stop alone. On a shared `ProcessPoolExecutor` every worker is
-            sent SIGKILL when the reader has waited on one result for
-            longer, and the stream fails with `_RanPastTheBound`, a
-            `BrokenProcessPool`. Not applied to threads, which cannot be
-            ended, nor to a pool this call builds without
-            `maxtasksperchild`.
+            bound. The caller passes `resolve_task_timeout()`: `ingest()`,
+            `export()`, `redact()`, `audit()` and `scan_pixel_content()`
+            do. On the recycling pool a chunk past it is stopped and each
+            of its items run once more alone on a fresh worker, and an item
+            past it again comes back as a `_TaskDidNotFinish` (yielded
+            under `yield_exceptions`, raised otherwise). An item of a chunk
+            of several is charged only with its runs alone, so it is
+            rejected at its second stop alone. On a shared
+            `ProcessPoolExecutor`, and on the process pool this call builds
+            without `maxtasksperchild`, every worker is sent SIGKILL when
+            the reader has waited on one result for longer, and the stream
+            fails with `_RanPastTheBound`, a `BrokenProcessPool`. Not
+            applied to threads, which cannot be ended.
+        retry_alone (bool): False makes the recycling pool's bound the
+            other pools': the first chunk past `task_timeout` stops every
+            worker and the stream fails with `_RanPastTheBound`, with no
+            item run again alone. `audit()` and `scan_pixel_content()`
+            pass False (owner ruling Q3 on X4); they reach the recycling
+            pool under `ISOCENTER_MAX_TASKS_PER_CHILD`. No effect on the
+            other pools, whose bound already works that way.
+        isolate (bool): If True, and the run is in processes, it runs on
+            the recycling pool whatever `maxtasksperchild` says, and a
+            worker that dies does not end the stream (#668): its tasks are
+            run again, each item of the one it was running alone on a fresh
+            worker after a trivial task. An item that ends that worker too
+            comes back as `_TaskEndedItsWorker`; if two fresh workers in a
+            row cannot run the trivial task, every item left comes back as
+            `_TaskNotRun` (both yielded under `yield_exceptions`, raised
+            otherwise). No effect on threads, which cannot be isolated: a
+            thread that crashes ends the process. Refused with `executor=`.
 
     Returns:
         Union[List[R], Iterator[R]]: The results of the parallel
         execution: a list, or with `return_generator` an iterator that
         does the work as it is consumed.
+
+    Raises:
+        ValueError: `isolate=True` with `executor=`: a caller's pool is not
+            ours to isolate.
     """
     # `redact()` and `import_files` pass `strategy=` so the strategy they
     # report on is the one the dispatch uses, rather than a second
     # resolution that can disagree.
     if progress is not None:
         show_progress = progress
+    if isolate and executor is not None:
+        # Refused, never run unisolated: the caller asked for a death to
+        # cost one task, and a pool it owns would fail the stream instead.
+        raise ValueError(
+            "run_parallel(isolate=True) cannot run on a caller's executor: "
+            "isolation needs the one-worker pools it builds")
 
     if strategy is None:
         strategy = _resolve_strategy(
@@ -2167,11 +2572,13 @@ def run_parallel(
     if executor is not None:
         results = _run_on_shared_executor(executor, func, items, strategy,
                                           task_timeout)
-    elif strategy.maxtasksperchild is not None:
+    elif strategy.maxtasksperchild is not None or (
+            isolate and not strategy.use_threads):
         results = _run_on_recycling_pool(func, items, strategy, ordered,
-                                         task_timeout)
+                                         task_timeout, isolate, retry_alone)
     else:
-        results = _run_on_new_executor(func, items, strategy)
+        results = _run_on_new_executor(func, items, strategy,
+                                       task_timeout=task_timeout)
 
     if yield_exceptions:
         results = _trailing_exception(results)

@@ -1398,8 +1398,10 @@ def test_run_parallels_own_pool_ends_a_worker_that_outlives_its_break(
     `yield_exceptions=True` promises never arrived: `audit()` and
     `redact()` dispatch through this pool.
 
-    Killing mutation: the `_end_broken_pool_stragglers` call in
-    `_run_on_new_executor` deleted.
+    Killing mutation: `_run_on_new_executor`'s exit on a way out with
+    work in flight made `shutdown(wait=True)` again (since X4 it is
+    `stop_process_pool`, which took over from `_end_broken_pool_stragglers`
+    there).
     """
     markers = tmp_path / "markers"
     markers.mkdir()
@@ -1437,8 +1439,9 @@ def test_run_parallels_own_pool_is_reaped_when_its_reader_stops(
     exit's `shutdown(wait=True)` unreaped, which waited for good behind a
     worker that outlived the pool's SIGTERM (review of #861).
 
-    Killing mutation: the reap's `finally` narrowed back to
-    `except BrokenProcessPool`.
+    Killing mutation: `_run_on_new_executor`'s unsettled exit narrowed
+    to `except BrokenProcessPool` (a reader that stops then reaches
+    `shutdown(wait=True)`).
     """
     markers = tmp_path / "markers"
     markers.mkdir()

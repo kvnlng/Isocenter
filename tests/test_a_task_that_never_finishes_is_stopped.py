@@ -112,6 +112,18 @@ def _wedge_at_and_once_at(args):
     return value
 
 
+def _wedge_logging_at(args):
+    """`_wedge_at`, but each run of any item first appends the item's value
+    to `log`, one line per start, across processes."""
+    value, wedge, log = args
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(f"{value}\n")
+    if value == wedge:
+        while True:
+            time.sleep(3600)
+    return value
+
+
 def _sleep_then_return(args):
     value, seconds = args
     time.sleep(seconds)
@@ -485,13 +497,56 @@ def test_without_yield_exceptions_a_task_past_the_bound_raises(
     assert _no_child_left(), multiprocessing.active_children()
 
 
+@pytest.mark.parametrize("chunksize", [1, 3])
+def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
+        tmp_path, caplog, recorded_pools, chunksize):
+    """`retry_alone=False` (owner ruling Q3 on X4, for `audit()` and
+    `scan_pixel_content()`): on the recycling pool the first wait past the
+    bound stops every worker and fails the stream with `_RanPastTheBound`,
+    as on the other pools. No item is run again alone, and no "once more,
+    alone" line is logged. Under `ISOCENTER_MAX_TASKS_PER_CHILD` those two
+    calls run here, and before this they ran the item alone, a second time,
+    and raised `_TaskDidNotFinish` (review round 1 of X4).
+
+    Killing mutations: the flag not passed on to the slot pool (the item is
+    run alone and `_TaskDidNotFinish` is raised); no worker sent SIGKILL at
+    the stop, or only the overdue one (the others end by the exit's
+    SIGTERM, and their exit codes say so).
+    """
+    log = str(tmp_path / "starts.log")
+    items = [(value, 4, log) for value in range(9)]
+    with caplog.at_level(logging.WARNING, logger="isocenter"):
+        outcome = _run_bounded(lambda: parallel.run_parallel(
+            _wedge_logging_at, items, max_workers=2, maxtasksperchild=25,
+            chunksize=chunksize, show_progress=False, task_timeout=BOUND,
+            retry_alone=False), 120)
+
+    assert not outcome["hung"], "the slot pool waited for good"
+    error = outcome.get("error")
+    assert type(error) is parallel._RanPastTheBound, outcome
+    assert error.bound == BOUND
+    with open(log, encoding="utf-8") as handle:
+        starts = handle.read().split()
+    assert starts.count("4") <= 1, starts
+    assert not [r for r in _bound_records(caplog)
+                if "alone" in r.getMessage()], \
+        [r.getMessage() for r in _bound_records(caplog)]
+    assert _gone(recorded_pools), "a worker is still running"
+    # Every worker was sent SIGKILL at the stop, not only the overdue one:
+    # the unfinished exit would end the others with SIGTERM.
+    assert recorded_pools
+    assert [p.exitcode for p in recorded_pools] == \
+        [-signal.SIGKILL] * len(recorded_pools), recorded_pools
+    assert _no_child_left(), multiprocessing.active_children()
+
+
 @pytest.mark.parametrize("ordered", [False, True])
 def test_a_worker_that_dies_on_a_task_run_alone_fails_the_stream(
         tmp_path, recorded_pools, ordered):
     """Item 2 is stopped past the bound, and its run alone ends its worker.
     That is a death like any other (#887): the stream fails with
-    `BrokenProcessPool`, after the results already delivered, and its
-    `lost` names the item run alone by its own index.
+    `BrokenProcessPool`, after the results already delivered. Without
+    `isolate` a death still ends the stream (#668 isolates only when asked).
 
     Killing mutation: a run alone keyed by a tuple sequence that the death
     path or the ordered buffer cannot read (a `TypeError`, or a hang).
@@ -509,7 +564,6 @@ def test_a_worker_that_dies_on_a_task_run_alone_fails_the_stream(
     broken = values[-1]
     assert type(broken) is BrokenProcessPool, values
     assert not [v for v in values[:-1] if isinstance(v, BaseException)], values
-    assert (2, [items[2]]) in broken.lost, broken.lost
     if ordered:
         assert values[:-1] == [0, 1], values
     else:

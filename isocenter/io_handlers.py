@@ -147,10 +147,12 @@ from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
                                   read_one_per_fragment,
                                   refusal_before_decode,
                                   validate_without_the_table)
+from . import parallel as _parallel
 from .parallel import (run_parallel, _resolve_strategy,
                        new_spawn_process_pool, resolve_task_timeout,
                        stop_process_pool, _RanPastTheBound,
-                       _TaskDidNotFinish)
+                       _TaskDidNotFinish, _TaskEndedItsWorker, _TaskNotDone,
+                       _TaskNotRun)
 from .validation import IODValidator
 from .sidecar import SidecarManager
 from .waveform import filter_dangling_annotation_refs
@@ -4598,13 +4600,9 @@ _RAN_PAST_THE_BOUND = (
     "worker process given this file alone, as its first file, did not "
     "return it within the bound either and was stopped")
 
-#: The least time the trivial task ahead of a one-at-a-time round gets,
-#: whatever the bound (#673). It runs on a worker that has only just been
-#: spawned, and a spawn that imports numpy and pydicom has been measured
-#: at seconds under load: starting a process is not reading a file, and a
-#: short bound must not make every file left "not read". No variable;
-#: tests patch it.
-_CANARY_FLOOR_S = 60
+# The least time a one-at-a-time round's trivial task gets is
+# `parallel._CANARY_FLOOR_S`, read there at call time (#668 moved it, so the
+# slot pool's canary and this one have one place to patch).
 
 
 def _failed_result(fp, reason):
@@ -4708,7 +4706,8 @@ def _ingest_results(files, executor, strategy, on_executor_broken=None):
     # one-at-a-time round entered on a death, not on a stop, holds a file
     # no stop has been made on yet, and its first stop is its first.
     stopped_once = set()
-    canary_bound = None if bound is None else max(bound, _CANARY_FLOOR_S)
+    canary_floor = _parallel._CANARY_FLOOR_S  # pylint: disable=protected-access
+    canary_bound = None if bound is None else max(bound, canary_floor)
     pending = list(files)
     first = True
     alone = 0          # > 0: read this many of `pending` one at a time
@@ -4866,7 +4865,7 @@ def _ingest_results(files, executor, strategy, on_executor_broken=None):
                 "An ingest worker process given one file alone was stopped "
                 "past the %g s bound (ISOCENTER_TASK_TIMEOUT); reading that "
                 "file once more, first, on another fresh worker before it is "
-                "reported (#673).", bound)
+                "reported.", bound)
             continue
         if alone and isinstance(failure, _RanPastTheBound):
             # One worker, behind the canary, and this file first: the file
@@ -8760,6 +8759,24 @@ def _verify_readback(path: str, ds, written_pixels=None,
 #: `services.py` writes it, and a string spelled twice is a string that can
 #: be spelled differently once.
 REDACTION_HASH_ATTR = "_ISOCENTER_REDACTION_HASH"
+
+#: The mark `redact()` leaves on an instance it skipped (#668): its
+#: redaction ended the worker it ran on, or did not finish within the time
+#: bound, twice, the second time alone; or no worker could start. Here, beside
+#: the hash, because the export gate (`Session._build_export_plan`) reads it
+#: and `session` writes it. Its value is one of `REDACTION_NOT_DONE_WHY`'s,
+#: which the withhold row quotes; never text from the image, never a path.
+#: An `_`-prefixed key: `_merge` never writes it, and `attributes_json`
+#: keeps it as it keeps the hash. Written directly, never through
+#: `set_attr`, which lower-cases its key.
+REDACTION_NOT_DONE_ATTR = "_ISOCENTER_REDACTION_NOT_DONE"
+
+#: `REDACTION_NOT_DONE_ATTR`'s value for each kind of report the pool makes.
+REDACTION_NOT_DONE_WHY = {
+    _TaskEndedItsWorker: "ended its worker",
+    _TaskDidNotFinish: "did not finish",
+    _TaskNotRun: "not run",
+}
 
 
 #: Icon Image Sequence, in the lowercase-hex spelling item paths use.
@@ -14318,6 +14335,44 @@ def _numeric_arm(vr, value):
     raise ValueError(f"the value fits no numeric arm of {vr}")
 
 
+def _outcome_of_a_task_not_done(marker, read_back_uid=None) -> "ExportOutcome":
+    """The `ExportOutcome` for an instance the pool reports instead of a
+    result (#673, #668): one that did not finish within the bound twice,
+    one whose export ended a fresh worker alone, or one never run because
+    no worker could start.
+
+    Args:
+        marker (_TaskNotDone): The pool's report; its `item` is the
+            `ExportContext`.
+        read_back_uid: As `_outcome_of_a_task_not_finished`.
+
+    Returns:
+        ExportOutcome: In the instance's plan position, keyed on its UID.
+    """
+    if isinstance(marker, _TaskDidNotFinish):
+        return _outcome_of_a_task_not_finished(marker, read_back_uid)
+    if isinstance(marker, _TaskEndedItsWorker):
+        # A worker that died after its rename leaves the whole file, as a
+        # stopped one does (owner ruling Q7 on X4: read back the same way).
+        code = (f" (exit code {marker.exit_code})" if marker.exit_code
+                else "")
+        return _outcome_of_a_stopped_export(
+            marker.item, read_back_uid,
+            f"its export ended the worker process it ran on{code}, the "
+            f"second time alone on a fresh worker process after a trivial "
+            f"task had run on it")
+    # `_TaskNotRun`: nothing ran, so nothing was written and nothing was
+    # handed to a plugin. One row per instance, as #654 has one per file.
+    ctx = marker.item
+    return ExportOutcome(
+        ok=False, output_path=getattr(ctx, "output_path", None),
+        sop_instance_uid=getattr(getattr(ctx, "instance", None),
+                                 "sop_instance_uid", None),
+        error=("it was not written: no worker process could start, so its "
+               "export was not run"),
+        position=getattr(ctx, "position", None), handed=False)
+
+
 def _outcome_of_a_task_not_finished(stopped,
                                     read_back_uid=None) -> "ExportOutcome":
     """The `ExportOutcome` for an instance whose export did not finish
@@ -14346,7 +14401,27 @@ def _outcome_of_a_task_not_finished(stopped,
         path; its UID and plan position either way, and `handed` True for
         a plugin's instance.
     """
-    ctx = stopped.item
+    return _outcome_of_a_stopped_export(
+        stopped.item, read_back_uid,
+        f"its export did not finish within the {stopped.bound:g} s bound "
+        f"(ISOCENTER_TASK_TIMEOUT) twice, the second time alone on a fresh "
+        f"worker process, and each worker it ran on was stopped")
+
+
+def _outcome_of_a_stopped_export(ctx, read_back_uid,
+                                 stopped_text) -> "ExportOutcome":
+    """The outcome for an instance whose worker never answered, stopped at
+    the bound or dead (#673, #668): the one read-back both share.
+
+    Args:
+        ctx (ExportContext): The instance's context.
+        read_back_uid: As `_outcome_of_a_task_not_finished`.
+        stopped_text (str): What happened, beginning "its export".
+
+    Returns:
+        ExportOutcome: Counted as written with a warning when the file at
+        its planned path holds its UID; failed otherwise.
+    """
     writer = getattr(ctx, "writer", None)
     refused = getattr(ctx, "refusal", None) is not None
     # A plugin's instance counts as handed (owner ruling Q-A on #783): the
@@ -14361,10 +14436,6 @@ def _outcome_of_a_task_not_finished(stopped,
     output_path = getattr(ctx, "output_path", None)
     uid = getattr(getattr(ctx, "instance", None), "sop_instance_uid", None)
     position = getattr(ctx, "position", None)
-    stopped_text = (f"its export did not finish within the {stopped.bound:g} "
-                    f"s bound (ISOCENTER_TASK_TIMEOUT) twice, the second "
-                    f"time alone on a fresh worker process, and each worker "
-                    f"it ran on was stopped")
     if writer is not None:
         what = ("the exporter was handed its dataset, and what it wrote or "
                 "kept of it is not known")
@@ -14992,13 +15063,19 @@ class DicomExporter:
             # Read here, once per export (#673). It reaches the recycling
             # pool `session.export()` always asks for; `write_tree()`'s
             # pool takes none (it is threads on a free-threaded build).
-            task_timeout=resolve_task_timeout())
-        # An instance not written in time, twice, comes back from the pool
-        # as `_TaskDidNotFinish` holding its context: an outcome naming it,
-        # in its place in the plan, so its row is keyed on its UID and not
+            task_timeout=resolve_task_timeout(),
+            # A worker that dies costs its instance alone (#668): the rest
+            # are written, and the one that ends a fresh worker alone is
+            # named. Not with a caller's executor, which is not ours to
+            # isolate (tests hand one in).
+            isolate=executor is None)
+        # An instance the pool reports instead of a result (not written in
+        # time twice, ended its worker alone, or never run) comes back as a
+        # `_TaskNotDone` holding its context: an outcome naming it, in its
+        # place in the plan, so its row is keyed on its UID and not
         # UNKNOWN.
-        results = (_outcome_of_a_task_not_finished(r, read_back_uid)
-                   if isinstance(r, _TaskDidNotFinish) else r
+        results = (_outcome_of_a_task_not_done(r, read_back_uid)
+                   if isinstance(r, _TaskNotDone) else r
                    for r in results)
 
         # Two passes -- see the note in `write_tree`.
