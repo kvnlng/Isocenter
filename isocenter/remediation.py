@@ -2283,11 +2283,11 @@ class RemediationService:
                 # siblings, with the record to say so: the end state the
                 # check above reads as already there, so it is read the
                 # same way when this pass has just put it there. Without
-                # this, a file re-ingested into a study an earlier pass
-                # renamed, whose patient findings name the empty patient
-                # ingest created rather than this owner, fell to the
-                # not-handed branch below and read IDENTIFIED beside a
-                # re-audit that raised nothing (#894).
+                # this, a file of a study an earlier pass renamed, whose
+                # patient findings name another patient object (a kept
+                # report, or a 1.0.x store's empty patient, #1065), fell
+                # to the not-handed branch below and read IDENTIFIED
+                # beside a re-audit that raised nothing (#894, #1072).
                 return ""
         field = next(f for f, t in self.ENTITY_FIELD_TAGS.items() if t == tag)
         handed = bool({(id(owner), field), (None, field)} & self._owners_handed)

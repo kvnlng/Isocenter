@@ -21,6 +21,30 @@ _MERGE_STATUS_RANK = {
 }
 
 
+def _least_assured_record(members) -> Optional[Tuple[PhiStatus, object]]:
+    """The least-assured status recorded on any member, and its policy.
+
+    Read off the raw record, stale or not, so a status an edit (or a
+    merge) left behind still counts as recorded. A member whose raw
+    status is None or UNSCANNED records nothing (the line
+    `session._holds_no_recorded_status` draws). `max` keeps the first of
+    equals, in `members` order.
+
+    Args:
+        members (list): The patients of one merge group.
+
+    Returns:
+        tuple: `(status, policy)`, or None when no member holds a
+        recorded status.
+    """
+    recorded = [m for m in members
+                if m._phi_status not in (None, PhiStatus.UNSCANNED)]
+    if not recorded:
+        return None
+    left = max(recorded, key=lambda m: _MERGE_STATUS_RANK[m._phi_status])
+    return left._phi_status, left._phi_status_policy
+
+
 class DicomStore:
     """
     Root of the Object Graph + Persistence Logic.
@@ -48,8 +72,13 @@ class DicomStore:
         other object is removed from `patients` with its `studies` emptied.
         The survivor's status becomes the least assured of the group's
         (IDENTIFIED > UNSCANNED > REMEDIATED > CLEARED) under that member's
-        policy, recorded only when it differs. Logs one INFO line with the
-        counts.
+        policy, recorded only when it differs. Where that is UNSCANNED and
+        some member holds a recorded status (stale or not), the survivor is
+        instead left the least assured of those records, under its
+        member's policy, and moved off its revision, so it reads UNSCANNED
+        as an entity edited after its scan does and the store keeps the
+        status in `phi_status_edited` (#1074); a survivor already left
+        exactly that is not touched. Logs one INFO line with the counts.
 
         Args:
             drain: Called once, only when there is something to merge,
@@ -97,7 +126,29 @@ class DicomStore:
                 other.studies.clear()
                 dropped.add(id(other))
                 merged += 1
-            if (survivor.phi_status is not status
+            left = (_least_assured_record(members)
+                    if status is PhiStatus.UNSCANNED else None)
+            if left is not None:
+                # A status a scan or a pass recorded on a member is left
+                # behind, not erased (#1074). Recording the group's
+                # UNSCANNED here wrote a status with no policy over the
+                # member's REMEDIATED: the store kept no
+                # `phi_status_edited`, a reopen read raw None, and grade
+                # condition 9 said "no PHI status is recorded on it" of a
+                # patient a pass had stamped. Record, then move the
+                # revision, as `Session._keep_stale` and
+                # `persistence._restore_statuses` do: it reads UNSCANNED,
+                # condition 8 counts it. Read off the raw record of
+                # **every** member, not the survivor's: when the survivor
+                # is the one never scanned, the stamped record would
+                # otherwise go away with the dropped member.
+                left_status, left_policy = left
+                if not (survivor._phi_status is left_status
+                        and survivor._phi_status_policy == left_policy
+                        and survivor.phi_status is PhiStatus.UNSCANNED):
+                    survivor.record_phi_status(left_status, policy=left_policy)
+                    survivor.mark_modified()
+            elif (survivor.phi_status is not status
                     or survivor.phi_status_policy != policy):
                 survivor.record_phi_status(status, policy=policy)
         self.patients[:] = [p for p in self.patients if id(p) not in dropped]

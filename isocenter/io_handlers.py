@@ -5020,7 +5020,12 @@ def _plan_patient_link(patient_map, meta, owner) -> _PatientLink:
       (`_its_key_is_in_use`); otherwise the file links under the ID-less
       patient and the plan says it owes the `WARNING` row. Neither branch
       creates an empty patient.
-    - **Otherwise**: the patient with the file's ID, created if need be.
+    - **A Patient ID, and the study is held**: the holder, as it stands.
+      #745 declined every holder that does not hold this ID or this
+      store's pseudonym of it, so a late series of a study `anonymize()`
+      renamed joins the `ANON_` patient and creates no patient (#1072).
+    - **Otherwise** (no one holds the study): the patient with the file's
+      ID, created if need be.
 
     Nothing here changes `patient_map`, a patient or the store.
 
@@ -5049,6 +5054,21 @@ def _plan_patient_link(patient_map, meta, owner) -> _PatientLink:
         if existing is None:
             return _PatientLink("rekey", owner, owner, False)
         return _PatientLink("merge", owner, existing, False)
+    elif owner is not None:
+        # The study's holder is this file's patient: #745 has already
+        # declined a file whose Patient ID names another patient
+        # (`_held_by_another_patient`), so a holder reaching here holds
+        # this ID or this store's pseudonym of it. Falling through to
+        # `patient_map.get(pid)` found no patient under the source ID of a
+        # study `anonymize()` had renamed, and built one: the file went
+        # into the holder's study, and the new patient held nothing
+        # (#1072, #1065) -- counted by the report, raised by `audit()`,
+        # locked as 0 instances. **The order trap:** `owner` is read
+        # through the same `_held_under` key #745's check reads above the
+        # sidecar write. Let the two lookups differ (one under the source
+        # UID, one under the replacement) and this arm links a file under
+        # a holder #745 never compared.
+        return _PatientLink("held", None, owner, False)
     pat = patient_map.get(pid)
     if pat is None:
         return _PatientLink("new", None, None, False)

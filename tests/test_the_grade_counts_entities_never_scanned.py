@@ -226,10 +226,10 @@ PASS, RR = "PASS", "REVIEW_REQUIRED"
 SHAPES = {
     # A passed and saved, B ingested after it, exported with no scan since.
     "r1-new-study": (dict(first=[A], later=[B_STUDY]), [RR], (1, 1, 1)),
-    # `patients 1` here is #1065's empty patient, not a designed count:
-    # see `test_a_late_series_of_a_passed_study_is_counted`. It moves to
-    # `(0, 0, 1)` when #1065 is fixed.
-    "r2-new-series": (dict(first=[A], later=[B_SERIES]), [RR], (1, 0, 1)),
+    # `patients 0`: the late file joins the `ANON_` patient, which holds
+    # the pass's status, and no patient is created beside it (#1065,
+    # #1072); `patients 1` here was that empty patient.
+    "r2-new-series": (dict(first=[A], later=[B_SERIES]), [RR], (0, 0, 1)),
     "e01-new-patient": (dict(first=[A], later=[B_PATIENT]), [RR], (1, 1, 1)),
     "e06-profile-none": (dict(first=[A], later=[B_STUDY], config=NONE_CONFIG),
                          [RR], (1, 1, 1)),
@@ -346,13 +346,10 @@ def test_a_late_series_of_a_passed_study_is_counted(tmp_path):
     source's.
 
     The study is A's and holds a status, so `studies 0`; the instance is
-    the late one. `patients 1` is NOT a designed count: this ingest leaves
-    a second patient in the store under the source Patient ID, holding no
-    studies (#1065), and condition 9 counts it because it is a patient
-    with no recorded status. When #1065 is fixed this line reads
-    `patients 0` and this assertion moves with it. `audit()` records a
-    status on that patient too, so the line's "`audit()` reads it" is true
-    of it.
+    the late one. The patient is A's too: the late file is linked under
+    the patient holding its study, so `patients 0`. Until #1072 this
+    ingest also left a second patient under the source Patient ID holding
+    no studies, and condition 9 counted it (#1065).
     """
     _write(tmp_path / "a", "a.dcm", **A)
     _write(tmp_path / "b", "b.dcm", **B_SERIES)
@@ -363,11 +360,11 @@ def test_a_late_series_of_a_passed_study_is_counted(tmp_path):
         session.ingest(str(tmp_path / "b"))
         session.export(str(tmp_path / "out"), use_compression=False)
         grade, reasons, _ = _report(session, tmp_path)
-        assert sorted(len(p.studies) for p in session.store.patients) == [0, 1]
+        assert sorted(len(p.studies) for p in session.store.patients) == [1]
         session.audit()
         _, after_audit, _ = _report(session, tmp_path, "after-audit.md")
 
-    assert grade == RR and reasons == [_never(1, 0, 1)]
+    assert grade == RR and reasons == [_never(0, 0, 1)]
     [late] = [ds for ds in _exported(tmp_path / "out") if ds.AccessionNumber == ACC_B]
     assert late.PatientID.startswith("ANON_") and "Zyxwvut" not in str(late.PatientName)
     # Not the Study Date either: the export stamps the study's, shifted.

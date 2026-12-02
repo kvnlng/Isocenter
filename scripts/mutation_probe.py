@@ -470,7 +470,7 @@ TARGETS = {
                                   "tests/test_a_report_acts_on_the_live_graph.py",
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
-    "isocenter/io_handlers.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/io_handlers.py": (["tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                                   "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
                                   "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
                                   "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
@@ -804,7 +804,7 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/session.py": (["tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                               "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056
                               "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session
@@ -1118,7 +1118,7 @@ TARGETS = {
     # survives: no reader, no contract -- equivalent.
     #
     # Cost: ~1.8 h of a default run as an upper bound.
-    "isocenter/entities.py": (["tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
+    "isocenter/entities.py": (["tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
                                "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
                                "tests/test_a_one_bit_file_keeps_its_declared_frames.py",  # #1094: a 1-bit excess keeps the declared frames
                                "tests/test_write_str_if_changed_reads_the_code_string_spelling.py",  # #1084

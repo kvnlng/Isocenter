@@ -5553,6 +5553,10 @@ class DicomSession:
 
         - A remediation wrote a value that the lock would capture
           (`ANONYMIZED`, `ANON_...`, a rule's `value:`, a shifted date).
+          Where other instances still hold an original in a tag that the
+          message drops (a series ingested after the pass), the message
+          counts both. On a first lock it says that the lock it names
+          stashes those tags for none of them; a re-lock names no lock.
         - `anonymize()` emptied or removed a tag that the lock names, on
           any of the patient's instances. The message names the
           `tags_to_lock` that works without that tag. Where other instances
@@ -6044,16 +6048,102 @@ class DicomSession:
                     return True
             return False
 
+        def replacement_counts(dropped):
+            """Per instance, over `dropped`: how many a pass wrote, and how
+            many still hold an original. For the replacement refusal only.
+
+            **Each instance's own record, never `written_by_a_pass`.**
+            That asks every instance of the patient about a name or ID an
+            instance has no copy of, which answers whether the patient is
+            refused, not how many instances a pass reached (review of
+            #1061; the blank-tag refusal's `left` below is the same
+            rule). An instance is written when a dropped tag holds a
+            replacement constant, or its own copy (present, or absent for
+            a tag the patient does not stand in for) is one its own
+            record or date shift vouches for. It is holding when a dropped
+            tag holds what the lock would stash, non-blank, no constant,
+            and vouched by nothing: its own record for a copy, and for a
+            name or ID taken from the patient, no instance of the patient
+            (the patient's value is one value, asked once per tag). A
+            source's own blank is neither, so the two need not add up.
+
+            Args:
+                dropped (list): The tags the refusal's advice drops.
+
+            Returns:
+                tuple: `(written, holding)`, instance counts.
+            """
+            from_patient_vouched = {}
+            written = holding = 0
+            for inst in instances:
+                wrote = held = False
+                for tag in dropped:
+                    val, from_patient = captured(inst, tag)
+                    blank = not str(val if val is not None else "").strip()
+                    if not blank and (_is_replacement_name(val)
+                                      or _is_replacement_id(val)):
+                        wrote = True
+                        continue
+                    if from_patient:
+                        if blank:
+                            continue
+                        if tag not in from_patient_vouched:
+                            from_patient_vouched[tag] = any(
+                                vouches(other, tag, val, False)
+                                for other in instances)
+                        held = held or not from_patient_vouched[tag]
+                        continue
+                    if vouches(inst, tag, val, blank):
+                        wrote = True
+                    elif not blank:
+                        held = True
+                written += wrote
+                holding += held
+            return written, holding
+
         for record, members in groups:
             for tag, val in record.items():
                 if not (str(val).strip() and is_replacement(tag, val, members)):
                     continue
                 shown = ("a replacement Patient ID"
                          if tag == "0010,0020" or str(val) == patient_id else repr(val))
-                opening = ("lock_identities: this patient already "
-                           f"carries a replacement in {tag} ({shown}), so there "
-                           "is no original identity left to stash. ")
-                # **A re-lock keeps the message it has had since #492.**
+                where = ("lock_identities: this patient already "
+                         f"carries a replacement in {tag} ({shown})")
+                opening = where + (", so there is no original identity left "
+                                   "to stash. ")
+                # Both arms drop the same tags: every tag holding a
+                # replacement in any value-set, and every tag the pass
+                # emptied or removed, which the blank-tag refusal below
+                # would refuse next (#593).
+                replaced = {t for rec, mem in groups for t, v in rec.items()
+                            if str(v).strip() and is_replacement(t, v, mem)}
+                emptied = set(blanked_tags())
+                dropped = [t for t in dict.fromkeys(tags_to_lock)
+                           if t in replaced or t in emptied]
+                # **A patient part of which a pass wrote is counted
+                # (#1069).** A series ingested after `anonymize()` holds
+                # every original beside an instance holding the pass's
+                # values, and "no original identity left to stash" is
+                # false of it. Same treatment as #594's blank-tag refusal:
+                # counts and tags, no value; with nothing held, the
+                # sentence it has had, byte for byte.
+                written, holding = replacement_counts(dropped)
+                counted = None
+                if holding:
+                    one = len(dropped) == 1
+                    named = (dropped[0] if one else
+                             "one or more of " + ", ".join(dropped))
+                    counted = (
+                        f"{where}. anonymize() replaced, emptied or removed "
+                        f"{named} on {written} of this patient's "
+                        f"{len(instances)} instances, and "
+                        f"{'it' if one else 'one or more of them'} still holds "
+                        f"an original on {holding}, "
+                        + ("so the lock would stash an original for some "
+                           "instances and none for others. " if one else
+                           "so the lock would not stash an original in each "
+                           "of them for every instance. "))
+                # **A re-lock keeps the advice it has had since #492.**
                 # Where the patient already carries a token of ours,
                 # dropping the replaced tags is refused by the loss check
                 # below ("would replace it with nothing"), so no list
@@ -6064,11 +6154,19 @@ class DicomSession:
                 # is still raised before any token is opened, so a
                 # patient carrying a token 1.x cannot read *and* a
                 # replacement meets this one first, as before.
+                #
+                # Over a patient some instance of which still holds an
+                # original, the opening is the counted one (#1069) and the
+                # advice is the same (owner ruling X9-Q5, "Count, no
+                # path"): the only path that runs today --
+                # `recover_patient_identity(restore=True)`, lock, pass --
+                # writes the token's name, birth date and sex over the
+                # late instance's own, so naming it would advise a loss.
                 if carries_a_token_of_ours():
                     raise RuntimeError(
-                        opening + "Lock identities before anonymize(), and do "
-                        "not re-lock a patient after it; the token this call "
-                        "would have written is unchanged.")
+                        (counted or opening) + "Lock identities before "
+                        "anonymize(), and do not re-lock a patient after it; "
+                        "the token this call would have written is unchanged.")
                 # A first lock (#593): the only way to follow "before
                 # anonymize()" after it has run is to drop the tag, so
                 # the advice is the caller's `tags_to_lock` less every
@@ -6080,12 +6178,29 @@ class DicomSession:
                 # promise that the advised call succeeds: the rarer
                 # refusals below can still meet it, each with its own
                 # advice.
-                replaced = {t for rec, mem in groups for t, v in rec.items()
-                            if str(v).strip() and is_replacement(t, v, mem)}
-                emptied = set(blanked_tags())
-                dropped = [t for t in dict.fromkeys(tags_to_lock)
-                           if t in replaced or t in emptied]
                 rest = [t for t in tags_to_lock if t not in dropped]
+                if counted is not None:
+                    # #594's words: the advised lock stashes the dropped
+                    # tags for no instance, so the originals still there
+                    # are in no token. Not #593's "names no tag that still
+                    # holds an original" when nothing is left: the dropped
+                    # tags still hold one.
+                    one = len(dropped) == 1
+                    advice = (
+                        f"To lock this patient now without "
+                        f"{'it' if one else 'them'}, call lock_identities("
+                        f"<its Patient ID>, tags_to_lock={rest!r}), which "
+                        f"stashes {'it' if one else 'them'} for no instance: a "
+                        f"value {'it still holds' if one else 'they still hold'} "
+                        "would be in no token, and could not be recovered if a "
+                        "later anonymize() replaces, empties or removes it "
+                        "there too"
+                        if rest else
+                        "tags_to_lock names no other tag, so there is nothing "
+                        "else to lock")
+                    raise RuntimeError(
+                        f"{counted}{advice}; the token this call would have "
+                        "written is unchanged.")
                 advice = (f"To lock this patient now without {', '.join(dropped)}, "
                           f"call lock_identities(<its Patient ID>, tags_to_lock={rest!r})"
                           if rest else
@@ -6330,6 +6445,41 @@ class DicomSession:
                           if rest else
                           "tags_to_lock names no other tag, so there is nothing "
                           "else to lock")
+                if not left:
+                    # **No instance is blank by its own record (#1070).**
+                    # Then every blanked tag is a name or ID an instance
+                    # has no copy of, named because the patient's own
+                    # value is blank and a record of a pass on some
+                    # instance vouches for that blank (`patient_vouched`)
+                    # -- an inference from another instance, which a hand
+                    # edit can make stale. "On 0 of N" gave no reason for
+                    # the refusal, so the sentence says what was found:
+                    # the patient's blank, the record behind it, and how
+                    # many instances take it for want of a copy. `left`
+                    # is not widened to count them: that is the fold the
+                    # comment above forbids.
+                    taken = sum(any(inst.attributes.get(tag) is None
+                                    for tag in blanked)
+                                for inst in instances)
+                    held, takes = (("holds", "takes") if taken == 1
+                                   else ("hold", "take"))
+                    found = (
+                        f"is blank, and a record anonymize() left on one or "
+                        f"more of its instances vouches for that blank; "
+                        f"{taken} of its {len(instances)} instances {held} no "
+                        f"copy of it and {takes} the patient's, and it still "
+                        f"holds a value on {holding}"
+                        if one else
+                        f"are blank, and records anonymize() left on its "
+                        f"instances vouch for those blanks; {taken} of its "
+                        f"{len(instances)} instances {held} no copy of one or "
+                        f"more of them and {takes} the patient's, and one or "
+                        f"more of them still holds a value on {holding}")
+                    raise RuntimeError(
+                        f"lock_identities: this patient's own "
+                        f"{' and '.join(blanked)} {found}, {uneven}. "
+                        f"{advice}; the token this call would have written is "
+                        "unchanged.")
                 raise RuntimeError(
                     f"lock_identities: anonymize() emptied or removed {named} on "
                     f"{left} of this patient's {len(instances)} instances, and "
