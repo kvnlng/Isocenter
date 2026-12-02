@@ -66,7 +66,8 @@ from .parallel import (run_parallel, _env_int, _resolve_strategy,
                        resolve_max_workers, new_spawn_process_pool,
                        progress_bar, _end_broken_pool_stragglers,
                        resolve_task_timeout, _RanPastTheBound, _TaskNotDone,
-                       _TaskEndedItsWorker, _TaskDidNotFinish)
+                       _TaskEndedItsWorker, _TaskDidNotFinish,
+                       _narrowed_width)
 from .configuration import (IsocenterConfiguration, FlowList, _policy_base_label,
                             _scan_policy_for, _deid_method_value)
 from ._version import __version__
@@ -7717,6 +7718,20 @@ class DicomSession:
         # that cannot run is refused whether or not it had work to do.
         _report_processes_lever_on_a_memory_store(
             self.store_backend.db_path, strategy)
+        # One read of the open-file limit for the whole pass (#1209), on the
+        # object every dispatch of this `redact()` is built from: the
+        # `burned_in_text` read, the zone pass, and the "Executing using N
+        # workers" line and its INFO line, which read `strategy.max_workers`
+        # and so name the width the recycling pool will run (#384: never
+        # derived a second time at the print site). Processes only: a
+        # thread holds no descriptor of its own. After the refusal above,
+        # so a refused call says nothing about a pool it never builds. The
+        # pool narrows again, and warns again, only if the room shrinks
+        # before it starts.
+        if not strategy.use_threads:
+            strategy = dataclasses.replace(
+                strategy, max_workers=_narrowed_width(
+                    strategy.max_workers, alone_possible=True))
 
         # The project secret each redacted UID is derived under,
         # read once, in the parent, and handed to task preparation: no
