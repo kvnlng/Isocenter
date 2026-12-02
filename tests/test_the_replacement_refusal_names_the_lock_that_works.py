@@ -207,7 +207,20 @@ def test_a_replacement_on_a_later_study_is_dropped_from_the_advice(tmp_path):
         instances[1].set_attr("0008,0050", "PASS-OUTPUT")
         message = _refusal(session, PID)
         rest = [tag for tag in _DEFAULT_TAGS_TO_LOCK if tag != "0008,0050"]
+        # The first study still holds `ACC-ONE`, so since #1069 the
+        # sentence counts (1 of 2 written, 1 holding) in place of "no
+        # original identity left to stash";
+        # `test_the_replacement_refusal_counts_a_mixed_patient.py` holds the
+        # rest. The advised list is #593's, unchanged.
         assert message == (
-            OPENING.format(tag="0008,0050", shown="'PASS-OUTPUT'")
-            + ADVICE.format(dropped="0008,0050", rest=rest))
+            "lock_identities: this patient already carries a replacement in "
+            "0008,0050 ('PASS-OUTPUT'). anonymize() replaced, emptied or "
+            "removed 0008,0050 on 1 of this patient's 2 instances, and it "
+            "still holds an original on 1, so the lock would stash an original "
+            "for some instances and none for others. To lock this patient now "
+            f"without it, call lock_identities(<its Patient ID>, "
+            f"tags_to_lock={rest!r}), which stashes it for no instance: a value "
+            "it still holds would be in no token, and could not be recovered "
+            "if a later anonymize() replaces, empties or removes it there too; "
+            "the token this call would have written is unchanged.")
         assert len(session.lock_identities(PID, tags_to_lock=_advised(message))) == 2
