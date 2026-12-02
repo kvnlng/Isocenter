@@ -5021,8 +5021,8 @@ def _plan_patient_link(patient_map, meta, owner) -> _PatientLink:
       patient and the plan says it owes the `WARNING` row. Neither branch
       creates an empty patient.
     - **A Patient ID, and the study is held**: the holder, as it stands.
-      #745 declined every holder that does not hold this ID or this
-      store's pseudonym of it, so a late series of a study `anonymize()`
+      Every holder that does not hold this ID or this store's pseudonym
+      of it was declined (#745), so a late series of a study `anonymize()`
       renamed joins the `ANON_` patient and creates no patient (#1072).
     - **Otherwise** (no one holds the study): the patient with the file's
       ID, created if need be.

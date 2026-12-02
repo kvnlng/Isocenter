@@ -6052,12 +6052,12 @@ class DicomSession:
             """Per instance, over `dropped`: how many a pass wrote, and how
             many still hold an original. For the replacement refusal only.
 
-            **Each instance's own record, never `written_by_a_pass`.**
-            That asks every instance of the patient about a name or ID an
-            instance has no copy of, which answers whether the patient is
-            refused, not how many instances a pass reached (review of
-            #1061; the blank-tag refusal's `left` below is the same
-            rule). An instance is written when a dropped tag holds a
+            Each instance's own record is read, never
+            `written_by_a_pass`. That asks every instance of the patient
+            about a name or ID an instance has no copy of, which answers
+            whether the patient is refused, not how many instances a pass
+            reached (the review of #1061; the blank-tag refusal's `left`
+            below is the same rule). An instance is written when a dropped tag holds a
             replacement constant, or its own copy (present, or absent for
             a tag the patient does not stand in for) is one its own
             record or date shift vouches for. It is holding when a dropped
