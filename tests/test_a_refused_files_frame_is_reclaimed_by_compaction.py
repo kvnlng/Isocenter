@@ -27,8 +27,8 @@ A store with **nothing** live is pinned too (#996, owner ruling X10-Q8,
 "Reclaim them"). Until 1.1 `compact()` returned early when no blob row
 named a live instance, so the refused file alone, or an image whose
 instance or patient was removed, kept its 22273 bytes; the rule now runs
-whatever is live, and returns early only with no live row, no orphan row
-and an empty file. Reordering ingest to link before it appends is not done
+whatever is live, and returns early only with no live row and either no
+file, or no orphan row and an empty file. Reordering ingest to link before it appends is not done
 here (it belongs with an interrupted ingest).
 """
 import os
@@ -284,3 +284,24 @@ def test_a_file_ingested_after_the_reclaim_reads_back(tmp_path, monkeypatch):
         instance.unload_pixel_data()
         np.testing.assert_array_equal(instance.get_pixel_data(),
                                       pydicom.dcmread(good).pixel_array)
+
+
+def test_a_missing_sidecar_beside_orphan_rows_is_left_as_it_is(tmp_path):
+    """F5 (review of #1235). No live row, an orphan row, and no sidecar
+    file. Before #996 the early return on "no live row" answered `{}`
+    here; #996's rule asked the file's size outside its guard and raised
+    `FileNotFoundError`. A missing file holds nothing to reclaim, so the
+    answer is `{}` again, the row is kept and no file is made."""
+    write_ct(tmp_path / "in" / "a.dcm", "GOOD-996", 996)
+    with Session(str(tmp_path / "s.db")) as session:
+        session.ingest(str(tmp_path / "in"))
+        session.save(sync=True)
+        with sqlite3.connect(str(tmp_path / "s.db")) as conn:
+            conn.execute("DELETE FROM instances")
+        conn.close()
+        assert [held for _kind, _length, held in _blobs(tmp_path)] == [0], (
+            "setup: one orphan row")
+        os.remove(str(tmp_path / "s_pixels.bin"))
+        assert session.store_backend.compact_sidecar() == {}
+        assert not os.path.exists(str(tmp_path / "s_pixels.bin"))
+        assert [held for _kind, _length, held in _blobs(tmp_path)] == [0]

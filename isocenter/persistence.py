@@ -5742,14 +5742,17 @@ class SqliteStore:
             Dict[str, Tuple[int, int]]: SOP Instance UID -> new
             `(offset, length)`, for top-level pixel blobs only; empty when
             nothing is live. The file is then rewritten empty, unless it
-            was empty with no blob row, when it is left as it is (#996).
+            was empty with no blob row, when it is left as it is (#996),
+            or is missing, when no file is made and every blob row is
+            kept.
 
         Raises:
             sqlite3.Error: Propagated from `_read_blob_index()` when the
                 index read fails, before the rewrite starts; the sidecar
                 is untouched and there is nothing to discard.
             OSError: Propagated from `os.path.getsize` on the sidecar,
-                before the rewrite starts; the sidecar is untouched.
+                before the rewrite starts (a missing sidecar raises here
+                when a blob row is live); the sidecar is untouched.
             Exception: Any failure rewriting the file, swapping it in or
                 updating the database, re-raised after the working files
                 are discarded.
@@ -5774,10 +5777,14 @@ class SqliteStore:
         # this return kept them for good (#996). The rewrite below handles
         # an empty `live_rows` already: it writes an empty file and an
         # empty update.
-        # A missing file holds nothing either, and returned here before.
-        if (not live_rows and not orphan_ids
-                and not (os.path.exists(self.sidecar_path)
-                         and os.path.getsize(self.sidecar_path))):
+        # A missing file holds nothing either, and returned here before
+        # #996 whatever orphan rows the database held: with no live row it
+        # still does, and the rows stay. With a live row the size read
+        # below raises, as it did before.
+        if not live_rows and (
+                not os.path.exists(self.sidecar_path)
+                or (not orphan_ids
+                    and not os.path.getsize(self.sidecar_path))):
             self.logger.info("Sidecar holds nothing. Compaction skipped.")
             return {}
 
