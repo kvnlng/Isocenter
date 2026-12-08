@@ -66,6 +66,7 @@ FROZEN_SESSION_METHODS = {
         "patient_ids, auto_persist_chunk_size=0, tags_to_lock=None, "
         "*, persist=False, verbose=True"),
     "recover_patient_identity": "patient_id, restore=True",
+    "discard_identity_tokens": "patient_id",
     "redact": "show_progress=True, force=False",
     "redact_by_machine": "serial_number, roi",
     "scan_pixel_content": "serial_number=None",
@@ -90,7 +91,7 @@ FROZEN_DICOM_EXPORT_OPTIONS = (
     "patient_ids=None, show_progress=True, subset=None, verify_readback=False")
 
 #: stability.md's second table, "Other frozen callables" (#26): every
-#: tier-1 callable that is not one of `Session`'s 28 methods, spelled as
+#: tier-1 callable that is not one of `Session`'s 29 methods, spelled as
 #: `_spell` spells it and keyed `Owner.name`. Until #26 these were pinned
 #: by `callable()` alone, so a renamed or re-defaulted parameter on any of
 #: them was green -- a tier-1 method with unpinned parameters is not
@@ -1097,7 +1098,8 @@ SESSION_PAGE_ORDER = [
     "ingest", "save", "examine", "create_config", "load_config",
     "preview_config", "audit", "auto_remediate_config", "anonymize",
     "enable_reversible_anonymization", "lock_identities",
-    "lock_identities_batch", "recover_patient_identity", "redact",
+    "lock_identities_batch", "recover_patient_identity",
+    "discard_identity_tokens", "redact",
     "redact_by_machine", "scan_pixel_content", "discover_redaction_zones",
     "reconcile_private_tags", "export", "export_dataframe",
     "get_cohort_report", "phi_status_summary", "generate_report",

@@ -5826,8 +5826,9 @@ class DicomSession:
                     "identity token this library wrote, which a key created "
                     "here could not open and a lock would replace. Enable "
                     "reversible anonymization with the key the identities "
-                    "were locked with; no key was created, and the token this "
-                    "call would have written is unchanged.") from None
+                    "were locked with, or remove the tokens no key opens with "
+                    "discard_identity_tokens(); no key was created, and the "
+                    "token this call would have written is unchanged.") from None
         self.reversibility_service._use_key(self.key_manager._key_for_planning())
 
     def _commit_lock_key(self, plans) -> bool:
@@ -6343,8 +6344,10 @@ class DicomSession:
                         "token in the layout Isocenter wrote before 1.0, "
                         "which 1.x does not read, and this lock would "
                         "replace it; recover it with Isocenter 0.9.x and the "
-                        "key it was locked with. The token this call would "
-                        "have written is unchanged.") from None
+                        "key it was locked with, or remove it with "
+                        "discard_identity_tokens() to lock this patient "
+                        "again. The token this call would have written is "
+                        "unchanged.") from None
                 if content is not None:
                     carrying.setdefault(content, []).append(inst)
             tokens = []
@@ -6367,26 +6370,28 @@ class DicomSession:
                     # The key *opens* this one, so the wrong-key text
                     # below would be false. Refused all the same: what it
                     # holds cannot be read, so nothing says what a
-                    # replacement would lose. No
-                    # advice that works: a key that opens it is already
-                    # in hand, and there is no way to replace a token
-                    # the lock cannot read.
+                    # replacement would lose. Another key is no advice: a
+                    # key that opens it is already in hand. The way out is
+                    # to remove it, which discard_identity_tokens() does
+                    # for a token that opens to no record (#629).
                     raise RuntimeError(
                         "lock_identities: this patient carries an identity "
                         f"token that the key at {self.key_manager.key_path} "
                         "opens but that holds no identity record this "
                         "library writes, so what it holds cannot be "
                         "recovered, and this lock would replace it unread. "
-                        "Nothing replaces a token the lock cannot read; the "
-                        "token this call would have written is unchanged.") from None
+                        "To lock this patient again, remove it with "
+                        "discard_identity_tokens(); the token this call "
+                        "would have written is unchanged.") from None
                 except RuntimeError:
                     raise RuntimeError(
                         "lock_identities: this patient carries an identity "
                         f"token that the key at {self.key_manager.key_path} "
                         "does not decrypt, and this lock would replace it. "
                         "Enable reversible anonymization with the key the "
-                        "identity was locked with; the token this call would "
-                        "have written is unchanged.") from None
+                        "identity was locked with, or remove the tokens it "
+                        "does not open with discard_identity_tokens(); the "
+                        "token this call would have written is unchanged.") from None
                 # `all`, not `any`: an instance carrying the same bytes
                 # without a stamp is a file that arrived carrying it.
                 stamped = all(inst.identity_token_is_this_stores(content)
@@ -7457,6 +7462,153 @@ class DicomSession:
                 get_logger().info(f"Restored identity attributes to {count} instances.")
 
         return recovered
+
+    def discard_identity_tokens(self, patient_id: str) -> int:
+        """
+        Remove from one patient's instances every identity token of ours
+        that this session's key does not open. The identities those tokens
+        held are lost. Use it when the key a patient was locked with is
+        gone, so that `lock_identities()` can lock the patient again.
+
+        **Which tokens are removed.** A token of ours is decided by its
+        shape, with no key and no decrypt: an Encrypted Attributes Sequence
+        `(0400,0500)` whose first item holds, in `(0400,0520)` (or in
+        `(0400,0510)` in the layout before 1.0), a value whose first 12
+        characters are base64url and decode to a first byte of `0x80`,
+        Fernet's version byte. The rest of the value is not checked, so a
+        value of that shape is ours even when it is not a whole token. This
+        call removes a token
+        that another key wrote, a token that opens to no identity record,
+        and a token in the layout that releases before 1.0 wrote. When no
+        key file is at the path given to `enable_reversible_anonymization()`,
+        no token can be opened, so it removes every token of ours on the
+        patient, a token that a later release wrote included. With a key
+        file, it keeps a token that this key opens, including a token that
+        a later release wrote. It always keeps an Encrypted Attributes
+        Sequence that this library did not write.
+
+        **What it changes.** It removes the whole sequence from each such
+        instance, writes the change to the store in this call, and keeps the
+        PHI status each instance carried. It touches no other patient. It
+        creates no key file. A call that removes a token writes one
+        `WARNING` row, which holds counts only and grades the run
+        `REVIEW_REQUIRED`. The row's entity is the SOP Instance UID of the
+        instance when one token is removed, and `MULTIPLE` when more than
+        one is, as for the export's rows. A call that removes nothing writes no row and
+        returns 0. A file exported after the call carries no `(0400,0500)`
+        for those instances.
+
+        Since 1.1.
+
+        Args:
+            patient_id (str): The Patient ID of the patient whose tokens to
+                remove.
+
+        Returns:
+            int: The number of instances whose token was removed.
+
+        Raises:
+            RuntimeError: If reversibility is not enabled.
+            ValueError: If no patient in this session holds `patient_id`. Also
+                if the key file is empty, is not a Fernet key, or is not a
+                regular file. Nothing is removed.
+            sqlite3.Error: If the store write fails. The store writes its own
+                `ERROR` row, and this call writes no `WARNING` row. The
+                tokens are already removed in memory and are not put back;
+                the instances still hold unsaved changes, so the next
+                `save()` writes them.
+            RuntimeError: Also if the store holds no row for the SOP
+                Instance UID of an instance whose token was removed (a
+                graph built by hand and never saved, or a UID that
+                `regenerate_uid()` moved since the last save). The store
+                rolls the write back and writes its own `ERROR` row; as for
+                `sqlite3.Error`, this call writes no `WARNING` row and the
+                removal stays in memory.
+            Exception: If a background `save()` failed and still fails. The
+                drain on entry runs that save again and raises what it
+                raises, before any token is removed, as for
+                `lock_identities()` (#941).
+        """
+        if not self.reversibility_service:
+            raise RuntimeError(
+                "Reversible anonymization not enabled. Call "
+                "enable_reversible_anonymization() first.")
+
+        p = next((x for x in self.store.patients if x.patient_id == patient_id), None)
+        if not p:
+            raise ValueError("discard_identity_tokens: no patient in this "
+                             "session holds the Patient ID given")
+
+        # A background save may be mid-capture on the instances this call
+        # edits, as for the lock.
+        if hasattr(self, 'persistence_manager'):
+            self.persistence_manager.flush()
+
+        # `load_key`, never `_key_for_planning` or `load_or_generate_key`:
+        # this call creates no key file and plans no key (#813). With no
+        # file no token can be opened, so every token of ours goes (Q8 of
+        # #629). An empty or malformed file raises before anything is
+        # removed: it is not "no key file".
+        rs = self.reversibility_service
+        try:
+            rs._use_key(self.key_manager.load_key())
+            keyed = True
+        except FileNotFoundError:
+            keyed = False
+
+        # One decrypt per distinct token. `_TokenOfALaterScheme` before its
+        # base `_TokenHoldsNoRecord`: a later release's token holds a record
+        # that release can recover, so it stays (Q7).
+        opens: Dict[bytes, bool] = {}
+
+        def _this_key_opens(content) -> bool:
+            content = content.encode("utf-8") if isinstance(content, str) else bytes(content)
+            if content not in opens:
+                try:
+                    rs.open_token(content)
+                    opens[content] = True
+                except _TokenOfALaterScheme:
+                    opens[content] = True
+                except RuntimeError:
+                    # `_TokenHoldsNoRecord` and the wrong key alike.
+                    opens[content] = False
+            return opens[content]
+
+        instances = [inst for st in p.studies for se in st.series
+                     for inst in se.instances]
+        removed = []
+        for inst in instances:
+            item = rs._token_item(inst)
+            content = rs._token_content(item) if item is not None else None
+            if content is None:
+                continue
+            if (content is not rs.EARLIER_LAYOUT and keyed
+                    and _this_key_opens(content)):
+                continue
+            removed.append(inst)
+        if not removed:
+            return 0
+
+        for inst in removed:
+            rs._discard_token(inst)
+        # The row after the store write, as #599's lock does: a write that
+        # fails raises as the store raised it, with its own ERROR row, and
+        # writes no discard row. Memory is not rolled back, and the instances
+        # stay modified, so a later save stores the removal. Counts only
+        # (Q9): no Patient ID, no key path, no token. The entity is the one
+        # instance's SOP UID, or MULTIPLE as the export's rows say it (owner
+        # ruling 2026-12-08).
+        self.store_backend.update_attributes(removed)
+        self.store_backend.log_audit(
+            action_type="WARNING",
+            entity_uid=(removed[0].sop_instance_uid if len(removed) == 1
+                        else "MULTIPLE"),
+            details=(
+                "discard_identity_tokens: removed the identity token from "
+                f"{len(removed)} of this patient's {len(instances)} instances, "
+                "because it is not a token this key opens. The identities "
+                "those tokens held cannot be recovered."))
+        return len(removed)
 
     def enable_reversible_anonymization(self, key_path: str = "isocenter.key"):
         """

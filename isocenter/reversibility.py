@@ -631,3 +631,30 @@ class ReversibilityService:
                 f"Failed to recover data from {instance.sop_instance_uid}: "
                 f"{describe_exception(e)}")
             return None
+
+    def _discard_token(self, instance: Instance) -> None:
+        """Remove `instance`'s Encrypted Attributes Sequence and its token stamp.
+
+        For `Session.discard_identity_tokens()`, which decides that the
+        token is one of ours that this key does not open. The whole
+        sequence goes, as `embed_identity_token` replaces the whole
+        sequence: this library writes one item there and nothing else.
+
+        Args:
+            instance (Instance): An instance that holds a token of ours.
+        """
+        # `mark_modified()` is NOT redundant: a `del` from the plain
+        # `sequences` dict moves no revision, so without it the next save
+        # skips the instance and a reopened store holds the token again.
+        # The stamp goes too: it is #584's re-key evidence
+        # (`io_handlers._its_key_is_in_use`), and a stamp left for a token
+        # that is gone would refuse a re-key that nothing in the store
+        # speaks for. The status is carried as `embed_identity_token`
+        # carries it: the token is this library's own write and not PHI,
+        # and a status an earlier edit already left stale is not carried.
+        carried = instance.phi_status
+        del instance.sequences[self.TAG_ENCRYPTED_ATTRS_SEQ]
+        instance._locked_token = None
+        instance.mark_modified()
+        if carried is not PhiStatus.UNSCANNED:
+            instance.record_phi_status(carried)

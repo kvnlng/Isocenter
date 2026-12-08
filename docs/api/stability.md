@@ -31,7 +31,7 @@ says how a behaviour came to be.
 
 ## What 1.0 promises
 
-- **The facade.** `Session`, its 28 methods and their parameters, the
+- **The facade.** `Session`, its 29 methods and their parameters, the
   shapes they return, and the other callables that the frozen tables
   list keep their spelling and behaviour for every 1.x
   ([Frozen at 1.0](#frozen-at-10)).
@@ -129,9 +129,10 @@ session started. Keeping the key in the directory you run from, beside
 the store and the exported data, is not advised. Whoever holds the key
 and an export can read the identities that the export carries.
 
-**`Session` methods — all 28 public names, with their parameters.**
+**`Session` methods — all 29 public names, with their parameters.**
 The table omits `self`. `*` marks the keyword-only boundary, and a
-parameter moved across it is a different call.
+parameter moved across it is a different call. `discard_identity_tokens`
+was added in 1.1, and is frozen from 1.1 for every later 1.x.
 
 | Method | Parameters |
 | --- | --- |
@@ -149,6 +150,7 @@ parameter moved across it is a different call.
 | `lock_identities` | `patient_id, persist=False, *, verbose=True, tags_to_lock=None` |
 | `lock_identities_batch` | `patient_ids, auto_persist_chunk_size=0, tags_to_lock=None, *, persist=False, verbose=True` |
 | `recover_patient_identity` | `patient_id, restore=True` |
+| `discard_identity_tokens` | `patient_id` |
 | `redact` | `show_progress=True, force=False` |
 | `redact_by_machine` | `serial_number, roi` |
 | `scan_pixel_content` | `serial_number=None` |
@@ -238,7 +240,10 @@ An ID that no patient in the session holds selects nothing and is
 counted, never named. `export`, `get_cohort_report` and
 `export_dataframe` log one `WARNING` line for it. `export` also writes
 one `WARNING` audit row, which grades the report `REVIEW_REQUIRED`. The
-lock methods log the count as an error.
+lock methods log the count as an error. `discard_identity_tokens` (since
+1.1) takes one Patient ID, selected the same way, and raises
+`ValueError` for an ID that no patient holds. The message does not name
+the ID.
 
 `export(subset=)` (the `dicom` format) takes a pandas query string, a
 DataFrame, or any other iterable of UIDs. It reads that iterable as
@@ -670,6 +675,20 @@ unless its entry says otherwise.
   `enable_reversible_anonymization()` does not raise. A later
   `lock_identities()` or `lock_identities_batch()` that reaches its key
   check raises `RuntimeError` and creates no key file.
+  `discard_identity_tokens()` creates no key file.
+- `discard_identity_tokens()` (since 1.1): `RuntimeError` when
+  reversible anonymization is not enabled. `ValueError` when no patient
+  holds the ID, and when the key file is empty or is not a Fernet key;
+  nothing is removed. When no key file exists, it does not raise: it
+  removes every identity token this library wrote on the patient,
+  including a token that a later release wrote. It raises the store's
+  `sqlite3.Error` when the store write fails; the store writes its own
+  `ERROR` row, no `WARNING` row is written, the tokens stay removed in
+  memory, and the next `save()` stores the removal. It raises
+  `RuntimeError` when the store holds no row for an instance whose token
+  was removed, with the same effects. A background `save()`
+  that failed and still fails is run again on entry and raises, before
+  anything is removed. No message names a Patient ID.
 - `lock_identities()` and `lock_identities_batch()`: `RuntimeError`
   when reversible anonymization is not enabled.
 - `lock_identities()` refusals name no patient. A batch refusal numbers

@@ -58,12 +58,14 @@ EARLIER = ("this patient's identity token is in the layout Isocenter wrote "
            "Encrypted Content Transfer Syntax UID), which 1.x does not read; "
            "recover it with Isocenter 0.9.x and the key it was locked with")
 
-#: The lock's refusal of the same item (owner-approved wording).
+#: The lock's refusal of the same item (owner-approved wording; since
+#: #629 it names discard_identity_tokens(), which removes such a token).
 LOCK_EARLIER = ("lock_identities: this patient carries an identity token in "
                 "the layout Isocenter wrote before 1.0, which 1.x does not "
                 "read, and this lock would replace it; recover it with "
-                "Isocenter 0.9.x and the key it was locked with. The token "
-                "this call would have written is unchanged.")
+                "Isocenter 0.9.x and the key it was locked with, or remove it "
+                "with discard_identity_tokens() to lock this patient again. "
+                "The token this call would have written is unchanged.")
 
 
 def export_row(n, m):
@@ -338,8 +340,9 @@ def test_with_no_key_file_a_0_9_x_item_counts_as_ours(tmp_path):
         f"lock_identities: there is no key file at {missing}, and this session "
         "holds an identity token this library wrote, which a key created here "
         "could not open and a lock would replace. Enable reversible "
-        "anonymization with the key the identities were locked with; no key "
-        "was created, and the token this call would have written is unchanged.")
+        "anonymization with the key the identities were locked with, or remove "
+        "the tokens no key opens with discard_identity_tokens(); no key was "
+        "created, and the token this call would have written is unchanged.")
     assert not missing.exists()
 
 

@@ -348,7 +348,7 @@ separate files, and each one does a different job:
 
 | Keep | Because | If you lose it |
 | :--- | :--- | :--- |
-| **`isocenter.key`**, apart from the store and never with an export | It is the only thing that opens the identity tokens. | Nobody can recover any identity locked under it, and no new key helps. |
+| **`isocenter.key`**, apart from the store and never with an export | It is the only thing that opens the identity tokens. | Nobody can recover any identity locked under it, and no new key helps. `discard_identity_tokens()` lets you lock those patients again; the old identities are gone. |
 | **The store**: `tutorial.db` *and* `tutorial_pixels.bin`, together | It holds the project secret that made the pseudonyms and date offsets, and the patients you recover from. Never send it with an export. | Later exports of the same patients get new pseudonyms, new date offsets and new UIDs, and will not link to this one. The tokens in files already exported can still be opened with the key. To do that, ingest those files into a new store, and recover as in step 5. |
 | **`config.yaml`**, under version control | It is your policy. Reload it every time you reopen the store. | Nothing you cannot write again, but a rewritten file must be the same policy. If it is not, an export before a new `audit()` writes a `WARNING` row that stays in the store. Then every later report of this store grades `REVIEW_REQUIRED`. |
 
