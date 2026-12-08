@@ -7,9 +7,11 @@ variables, so that tuning a cohort run never means editing code.
 """
 import collections
 import concurrent.futures
+import errno
 import functools
 import itertools
 import os
+import resource
 import signal
 import sys
 import multiprocessing
@@ -1227,6 +1229,123 @@ _POOL_WATCH_S = 1.0
 #: and the isolation of #668 must run each of them again.
 _SLOT_DEPTH = 2
 
+#: The descriptors one worker of the recycling pool holds in the calling
+#: process (#1209). Measured on macOS with lsof, the same on 3.12 and 3.14t:
+#: pipes, and POSIX semaphores, which hold a descriptor each there. The
+#: first worker of a process reads 14, because it also starts the resource
+#: tracker every later pool shares; each later worker exactly 13. On Linux
+#: a semaphore holds no descriptor once opened, so a worker is expected to
+#: cost the pipes alone (not measured): the constant then over-counts,
+#: which only makes the gate more careful. No environment variable: it is a
+#: measurement, as `_SLOT_DEPTH` is.
+#: `test_the_slot_pool_fits_the_open_file_limit.py` pins it on Darwin.
+_SLOT_DESCRIPTORS = 13
+
+#: What the calling process may open between two looks at the room besides
+#: workers (#1209): the audit writer's and a save's sqlite connections
+#: (opened per operation; none is held at rest), a log handler, a file read
+#: back. 0-3 were measured during a pass.
+_DESCRIPTOR_RESERVE = 16
+
+#: How long the recycling pool waits for room for one worker when it holds
+#: none (#1209). It covers a worker of an earlier pass whose descriptors
+#: close about 20 ms after its sentinel, and the parent's own transients (a
+#: save, the audit writer). Before the pass's first worker the wait ends in
+#: the refusal; after it, in opening one worker anyway.
+_ROOM_WAIT_S = 1.0
+
+#: How often that wait, or a wait with nothing to wake it, looks again.
+_ROOM_POLL_S = 0.05
+
+
+def _descriptor_room():
+    """The soft open-file limit and the descriptors open now (#1209).
+
+    Read live at every look and never cached: what is open moves (the
+    session's shared executor, a caller's own files, the audit writer).
+    Tests replace this function through the module global.
+
+    Returns:
+        tuple: `(soft, open_now)`. `soft` is None when the limit is
+        unlimited or cannot be read. `open_now` is None when `/dev/fd`
+        cannot be listed, except when the listing is refused with `EMFILE`:
+        then `open_now` is `soft`. Either None means no budget is known,
+        and the pool admits.
+    """
+    try:
+        soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+    except (OSError, ValueError):
+        return None, None
+    # Compared with the constant, never as a number: on macOS it is a very
+    # large int, and read as a budget it would admit for the wrong reason.
+    if soft == resource.RLIM_INFINITY:
+        return None, None
+    try:
+        # Less one: the listing's own descriptor. `/dev/fd` is there on
+        # macOS and on Linux (a link to /proc/self/fd).
+        return soft, len(os.listdir("/dev/fd")) - 1
+    except OSError as exc:
+        # A listing refused with EMFILE is the one moment the process is
+        # certainly at its limit. Read as "unknown", it would admit a
+        # worker then, which is the failure #1209 is about.
+        if exc.errno == errno.EMFILE:
+            return soft, soft
+        return soft, None
+
+
+def _narrowed_width(width, *, alone_possible):
+    """The recycling pool's width under the open-file limit (#1209).
+
+    The workers that fit now beside `_DESCRIPTOR_RESERVE`, less one kept
+    for a run alone when one is possible; at least 1, at most `width`. An
+    explicit `ISOCENTER_MAX_WORKERS` is narrowed like a default: the value
+    is an upper bound (owner ruling Q2 on #1209). When the answer is below
+    `width`, one WARNING says so (a log line, never an audit row: it
+    changes no output; owner ruling Q3).
+
+    An estimate: it sizes the pool and is the number `redact()` prints.
+    `_SlotPool._room_for` is what keeps a pass inside the limit, at every
+    worker it opens.
+
+    Args:
+        width (int): The width asked for.
+        alone_possible (bool): Whether the pass can run an item alone.
+
+    Returns:
+        int: The width to run.
+    """
+    soft, open_now = _descriptor_room()
+    if soft is None or open_now is None:
+        return width
+    room = (soft - open_now - _DESCRIPTOR_RESERVE) // _SLOT_DESCRIPTORS
+    if alone_possible:
+        room -= 1
+    narrowed = max(1, min(width, room))
+    if narrowed >= width:
+        return width
+    # Its words must not include "recycling pool", "SIGKILL", "had
+    # finished their tasks", "told to stop" or "told to leave": tests count
+    # the kill lines by those words. "Asked for", never who asked: only
+    # `_resolve_strategy` knows whether it was the variable, the CPU count
+    # or `redact()`'s own default. No issue number in a runtime string
+    # (#811).
+    if narrowed == 1:
+        get_logger().warning(
+            "The open-file limit (ulimit -n) is %d and %d files are open, "
+            "which leaves room for only one worker process of this kind at "
+            "a time (about %d open files each), not the %d asked for. Raise "
+            "the limit (for example `ulimit -n 1024`) to run all of them.",
+            soft, open_now, _SLOT_DESCRIPTORS, width)
+    else:
+        get_logger().warning(
+            "The open-file limit (ulimit -n) is %d and %d files are open, "
+            "which leaves room for %d worker processes of this kind at "
+            "about %d open files each; this pass runs at most %d at a time, "
+            "not the %d asked for. Raise the limit (for example "
+            "`ulimit -n 1024`) to run all of them.",
+            soft, open_now, narrowed, _SLOT_DESCRIPTORS, narrowed, width)
+    return narrowed
+
 
 def new_spawn_process_pool(max_workers, *, disable_gc=False):
     """The one place a spawned `ProcessPoolExecutor` is built (#667).
@@ -1335,6 +1454,12 @@ class _SlotPool:
     worker that cannot start dies on it and not on the item, and the item
     is timed from the canary's return.
 
+    Under the open-file limit (#1209) fewer than `width` workers run when
+    they do not fit: the width is narrowed once per pass, with one WARNING,
+    and each worker is opened only while it fits. When not one fits before
+    the pass has opened any, the stream raises `OSError` (`EMFILE`) before
+    any spawn.
+
     Args:
         width (int): How many workers run at once.
         recycle_after (Optional[int]): Chunks per worker; None never
@@ -1394,6 +1519,35 @@ class _SlotPool:
     #    executor's manager thread joins the same process.
     # 6. A death is a future's `BrokenProcessPool`, never a nonzero exit
     #    code: a worker whose initializer raises exits with code 0.
+    #
+    # The open-file limit (#1209). Each worker holds about 13 descriptors
+    # in this process (`_SLOT_DESCRIPTORS`), so under macOS's default of
+    # 256 a pass of 18 workers failed at its spawns. Every worker is opened
+    # through `_may_open`, which reads the limit and the descriptors open
+    # (`_descriptor_room`, live) and admits one only while it fits beside
+    # `_DESCRIPTOR_RESERVE`, keeping room for one more when a run alone is
+    # possible. Three rules come with it, each found by losing work without
+    # them:
+    #
+    # - The gate is asked before a chunk or an item is taken, never after:
+    #   one taken with no worker to hold it is in no queue, and nothing
+    #   would deliver it.
+    # - While an item waits for room to run alone, regular workers get no
+    #   new chunk and an idle one is retired (`_yield_for_alone`). Without
+    #   that, a pool that never recycles holds its room for good, and the
+    #   stream ended with the item unrun and no exception (measured).
+    # - The stream never ends with work left: it waits on something,
+    #   changes the pool, or raises `RuntimeError` (`_stranded`).
+    #
+    # Workers on their way out and dead ones hold their descriptors until
+    # they exit, and the gate counts them because it reads `/dev/fd`, not
+    # the lists. A slot that leaves lets go of its executor and its canary
+    # (`_let_go`), or it stays in a reference cycle with its executor, and
+    # its descriptors, until a collection.
+    # Never `gc.collect()` in the gate: it walks the session's graph, and
+    # measured 5x slower. The gate is per pool, and best effort across
+    # pools: two passes on two threads both read the live count, and the
+    # reserve absorbs one look's race, not a sustained one.
 
     def __init__(self, width, *, recycle_after, disable_gc,
                  depth=_SLOT_DEPTH, task_timeout=None, isolate=False,
@@ -1451,6 +1605,16 @@ class _SlotPool:
         self._terminal = False
         self._canary_bound = (None if task_timeout is None
                               else max(task_timeout, _CANARY_FLOOR_S))
+        # The open-file gate (#1209). A pass that can run an item alone
+        # keeps room for one alone worker beside its regular ones.
+        self._alone_possible = bool(isolate) or (
+            task_timeout is not None and retry_alone)
+        # Whether this pass has opened a worker: the refusal of a pass with
+        # no room for one is raised only before its first (owner ruling Q4).
+        self._opened_any = False
+        # One chunk read ahead of the items, so "is there work left" can be
+        # answered without taking a chunk no worker may be able to hold.
+        self._ahead = None
 
     def _started(self, process):
         """Called with each worker's process once it is spawned. A hook for
@@ -1461,13 +1625,30 @@ class _SlotPool:
     def _next_chunk(self):
         """The next `(sequence, first index, chunk)`, or None when the items
         are used up. Read one chunk at a time: `items` may be an iterator,
-        and `export_batch` hands one."""
+        and `export_batch` hands one. The chunk `_items_left` read ahead
+        comes first."""
+        if self._ahead is not None:
+            chunk, self._ahead = self._ahead, None
+            return chunk
         if self._chunks is None:
             return None
         chunk = next(self._chunks, None)
         if chunk is None:
             self._chunks = None
         return chunk
+
+    def _items_left(self) -> bool:
+        """Whether the items hold another chunk, read one ahead and kept for
+        `_next_chunk`. `_chunks` not yet None says nothing: a lazy iterator
+        is known to be empty only once it has been read."""
+        if self._ahead is None:
+            self._ahead = self._next_chunk()
+        return self._ahead is not None
+
+    def _work_left(self) -> bool:
+        """Whether anything is still to be handed to a worker. An item of a
+        `_pieces` entry not yet run is in `_confirm` or held by a worker."""
+        return bool(self._again or self._confirm) or self._items_left()
 
     def _accepting(self, slot) -> bool:
         if slot.alone:
@@ -1499,7 +1680,157 @@ class _SlotPool:
         # Recorded before the first `submit()`, which spawns the worker, so
         # an exit that runs while it spawns still finds it.
         self._live.append(slot)
+        self._opened_any = True
         return slot
+
+    # --- the open-file gate (#1209) ----------------------------------------
+
+    def _room_for(self, alone) -> bool:
+        """Whether one more worker fits under the open-file limit now, beside
+        `_DESCRIPTOR_RESERVE`. A regular worker of a pass that can run an
+        item alone needs room for two: its own, and one kept for that run.
+        No budget known (no limit, or no count) admits."""
+        soft, open_now = _descriptor_room()
+        if soft is None or open_now is None:
+            return True
+        slots = 2 if self._alone_possible and not alone else 1
+        return (open_now + _SLOT_DESCRIPTORS * slots + _DESCRIPTOR_RESERVE
+                <= soft)
+
+    def _may_open(self, alone) -> bool:
+        """Whether `_fill` may open a worker now.
+
+        While the pool holds a worker, live or on its way out, the answer
+        is `_room_for`'s: a worker that leaves gives its room back, and the
+        stream waits for that. A pool holding none has nothing to wait for,
+        so it is `_room_when_nothing_held`'s, which may raise. "Holds"
+        reads `_retiring` too: a pool holding only workers on their way out
+        that opened past the gate would open past the limit.
+        """
+        if self._room_for(alone):
+            return True
+        if self._live or self._retiring:
+            return False
+        return self._room_when_nothing_held()
+
+    def _room_when_nothing_held(self) -> bool:
+        """With no worker held: True as soon as one worker fits without the
+        reserve, read again every `_ROOM_POLL_S` for up to `_ROOM_WAIT_S`.
+
+        Without some admit here a limit too low for the reserve would run
+        nothing and wait for good. When the wait runs out and the pass has
+        opened a worker before, it is True anyway: a spawn that then does
+        not fit fails as a refused spawn always has, a pool failure (X4's
+        rule), so this adds no new way for a pass to fail part way.
+
+        Raises:
+            OSError: `EMFILE`, when the wait runs out before the pass has
+                opened any worker: not one fits (owner ruling Q4 on #1209).
+                Raised before any spawn, so the files the limit has left
+                are still there for the audit writer to write its row.
+        """
+        deadline = time.monotonic() + _ROOM_WAIT_S
+        while True:
+            soft, open_now = _descriptor_room()
+            if (soft is None or open_now is None
+                    or open_now + _SLOT_DESCRIPTORS <= soft):
+                return True
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(_ROOM_POLL_S)
+        if self._opened_any:
+            return True
+        # An `OSError`, so X4's rule reads it as it reads a refused spawn:
+        # a pool failure, never a death. `export()` spells it from its
+        # `strerror`; `describe_exception` adds the errno. No issue number
+        # in a runtime string (#811).
+        raise OSError(
+            errno.EMFILE,
+            f"The open-file limit (ulimit -n) is {soft} and {open_now} files "
+            f"are open, which leaves no room for one worker process (about "
+            f"{_SLOT_DESCRIPTORS} open files). Raise the limit (for example "
+            f"`ulimit -n 1024`).")
+
+    def _yield_for_alone(self) -> bool:
+        """The yield rule: an item waits in `_confirm` for room to run alone,
+        so retire one regular worker that holds nothing, and its room goes
+        to that item once it has left. Returns whether one was retired.
+
+        A method of its own so a test can patch it out and reach the end
+        guard (`_stranded`).
+        """
+        if not self._confirm:
+            return False
+        for slot in self._live:
+            if not slot.alone and not slot.inflight:
+                self._retire(slot)
+                return True
+        return False
+
+    def _await_leavers(self):
+        """Wait up to `_POOL_WATCH_S` for a worker told to leave to go (its
+        sentinel, rule 5), then drop those gone and SIGKILL those past their
+        grace. The stream's wait when it holds no future and the room is
+        held by workers on their way out: bounded, because a worker that
+        cannot leave is killed `_BROKEN_POOL_GRACE_S` after it was told."""
+        sentinels = []
+        for process, _ in self._retiring:
+            try:
+                sentinels.append(process.sentinel)
+            except (ValueError, AttributeError):
+                continue
+        try:
+            if sentinels:
+                multiprocessing.connection.wait(sentinels,
+                                                timeout=_POOL_WATCH_S)
+            else:
+                time.sleep(_ROOM_POLL_S)
+        except (OSError, ValueError):
+            time.sleep(_ROOM_POLL_S)
+        self._end_late_leavers(time.monotonic())
+
+    def _stranded(self):
+        """The end guard (#1209): the stream has work left, no future in
+        flight, no worker on its way out and none it can retire. Every row
+        of the stream's table that does not end it waits on something or
+        changes the pool, so this is unreachable; it is here so that a pass
+        that would end with fewer results than items raises instead. Its
+        items are drained and counted, as the terminal stop counts them.
+        """
+        left = self._undelivered()
+        count = sum(len(items) for _, _, items in left)
+        return RuntimeError(
+            f"A pool of worker processes stopped with {count} item(s) not "
+            f"delivered and no worker that could take them. This is a "
+            f"defect in Isocenter; the pass stops here rather than return "
+            f"fewer results than it was given.")
+
+    @staticmethod
+    def _let_go(slot):
+        """Called at every place a slot leaves the pool, after its
+        executor's `shutdown()`: `_retire`, `_on_death`, `_stop` and
+        `_unfinished_exit` (#1209).
+
+        Every future a slot hands out has `slot.returned`, a bound method of
+        the slot, as its done callback, and two kinds of future outlive the
+        slot in a reference cycle with it: its canary (`slot.canary`), and
+        a future its executor still holds in its pending work after the
+        worker was killed or died (measured: the executor's
+        `_pending_work_items` kept them after `_stop`). A slot in either
+        cycle holds its executor, and the executor its pipes and
+        semaphores, about 13 descriptors, until a garbage collection: +100
+        after 50 deaths with the collector off, and +8 after two items
+        stopped by the time bound. So the slot lets go of both. Without its
+        executor a cycle left holds no descriptor; without its canary the
+        slot is freed by its count, not a collection.
+
+        Never before the `shutdown()`. `returned` writes `last_done` only,
+        so letting go while the manager thread runs it is harmless.
+        `_process_of` reads the executor only for a slot not yet shut, and
+        every caller has shut it.
+        """
+        slot.canary = None
+        slot.executor = None
 
     def _submit(self, slot, chunk):
         """Hand `chunk` to `slot`. Returns False when the slot's worker has
@@ -1556,6 +1887,16 @@ class _SlotPool:
                 # under ISOCENTER_CHUNKSIZE spawned one per item; review of
                 # #673). So at most twice the width are live, beside the
                 # workers told to leave.
+                #
+                # The gate before the item is taken (#1209). A refusal is
+                # not the width being reached: falling through to the
+                # regular workers here would hand out the room the item is
+                # waiting for, and with `recycle_after` None it would never
+                # come back. So the yield rule: no new chunk to a regular
+                # worker, and an idle one retired.
+                if not self._may_open(alone=True):
+                    self._yield_for_alone()
+                    return []
                 piece = self._confirm.popleft()
                 slot = self._open(alone=True)
                 if not self._submit_canary(slot):
@@ -1576,6 +1917,15 @@ class _SlotPool:
                         and (slot is None or slot.inflight))
             if slot is None and not open_new:
                 return []
+            if not self._again and not self._items_left():
+                return []
+            # The gate before the chunk is taken (#1209). Refused, the chunk
+            # goes to a busy worker that has depth to spare, as it would at
+            # full width; the fill ends only when there is none.
+            if open_new and not self._may_open(alone=False):
+                open_new = False
+                if slot is None:
+                    return []
             chunk = self._again.popleft() if self._again else self._next_chunk()
             if chunk is None:
                 return []
@@ -1600,6 +1950,7 @@ class _SlotPool:
         # sentinel and leaves on its own, running its exit work (`atexit`,
         # coverage's data file).
         slot.executor.shutdown(wait=False)
+        self._let_go(slot)
 
     def _end_late_leavers(self, now, final=False):
         """Drop the workers told to leave that have left; SIGKILL those still
@@ -1743,9 +2094,20 @@ class _SlotPool:
             BrokenProcessPool: A worker died; after every result already
                 delivered (on the ordered path, the ones in submission
                 order before the first missing).
+            OSError: Not one worker fits under the open-file limit, before
+                any was opened (`EMFILE`); or a spawn was refused.
+            RuntimeError: Work was left with nothing able to run it (the
+                end guard; a defect, never a short result list).
         """
         if not isinstance(chunksize, int) or chunksize < 1:
             raise ValueError(f"chunksize must be at least 1, not {chunksize!r}")
+        # The width the open-file limit leaves room for now, with one
+        # WARNING when it is below the width asked for (#1209). `redact()`
+        # narrows its strategy before it builds a pool, so this narrows
+        # again, and warns again, only when the room has shrunk since: the
+        # pool then runs fewer than `redact()` printed, never more.
+        self._width = _narrowed_width(self._width,
+                                      alone_possible=self._alone_possible)
         self._func = func
         self._yields_values = isinstance(func, _ExceptionAsResult)
         self._chunks = _numbered_chunks(items, chunksize)
@@ -1809,10 +2171,22 @@ class _SlotPool:
                 break
             futures = [f for s in self._live for f in s.inflight]
             if not futures:
-                # Under `isolate` the queues are empty here too: `_fill`
-                # opens a slot for any work left while a place is free, and
-                # every slot holding work has a future in `inflight`.
-                break
+                if not self._work_left():
+                    break
+                # Work left and none in flight: every worker that could take
+                # it waits for room under the open-file limit (#1209). Each
+                # arm waits on something or changes the pool; none spins.
+                # Workers on their way out hold room: wait for one to go,
+                # then fill. Otherwise an item waits to run alone beside an
+                # idle regular worker: retire it (the yield rule), and wait
+                # for it. A pool holding nothing opened a worker in the
+                # `_fill` just run, or raised, so nothing else is left: the
+                # end guard, never a short result list.
+                if self._retiring or self._yield_for_alone():
+                    self._await_leavers()
+                    dead = self._fill()
+                    continue
+                raise self._stranded()
             done, _ = concurrent.futures.wait(
                 futures, timeout=_POOL_WATCH_S,
                 return_when=concurrent.futures.FIRST_COMPLETED)
@@ -1940,6 +2314,9 @@ class _SlotPool:
             slot.executor.shutdown(wait=False, cancel_futures=True)
         except Exception:  # pylint: disable=broad-exception-caught
             pass
+        # After the canary was read above and the executor shut: the slot
+        # leaves the pool here.
+        self._let_go(slot)
 
     def _undelivered(self):
         """Every chunk taken and not delivered, as `(sequence, first index,
@@ -2145,6 +2522,7 @@ class _SlotPool:
             slot.executor.shutdown(wait=False, cancel_futures=True)
         except Exception:  # pylint: disable=broad-exception-caught
             pass
+        self._let_go(slot)
         pids = ", ".join(str(pid) for pid in killed) or "unknown"
         # Neither "after the pool was told to stop" nor "had finished their
         # tasks": tests count the two exit lines by those words. No issue
@@ -2242,13 +2620,19 @@ class _SlotPool:
             # manager thread to join while it holds the lock `shutdown()`
             # takes.
             for slot in self._live:
-                if slot.shut:
-                    continue
-                slot.shut = True
-                try:
-                    slot.executor.shutdown(wait=False, cancel_futures=True)
-                except Exception:  # pylint: disable=broad-exception-caught
-                    continue
+                # Every slot leaves here. The futures it still holds have
+                # the same done callback as its canary (`_let_go` says why
+                # that matters), so they go too.
+                slot.inflight.clear()
+                slot.submitted.clear()
+                if not slot.shut:
+                    slot.shut = True
+                    try:
+                        slot.executor.shutdown(wait=False,
+                                               cancel_futures=True)
+                    except Exception:  # pylint: disable=broad-exception-caught
+                        pass
+                self._let_go(slot)
             self._live = []
 
 

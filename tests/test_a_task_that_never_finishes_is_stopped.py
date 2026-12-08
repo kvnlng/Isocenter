@@ -497,6 +497,24 @@ def test_without_yield_exceptions_a_task_past_the_bound_raises(
     assert _no_child_left(), multiprocessing.active_children()
 
 
+def _exit_codes(processes, seconds=5):
+    """Each process's exit code, read once a reaper has recorded it.
+
+    `_gone` waits on sentinels, and a sentinel is ready before the exit code
+    can be read: the executor's manager thread may be in `waitpid` for the
+    same pid. When it reaps first, `Popen.poll` gets ECHILD and answers
+    None, and the manager's `join` records the real code a moment later on
+    the same object. A plain read failed in about one run in fifteen on
+    `main` too (found in X1209's gate), so this read waits for the code,
+    with a bound."""
+    deadline = time.monotonic() + seconds
+    codes = [p.exitcode for p in processes]
+    while None in codes and time.monotonic() < deadline:
+        time.sleep(0.05)
+        codes = [p.exitcode for p in processes]
+    return codes
+
+
 @pytest.mark.parametrize("chunksize", [1, 3])
 def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
         tmp_path, caplog, recorded_pools, chunksize):
@@ -535,7 +553,7 @@ def test_without_retry_alone_the_first_stop_stops_every_worker_and_raises(
     # Every worker was sent SIGKILL at the stop, not only the overdue one:
     # the unfinished exit would end the others with SIGTERM.
     assert recorded_pools
-    assert [p.exitcode for p in recorded_pools] == \
+    assert _exit_codes(recorded_pools) == \
         [-signal.SIGKILL] * len(recorded_pools), recorded_pools
     assert _no_child_left(), multiprocessing.active_children()
 

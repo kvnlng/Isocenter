@@ -150,6 +150,7 @@ TARGETS = {
     # nothing.
     "isocenter/parallel.py": (["tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py", "tests/test_a_dead_ingest_worker_costs_the_file_it_was_reading.py",
                                "tests/test_the_recycling_pool_is_a_slot_pool.py",
+                               "tests/test_the_slot_pool_fits_the_open_file_limit.py",
                                "tests/test_an_export_survives_a_worker_that_cannot_leave.py",
                                "tests/test_an_export_whose_worker_is_killed_returns.py",
                                "tests/test_progress_bars_honour_the_environment.py", "tests/test_redaction_optimization.py", "tests/test_logging.py",
