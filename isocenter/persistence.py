@@ -4190,7 +4190,7 @@ class SqliteStore:
         holding nothing (#994).
 
         "Holds nothing" is ingest's rule for an absent key (`not
-        value.strip()`, #584), so `""`, `" "` and `"\\t"` are one case. A
+        value.strip()`, #584), so ``""``, ``" "`` and ``"\\t"`` are one case. A
         synthetic ID-less key (`entities.NO_PATIENT_ID_PREFIX`) holds text
         and is not counted. A key that is not a `str` is #949's, counted by
         `_owners_without_a_key`, and not here.
