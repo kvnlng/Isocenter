@@ -3361,7 +3361,10 @@ class DicomSession:
         nested_updates = self.store_backend.get_nested_pixel_refs()
 
         if not updates and not wave_updates and not nested_updates:
-            print("Compaction finished (no changes or empty).")
+            # Since #996 this is reached after a real rewrite too: a store
+            # with no live frame still has its unnamed bytes reclaimed, so
+            # say what is true in both cases, not "no changes".
+            print("Compaction finished: no live frame, so no loader moved.")
             return
 
         # 3. Patch In-Memory Instances (Preserve References)

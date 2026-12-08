@@ -5741,7 +5741,8 @@ class SqliteStore:
         Returns:
             Dict[str, Tuple[int, int]]: SOP Instance UID -> new
             `(offset, length)`, for top-level pixel blobs only; empty when
-            nothing is live (the file is then left as it is).
+            nothing is live. The file is then rewritten empty, unless it
+            was empty with no blob row, when it is left as it is (#996).
 
         Raises:
             sqlite3.Error: Propagated from `_read_blob_index()` when the
@@ -5766,8 +5767,18 @@ class SqliteStore:
         start_time = time.time()
 
         live_rows, orphan_ids = self._read_blob_index()
-        if not live_rows:
-            self.logger.info("No live pixels found in sidecar. Compaction skipped.")
+        # Skip only when there is nothing to reclaim. "No live row" is not
+        # that: a refused file's frame (#943), or the frames of every
+        # instance a caller removed, are bytes no row names (the save drops
+        # a removed instance's blob row), and while no instance was live
+        # this return kept them for good (#996). The rewrite below handles
+        # an empty `live_rows` already: it writes an empty file and an
+        # empty update.
+        # A missing file holds nothing either, and returned here before.
+        if (not live_rows and not orphan_ids
+                and not (os.path.exists(self.sidecar_path)
+                         and os.path.getsize(self.sidecar_path))):
+            self.logger.info("Sidecar holds nothing. Compaction skipped.")
             return {}
 
         temp_path = self.sidecar_path + ".compact.tmp"
