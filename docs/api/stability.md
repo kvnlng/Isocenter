@@ -517,7 +517,14 @@ unless its entry says otherwise.
   patient, study or series in the session holds a key that is not a
   `str`: `patient.patient_id`, `study.study_instance_uid` or
   `series.series_instance_uid`. The message gives the count at each of
-  the three levels and no value. Neither check refuses an empty `str`.
+  the three levels and no value. Since 1.1 they also raise `ValueError`,
+  at the same point, when one of those three keys is a `str` that is
+  empty or blank (`not key.strip()`), with the count at each level
+  (#994); and when two instances in the session, saved or not, hold one
+  SOP Instance UID, with the count of instances and of UIDs (#993). The
+  store keys each row by that text, so the rows were saved as one row
+  before. `ingest()` raises the same `ValueError` from its closing save
+  when the session already holds such an instance or key.
   `anonymize()` never clears one of those three keys. It declines a
   `REMOVE_TAG` finding that names one, with a `REMEDIATION_DECLINED`
   audit row, and `load_config()` refuses the rule (#949).

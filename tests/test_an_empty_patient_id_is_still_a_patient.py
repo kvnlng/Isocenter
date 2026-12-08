@@ -21,7 +21,9 @@ Measured on 57400d1, 3.12 and 3.14t (`probes-E/p581.py`, `p581c.py`):
 **Since #584 ingest keys such a patient `NO_PATIENT_ID_PREFIX + <Study
 UID>`, not `''`.** Every behaviour #581 fixed is kept here for that
 synthetic patient, and the `''` filters stay exercised by a hand-built
-`Patient("")`, which a pre-1.0 store or user code can still hold.
+`Patient("")`, which user code can still hold in memory. It cannot be
+saved since #994: `save_all` refuses an empty or blank patient key, so
+these tests never save it.
 """
 import json
 import re

@@ -679,6 +679,7 @@ TARGETS = {
                                   "tests/test_an_export_lists_what_it_wrote_in_plan_order.py",  # #993: stands the save check down
                                   "tests/test_export_delivery_counters.py",  # #993: stands the save check down
                                   "tests/test_two_names_the_volume_treats_as_one.py",  # #993: stands the save check down
+                                  "tests/test_a_refused_files_frame_is_reclaimed_by_compaction.py",  # #996: compact_sidecar
                                   "tests/test_a_numpy_number_set_into_an_attribute_is_saved.py",
                                   "tests/test_a_value_the_store_cannot_hold_is_refused_by_name.py",
                                   "tests/test_an_absent_instance_number_is_not_invented.py",
@@ -828,6 +829,7 @@ TARGETS = {
                               "tests/test_a_store_keeps_its_place_when_the_process_moves.py",
                               "tests/test_an_instance_with_no_uid_is_refused_before_the_save.py",
                               "tests/test_a_pass_refuses_a_sop_uid_that_is_not_text.py",  # #1038
+                              "tests/test_a_refused_files_frame_is_reclaimed_by_compaction.py",  # #996: compact()
                               "tests/test_a_numpy_number_set_into_an_attribute_is_saved.py",
                               "tests/test_the_exporter_writes_the_python_value.py",
                               "tests/test_a_value_the_store_cannot_hold_is_refused_by_name.py",

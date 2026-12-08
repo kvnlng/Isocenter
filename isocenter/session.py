@@ -2956,6 +2956,15 @@ class DicomSession:
                 synchronous save first waits for the persistence manager's
                 queue, and never returns early: a background save that
                 does not finish blocks it.
+
+        Raises:
+            ValueError: With `sync=True`, before anything is stored, when
+                an instance with unsaved changes holds a SOP Instance UID
+                that is not a `str` (#721); when a Patient ID, Study
+                Instance UID or Series Instance UID is not a `str` (#949),
+                or is a `str` that is empty or blank (#994); or when two
+                instances, saved or not, hold one SOP Instance UID (#993).
+                The message gives counts and no value.
         """
         if sync and hasattr(self, 'store_backend'):
             get_logger().info("Saving session (Synchronous)...")
@@ -3287,6 +3296,11 @@ class DicomSession:
                 pass is open on this store, when a save is still queued on
                 the persistence manager after the leading save, or when the
                 sidecar lock cannot be taken within 180 s.
+            ValueError: From the leading save, before anything is
+                rewritten, in the cases `save()` lists: a key or SOP
+                Instance UID that is not a `str`, a key that is empty or
+                blank (#994), or two instances holding one SOP Instance UID
+                (#993).
         """
         if hasattr(self, 'store_backend'):
             print("Beginning Sidecar Compaction (this may take a while)...")
@@ -3758,6 +3772,11 @@ class DicomSession:
         Raises:
             RuntimeError: If the ingest cannot start within 180 s because a
                 `compact()` is still saving or rewriting the sidecar.
+            ValueError: From the closing save, in the cases `save()` lists,
+                when the session already held an instance or owner the save
+                refuses, such as two instances with one SOP Instance UID
+                (#993) or a key that is empty or blank (#994). Ingest itself
+                gives a file with no key a key of its own (#584).
             Exception: A failure of the worker pool that is not a dead
                 worker, as the pool raised it, after the files this call
                 linked are saved (see "An ingest that raises").
@@ -9125,7 +9144,11 @@ class DicomSession:
                 Series Instance UID that is not a `str`, with a count per
                 level (#949: `None` was sqlite's `IntegrityError`, and for
                 any other type the save returned and the store lost the
-                rows).
+                rows). The same applies if one of those three keys is a
+                `str` that is empty or blank (#994), and if two instances,
+                saved or not, hold one SOP Instance UID, with the counts of
+                instances and of UIDs (#993): the store keys each row by
+                that text, so such rows were saved as one row.
             TypeError: For an option name that the selected exporter does
                 not recognise. Then nothing is written. The two formats do
                 not accept the same options, so a caller that forwards one
