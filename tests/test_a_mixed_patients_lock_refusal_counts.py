@@ -423,3 +423,123 @@ def test_a_batch_numbers_the_counted_refusal_and_locks_nobody(tmp_path):
             "found, in Patient ID order. Lock the others without these, and each of "
             f"these as its message says:\n[2 of 2] {counted([ACC], 1, 3, 2, TAGS)}")
         assert all(SEQ not in inst.sequences for inst in a + b)
+
+
+# ---------------------------------------------------------------------------
+# #1070: nothing blank by an instance's own record, the patient's own blank
+# ---------------------------------------------------------------------------
+
+def from_the_patient(blanked, taken, total, holding, rest):
+    """The refusal where no instance's own record says a pass blanked the
+    tag, and the patient's own value is blank with a record of a pass on
+    one of its instances to vouch for it (#1070). It says what it found:
+    the patient's blank, the record that vouches for it, and how many
+    instances take it because they hold no copy."""
+    one = len(blanked) == 1
+    held = "holds" if taken == 1 else "hold"
+    takes = "takes" if taken == 1 else "take"
+    opening = (
+        f"lock_identities: this patient's own {' and '.join(blanked)} "
+        + (f"is blank, and a record anonymize() left on one or more of its "
+           f"instances vouches for that blank; {taken} of its {total} instances "
+           f"{held} no copy of it and {takes} the patient's, and it still holds "
+           f"a value on {holding}, so the lock would stash an original for some "
+           "instances and none for others. " if one else
+           f"are blank, and records anonymize() left on its instances vouch for "
+           f"those blanks; {taken} of its {total} instances {held} no copy of one "
+           f"or more of them and {takes} the patient's, and one or more of them "
+           f"still holds a value on {holding}, so the lock would not stash an "
+           "original in each of them for every instance. "))
+    if not rest:
+        return (opening + "tags_to_lock names no other tag, so there is nothing "
+                "else to lock" + TAIL)
+    return (opening + f"To lock this patient without {'it' if one else 'them'}, "
+            f"call lock_identities(<its Patient ID>, tags_to_lock={rest!r}), which "
+            f"stashes {'it' if one else 'them'} for no instance: a value "
+            f"{'it still holds' if one else 'they still hold'} would be in no "
+            "token, and could not be recovered if a later anonymize() empties or "
+            "removes it there too" + TAIL)
+
+
+def _issue_1070(session, pid, patient_id_blank=False):
+    """#1070's graph. Instance 1: a pass removed its name (its record says
+    so), and the name was then put back by hand. Instance 2: no copy of
+    the name. The patient's own name is None, as the pass left it. With
+    `patient_id_blank`, the same for the Patient ID on an ID-less
+    patient (its ID exports `''`)."""
+    patient = Patient(pid, None)
+    made = []
+    for n in (1, 2):
+        study, series = Study(f"ST_1070_{n}", date(2023, 1, n)), Series(f"SE_1070_{n}", "CT", n)
+        inst = Instance(f"SOP_1070_{n}", "1.2.840.10008.5.1.4.1.1.2", 1)
+        inst.file_path = None
+        if not patient_id_blank:
+            inst.set_attr(ID_TAG, pid)
+        if n == 1:
+            inst.set_attr(NAME_TAG, NAME)
+            inst.record_remediation(NAME_TAG, None)
+            del inst.attributes[NAME_TAG]
+            inst.set_attr(NAME_TAG, NAME)
+            if patient_id_blank:
+                inst.set_attr(ID_TAG, "MRN-1070-PUTBACK")
+                inst.record_remediation(ID_TAG, "")
+                inst.set_attr(ID_TAG, "")
+                inst.set_attr(ID_TAG, "MRN-1070-PUTBACK")
+        inst.set_pixel_data(np.zeros((8, 8), dtype=np.uint16))
+        series.instances.append(inst)
+        study.series.append(series)
+        patient.studies.append(study)
+        made.append(inst)
+    session.store.patients.append(patient)
+    return made
+
+
+def test_the_patients_own_blank_is_said_when_no_instance_is_blank_by_its_record(tmp_path):
+    """The issue's graph, asserted whole. Before: "anonymize() emptied or
+    removed 0010,0010 on 0 of this patient's 2 instances", which gives no
+    reason for the refusal. Now: the patient's own name is blank, a record
+    of a pass vouches for it, 1 of 2 instances takes it for want of a
+    copy, and 1 holds a value. Kills `left == 0` routed to the counted
+    sentence."""
+    with _session(tmp_path) as session:
+        made = _issue_1070(session, PID)
+        with pytest.raises(RuntimeError) as raised:
+            session.lock_identities(PID, tags_to_lock=TAGS)
+        message = str(raised.value)
+        assert message == from_the_patient([NAME_TAG], 1, 2, 1, [ID_TAG])
+        assert " on 0 of " not in message
+        assert NAME not in message and PID not in message
+        assert all(SEQ not in inst.sequences for inst in made)
+
+
+def test_the_patients_own_blank_name_and_id_are_said_together(tmp_path):
+    """The plural form, reached the same way: an ID-less patient (its ID
+    exports `''`) whose own name is None too, both put back by hand on
+    instance 1 after a pass's record, neither copied on instance 2."""
+    from isocenter.entities import NO_PATIENT_ID_PREFIX
+    pid = NO_PATIENT_ID_PREFIX + "1.2.826.0.1.3680043.10.9999.1070"
+    with _session(tmp_path) as session:
+        made = _issue_1070(session, pid, patient_id_blank=True)
+        with pytest.raises(RuntimeError) as raised:
+            session.lock_identities(pid, tags_to_lock=TAGS + [ACC])
+        message = str(raised.value)
+        assert message == from_the_patient([NAME_TAG, ID_TAG], 1, 2, 1, [ACC])
+        assert "MRN-1070-PUTBACK" not in message and NAME not in message
+        assert all(SEQ not in inst.sequences for inst in made)
+
+
+def test_no_counted_refusal_here_reads_on_0_of(tmp_path):
+    """Every counted blank-tag shape in this file, raised again: none
+    reads "on 0 of", the contradiction #1070 found."""
+    shapes = [
+        lambda s: _hand(s, [[{ACC: ACC_OLD, "pass": [ACC]}], [{ACC: ACC_NEW}]]),
+        lambda s: _hand(s, [[{"pass": [NAME_TAG]}], [{}]]),
+        lambda s: _issue_1070(s, PID),
+    ]
+    for n, build in enumerate(shapes):
+        with DicomSession(str(tmp_path / f"s{n}.db")) as session:
+            session.enable_reversible_anonymization(str(tmp_path / "k.key"))
+            build(session)
+            with pytest.raises(RuntimeError) as raised:
+                session.lock_identities(PID, tags_to_lock=TAGS + [ACC])
+            assert " on 0 of " not in str(raised.value), str(raised.value)

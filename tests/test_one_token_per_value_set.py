@@ -350,16 +350,22 @@ def test_a_mixed_patient_is_refused_whichever_study_the_pass_reached(
             session.lock_identities(PID)
         # A first lock (no token on either study), so since #593 the
         # refusal advises the default `tags_to_lock` less the replaced
-        # tag; until then it ended "Lock identities before anonymize(),
-        # and do not re-lock a patient after it; ...", which a re-lock
-        # still gets.
+        # tag. The other study still holds its own Accession Number, so
+        # since #1069 the sentence counts: until then it said "so there is
+        # no original identity left to stash", which is false of that
+        # study, and did not say the advised lock stashes the tag for none.
         assert str(raised.value) == (
             "lock_identities: this patient already carries a replacement in "
-            "0008,0050 ('PASS-OUTPUT'), so there is no original identity left "
-            "to stash. Lock identities before anonymize(). To lock this patient "
-            "now without 0008,0050, call lock_identities(<its Patient ID>, "
-            "tags_to_lock=['0010,0010', '0010,0020', '0010,0030', '0010,0040']); "
-            "the token this call would have written is unchanged.")
+            "0008,0050 ('PASS-OUTPUT'). anonymize() replaced, emptied or "
+            "removed 0008,0050 on 1 of this patient's 2 instances, and it "
+            "still holds an original on 1, so the lock would stash an original "
+            "for some instances and none for others. To lock this patient now "
+            "without it, call lock_identities(<its Patient ID>, "
+            "tags_to_lock=['0010,0010', '0010,0020', '0010,0030', '0010,0040']), "
+            "which stashes it for no instance: a value it still holds would be "
+            "in no token, and could not be recovered if a later anonymize() "
+            "replaces, empties or removes it there too; the token this call "
+            "would have written is unchanged.")
         assert all(SEQ not in i.sequences for i in _all(by_study))
         _value_free(str(raised.value))
 
