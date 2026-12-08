@@ -45,6 +45,7 @@ import pytest
 from isocenter import Session
 from isocenter import persistence_manager as manager_module
 from isocenter.builders import DicomBuilder
+from isocenter.store import DicomStore
 
 from support.ct_small_files import write_ct
 
@@ -269,6 +270,80 @@ def test_dropping_the_refused_patient_heals_at_the_next_draining_call(
     assert _rows(tmp_path / "s.db") == []
 
 
+def _new_store(session, keep):
+    """A whole new `session.store`, holding `keep`."""
+    store = DicomStore()
+    store.patients = list(keep)
+    session.store = store
+    return store
+
+
+@pytest.mark.parametrize("door, prepare", DOORS)
+def test_a_new_store_without_the_refused_patient_heals_at_the_next_draining_call(
+        tmp_path, door, prepare):
+    """D1 (#1030, owner ruling X10-Q6): as the rebind above, but the caller
+    assigns `session.store` a new store. The retry reads the session's
+    store at the call, so the new one is what it saves.
+
+    Red while the retry held the *store* the session opened with: it saved
+    that store's list, which still held the dropped patient, and every door
+    raised the patient's `TypeError` again."""
+    write_ct(tmp_path / "in" / "b.dcm", OTHER, 942)
+    session = _session(tmp_path)
+    try:
+        if prepare is not None:
+            prepare(session)
+        [other] = [p for p in session.store.patients if p.patient_id == OTHER]
+        [bad] = [i for st in other.studies for se in st.series
+                 for i in se.instances]
+        bad.set_attr(TAG, {1, 2})
+        _background_save(session)
+
+        _new_store(session, [p for p in session.store.patients
+                             if p is not other])
+        door(session)
+
+        assert _patient_ids(tmp_path / "s.db") == [PID]
+        session.persistence_manager.flush()
+    finally:
+        session.close()
+    assert _rows(tmp_path / "s.db") == []
+
+
+def test_a_patient_in_a_new_store_is_saved_by_the_retry(tmp_path):
+    """D2: `save_all` fails once; the caller then assigns a new store that
+    holds one more patient. The drain's save holds it. Red while the retry
+    read the store the session opened with."""
+    session = _session(tmp_path)
+    try:
+        counted = _Counted(session.store_backend, failures=1)
+        _instance(session).set_attr(TAG, 7)
+        _background_save(session)
+        _new_store(session, [*session.store.patients, _built("PID-941-NEW")])
+        session.persistence_manager.flush()
+        assert counted.calls == 2
+        assert _patient_ids(tmp_path / "s.db") == [PID, "PID-941-NEW"]
+    finally:
+        session.close()
+    assert _rows(tmp_path / "s.db") == []
+
+
+def test_the_manager_does_not_keep_a_closed_session_alive(tmp_path):
+    """D3: the retry's reader holds the session weakly, as it held the
+    store before #1030: a closed session is not kept until the process
+    ends by the manager its exit handler keeps."""
+    session = _session(tmp_path)
+    manager = session.persistence_manager
+    _new_store(session, session.store.patients)
+    held = weakref.ref(session)
+    assert manager._current_patients() is session.store.patients
+    session.close()
+    del session
+    gc.collect()
+    assert held() is None
+    assert manager._current_patients() is None
+
+
 def test_a_patient_added_after_the_failed_save_is_saved_by_the_retry(tmp_path):
     """`save_all` fails once; a patient is then added to the session. The
     drain's save holds it. Red while the retry saved the earlier copy."""
@@ -482,7 +557,7 @@ def test_flush_waits_for_the_queue_before_it_runs_the_failed_save(tmp_path):
 
 def test_the_manager_does_not_keep_a_closed_sessions_graph_alive(tmp_path):
     """The manager outlives its session through its exit handler. Its way
-    of reading the session's patients at a retry holds the store weakly,
+    of reading the session's patients at a retry holds the session weakly,
     so a closed session's patients are not kept until the process ends."""
     session = _session(tmp_path)
     manager = session.persistence_manager

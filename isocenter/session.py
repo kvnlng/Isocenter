@@ -2610,16 +2610,19 @@ class DicomSession:
 
         # Hydrate memory from DB
         self.store = DicomStore()
-        # The retry of a failed background save writes this store's
-        # patients as they stand at the retry (#941). The attribute is
+        # The retry of a failed background save writes the session's
+        # patients as they stand at the retry (#941). Both attributes are
         # read at the call, because a caller may assign `store.patients`
-        # a new list. Through a weak reference: the manager is kept alive
-        # by its exit handler, and must not keep a closed session's graph
-        # alive with it. None once the store is gone, and the manager
-        # then reads what it was handed.
+        # a new list or `session.store` a new store (#1030; a reference
+        # to this first store saved a store the caller had put away, so a
+        # patient dropped by that route was refused again at every drain).
+        # Through a weak reference to the session: the manager is kept
+        # alive by its exit handler, and must not keep a closed session's
+        # graph alive with it. None once the session is gone, and the
+        # manager then reads what it was handed.
         self.persistence_manager._current_patients = (
-            lambda store=weakref.ref(self.store):
-            getattr(store(), "patients", None))
+            lambda session=weakref.ref(self):
+            getattr(getattr(session(), "store", None), "patients", None))
 
         if db_exists:
             print(f"Loading session from {self.persistence_file}...")
