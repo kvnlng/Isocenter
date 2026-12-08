@@ -417,6 +417,47 @@ def _burned_in_text_worker(args):
                              oversized=found.oversized)
 
 
+def _refuse_a_sop_uid_that_is_not_text(patients, call: str, done: str) -> None:
+    """Refuse a pass over any instance whose SOP Instance UID is not a `str`
+    (#1038, owner ruling X10-Q5).
+
+    `sop_instance_uid` is a plain slot, so a caller can assign a
+    `PersonName`, `bytes`, an `int` or `None`. #721 refuses such an
+    instance at the save, but a pass runs before any save: the scan keys
+    findings by the value, and `anonymize()` or `redact()` moved the
+    instance to a minted `str` UID and recorded the old value under
+    `SOURCE_SOP_UID_ATTR`. A `PersonName` there made every later save
+    raise #775's `TypeError` naming a key the caller never set; `bytes`
+    and an `int` were stored silently and matched nothing, because every
+    reader of that key compares it with a `str`. Refusing here, before
+    anything is scanned or written, keeps the record `str` by
+    construction, so neither writer of it needs a guard of its own.
+
+    `isinstance`, not `type(...) is str`: pydicom's `UID` is a `str`
+    subclass and is what a caller copying a dataset's value assigns.
+    Counted by identity, every instance once, and never quoted: the value
+    is the caller's, and may be a name.
+
+    Args:
+        patients: The store's patients, as the pass will walk them.
+        call (str): The door, as the message names it (`"audit()"`).
+        done (str): What nothing was, in the message (`"scanned"`).
+
+    Raises:
+        ValueError: With the count, when any instance holds one.
+    """
+    count = sum(1 for patient in patients for study in patient.studies
+                for series in study.series for instance in series.instances
+                if not isinstance(instance.sop_instance_uid, str))
+    if count:
+        raise ValueError(
+            f"{call}: {count} instance(s) hold a SOP Instance UID that is not "
+            "a str (None, or a value of another type), and a pass finds, "
+            "replaces and records an instance by that text, so nothing was "
+            f"{done}. Give each one a str (instance.sop_instance_uid = ...) "
+            "or remove it from its series.")
+
+
 def _require_burned_in_text_reader(policy, operation: str) -> None:
     """Refuse `operation` unless every reader the policy needs can run.
 
@@ -4145,7 +4186,10 @@ class DicomSession:
                 cannot honour. With no `config_path`, if
                 `configuration.date_jitter` is a range that the loader would
                 refuse in a file (#731). In each case, it is raised before
-                a project secret is created.
+                a project secret is created. Also, after the entry drain and
+                before anything is scanned, if any instance's
+                `sop_instance_uid` is not a `str` (None, or a value of
+                another type); the message gives the count (#1038).
             RuntimeError: If patients that share a Patient ID were
                 de-identified under different date-offset schemes, so they
                 cannot be merged. It is raised after the policy is
@@ -4182,6 +4226,12 @@ class DicomSession:
         # immediately before `_record_scan_results`.
         if hasattr(self, 'persistence_manager'):
             self.persistence_manager.flush()
+
+        # After the drain, so a standing failed save is heard first (#941),
+        # and before the scan records any status (#1038). A blind
+        # `anonymize()` is refused here, under this call's name.
+        _refuse_a_sop_uid_that_is_not_text(
+            self.store.patients, "audit()", "scanned")
 
         # Default to current config
         tags_to_use = self.configuration.phi_tags
@@ -7531,7 +7581,10 @@ class DicomSession:
                 that drain.
             ValueError: If `burned_in_text` was assigned in code to a policy
                 that `load_config()` would refuse in a file. It is raised
-                before the drain.
+                before the drain. Also, before the drain and before the
+                no-rules return, if any instance's `sop_instance_uid` is not
+                a `str` (None, or a value of another type); the message
+                gives the count, and nothing is redacted (#1038).
             OcrUnavailableError: A `RuntimeError`. It is raised when a
                 `burned_in_text` policy is configured and a reader that the
                 policy needs cannot run: tesseract (the `ocr` extra and the
@@ -7566,6 +7619,12 @@ class DicomSession:
         # `redact_by_machine()` has swapped it out.
         policy = config_manager._burned_in_text_policy(
             self.configuration.burned_in_text, "session.configuration")
+        # Before the no-rules return, so a pass that would redact nothing
+        # is refused the same way, and before the drain, as the policy
+        # refusal above is (#1038). Moved below the return, a store
+        # holding such an instance would be told only "no rules".
+        _refuse_a_sop_uid_that_is_not_text(
+            self.store.patients, "redact()", "redacted")
         if not self.configuration.rules and policy is None:
             # True whether or not a file was loaded (#807): a scaffold over
             # a cohort with no Device Serial Number loads with no machines.
@@ -8782,7 +8841,12 @@ class DicomSession:
         Raises:
             ValueError: If `configuration.date_jitter` is a range that the
                 loader would refuse in a file (#731). It is raised first,
-                before anything is scanned or shifted.
+                before anything is scanned or shifted. Also, given
+                `findings` (an empty one included), if any instance's
+                `sop_instance_uid` is not a `str` (None, or a value of
+                another type); the message gives the count, and it is
+                raised before the project secret is read. With no
+                `findings`, the starting `audit()` raises it (#1038).
             RuntimeError: If two patients left holding one Patient ID
                 were de-identified under different date-offset schemes.
                 It is raised at the merge, after the remediations are
@@ -8813,6 +8877,13 @@ class DicomSession:
             # truthy, would apply 0. An empty argument is a request for
             # nothing, whatever container it arrives in.
             findings = self.audit()
+        else:
+            # Given its findings, the method never enters `audit()`, so the
+            # refusal is made here, before the secret below: that read can
+            # mint a secret into a store that has none (#1038). An empty
+            # argument is refused too, as it still reads the secret.
+            _refuse_a_sop_uid_that_is_not_text(
+                self.store.patients, "anonymize()", "changed")
 
         # Asked for here as well as in `audit()`, and never skipped: the
         # findings-given path does not enter `audit()`, and a store that
