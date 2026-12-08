@@ -165,6 +165,7 @@ A `WARNING` row, by contrast, needs a person to read it. Most `WARNING` rows say
 - statuses recorded under another policy
 - a `patient_ids` that named a patient the session does not hold
 - a `subset` that named a UID the session does not hold
+- identity tokens that `discard_identity_tokens()` removed, because the key did not open them (since 1.1). The row holds counts only, and the identities those tokens held cannot be recovered
 
 Five grade reasons have no row anywhere else, so the Grade Basis is the only place they appear:
 - **an empty audit trail**: a clean ingest followed by `audit()` alone writes no row, and grades `REVIEW_REQUIRED` because nothing the run did is attested.

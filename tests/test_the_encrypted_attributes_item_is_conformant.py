@@ -338,8 +338,9 @@ def test_with_no_key_file_a_0_9_x_item_counts_as_ours(tmp_path):
         f"lock_identities: there is no key file at {missing}, and this session "
         "holds an identity token this library wrote, which a key created here "
         "could not open and a lock would replace. Enable reversible "
-        "anonymization with the key the identities were locked with; no key "
-        "was created, and the token this call would have written is unchanged.")
+        "anonymization with the key the identities were locked with, or remove "
+        "the tokens no key opens with discard_identity_tokens(); no key was "
+        "created, and the token this call would have written is unchanged.")
     assert not missing.exists()
 
 

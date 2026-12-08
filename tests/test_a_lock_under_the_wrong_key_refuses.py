@@ -58,7 +58,9 @@ def wrong_key_refusal(path):
     return ("lock_identities: this patient carries an identity token that the "
             f"key at {path} does not decrypt, and this lock would replace it. "
             "Enable reversible anonymization with the key the identity was "
-            "locked with; the token this call would have written is unchanged.")
+            "locked with, or remove the tokens it does not open with "
+            "discard_identity_tokens(); the token this call would have written "
+            "is unchanged.")
 
 
 def no_key_refusal(path):
@@ -66,8 +68,10 @@ def no_key_refusal(path):
     return (f"lock_identities: there is no key file at {path}, and this session "
             "holds an identity token this library wrote, which a key created "
             "here could not open and a lock would replace. Enable reversible "
-            "anonymization with the key the identities were locked with; no key "
-            "was created, and the token this call would have written is unchanged.")
+            "anonymization with the key the identities were locked with, or "
+            "remove the tokens no key opens with discard_identity_tokens(); no "
+            "key was created, and the token this call would have written is "
+            "unchanged.")
 
 
 def no_record_refusal(path):

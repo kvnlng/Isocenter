@@ -36,6 +36,7 @@ raise.
    .. automethod:: lock_identities
    .. automethod:: lock_identities_batch
    .. automethod:: recover_patient_identity
+   .. automethod:: discard_identity_tokens
    .. automethod:: redact
    .. automethod:: redact_by_machine
    .. automethod:: scan_pixel_content
