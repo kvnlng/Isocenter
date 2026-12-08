@@ -477,12 +477,21 @@ def test_a_uid_holding_a_pipe_is_escaped_in_the_row(tmp_path):
 # What it must not disturb
 # --------------------------------------------------------------------------
 
-def test_two_instances_sharing_a_uid_still_get_their_own_sentence(tmp_path):
+def test_two_instances_sharing_a_uid_still_get_their_own_sentence(
+        tmp_path, monkeypatch):
     """Two instances given one UID are planned to one path string: the
     existing row, whole and unchanged, and no second row from the new arm
     (one path is not two names). `written_uids` is as before too: this is
     #993's, not #1020's. Kills: the "different paths" condition dropped
-    (a second row); the old sentence reworded."""
+    (a second row); the old sentence reworded.
+
+    Since #993 the export's opening save refuses the shared UID, so the
+    save's count is stood down here to reach the export's row, which is
+    kept as a defence (owner ruling X10-Q2); the refusal itself is pinned
+    in `test_an_instance_with_no_uid_is_refused_before_the_save.py`."""
+    from isocenter.persistence import SqliteStore
+    monkeypatch.setattr(SqliteStore, "_instances_sharing_a_uid",
+                        staticmethod(lambda patients: (0, 0)))
     uid_a, uid_b = f"{ROOT}.1.1.1", f"{ROOT}.1.1.2"
     db, out = tmp_path / "s.db", tmp_path / "out"
     with DicomSession(str(db)) as session:

@@ -4184,6 +4184,66 @@ class SqliteStore:
                     counts[2] += not isinstance(series.series_instance_uid, str)
         return tuple(counts)
 
+    @staticmethod
+    def _owners_holding_nothing(patients) -> tuple:
+        """How many patients, studies and series hold a key that is a `str`
+        holding nothing (#994).
+
+        "Holds nothing" is ingest's rule for an absent key (`not
+        value.strip()`, #584), so `""`, `" "` and `"\\t"` are one case. A
+        synthetic ID-less key (`entities.NO_PATIENT_ID_PREFIX`) holds text
+        and is not counted. A key that is not a `str` is #949's, counted by
+        `_owners_without_a_key`, and not here.
+
+        Args:
+            patients (List[Patient]): The patients a save was handed.
+
+        Returns:
+            tuple: `(patients, studies, series)` counts over the whole
+            list, each owner counted where the walk meets it.
+        """
+        def blank(key):
+            return isinstance(key, str) and not key.strip()
+
+        counts = [0, 0, 0]
+        for patient in patients:
+            counts[0] += blank(patient.patient_id)
+            for study in patient.studies:
+                counts[1] += blank(study.study_instance_uid)
+                for series in study.series:
+                    counts[2] += blank(series.series_instance_uid)
+        return tuple(counts)
+
+    @staticmethod
+    def _instances_sharing_a_uid(patients) -> tuple:
+        """How many instances hold a SOP Instance UID another instance in
+        `patients` holds, and how many UIDs they share (#993).
+
+        Every instance is counted, not only one with unsaved changes: a
+        clean and a dirty instance with one UID are upserted into one row
+        as surely as two dirty ones. Exact `str` equality, which is what
+        `UNIQUE(sop_instance_uid)` compares (a `pydicom.uid.UID` is its
+        text). Counted by instance object, not by visit: an object the walk
+        reaches twice is one row and merges with nothing. A UID that is not
+        a `str` is #721's.
+
+        Args:
+            patients (List[Patient]): The patients a save was handed.
+
+        Returns:
+            tuple: `(instances, uids)`; `(0, 0)` when every UID is held once.
+        """
+        holders = {}
+        for patient in patients:
+            for study in patient.studies:
+                for series in study.series:
+                    for inst in series.instances:
+                        if isinstance(inst.sop_instance_uid, str):
+                            holders.setdefault(
+                                inst.sop_instance_uid, set()).add(id(inst))
+        shared = [len(objs) for objs in holders.values() if len(objs) > 1]
+        return sum(shared), len(shared)
+
     def save_all(self, patients: List[Patient],
                  prune_absent_patients: bool = False):
         """Incrementally persist the given patients and their graph.
@@ -4216,7 +4276,13 @@ class SqliteStore:
                 the sidecar and nothing is stored (#721). The same for a
                 patient, study or series in `patients` whose Patient ID,
                 Study Instance UID or Series Instance UID is not a `str`,
-                with a count per level (#949).
+                with a count per level (#949); for two instances in
+                `patients`, saved or not, that hold one SOP Instance UID,
+                with the counts of instances and of UIDs (#993); and for a
+                Patient ID, Study Instance UID or Series Instance UID that
+                is a `str` holding nothing (`not key.strip()`), with a
+                count per level (#994). One sentence per kind, #721's
+                first; no value is quoted.
             RuntimeError: The sidecar gate was not acquired within
                 `_SIDECAR_GATE_TIMEOUT_S`.
             Exception: Any failure inside the transaction, logged and
@@ -4251,15 +4317,36 @@ class SqliteStore:
         # the objects no longer hold are pruned). Every owner in
         # the list is counted, not only one with unsaved changes: the walk
         # marks only instances persisted (#307), so an owner's flag does
-        # not say whether its row will be written. `""` is not refused, as
-        # above. Counts per level and never a value: a Patient ID is the
-        # identifier.
+        # not say whether its row will be written. `""` is not this check's:
+        # it is a `str`, and #994's sentence below refuses it. Counts per
+        # level and never a value: a Patient ID is the identifier.
         keyless = self._owners_without_a_key(patients)
-        if nameless or any(keyless):
+        # #993: two instances holding one SOP Instance UID. The store
+        # upserts an instance's row, and its blob row, by that UID, so the
+        # save stored ONE row for the two, with no word: the instance the
+        # walk met last kept the row, under its own series and with its own
+        # pixels, and the other was gone from the store (measured). Refused
+        # here, not at the export, because the loss happens here; the
+        # export's own "share SOP Instance UID" row is kept as a defence
+        # (owner ruling X10-Q2). The write-side tie-breaker (warn and write
+        # the closest honest output) does not apply: one row cannot hold
+        # two instances honestly.
+        shared, shared_uids = self._instances_sharing_a_uid(patients)
+        # #994: a key that is a `str` holding nothing. sqlite stores `""`
+        # under a TEXT key, so #949's "not a str" let it through; and two
+        # owners holding nothing are upserted into ONE row (two studies of
+        # a patient given `""` became one study holding both series;
+        # measured). Ingest reads such a key as absent (#584), so only a
+        # caller's assignment, or a store a release before 1.0 wrote, holds
+        # one. Such a store still opens, audits and anonymizes; only the
+        # save refuses (owner ruling X10-Q4, narrowing #584 Q5).
+        blank = self._owners_holding_nothing(patients)
+        if nameless or any(keyless) or shared or any(blank):
             # #721's sentence is pinned whole by its test and by callers
             # who match it: it is said first and unchanged, alone when
-            # only instances are at fault. The owners' is a sentence of its
-            # own, after it when both are.
+            # only instances are at fault. Each other refusal is a sentence
+            # of its own, after it, in the order #949, #993, #994; `save: `
+            # opens whichever sentence comes first.
             said = []
             if nameless:
                 said.append(
@@ -4276,7 +4363,31 @@ class SqliteStore:
                     "Instance UID or a Series Instance UID. The store keys "
                     "each one's row by that text, so nothing was saved. Give "
                     "each one a str or remove it from its parent.")
-                said.append(owners if nameless else "save: " + owners)
+                said.append(owners)
+            if shared:
+                # Counts only: a UID before `anonymize()` is the source's,
+                # and no value goes in an exception.
+                said.append(
+                    f"{shared} instance(s) hold {shared_uids} SOP Instance "
+                    "UID(s) between them, each held by more than one "
+                    "instance, and the store keys an instance by that text, "
+                    "so their rows would be saved as one; nothing was saved. "
+                    "Give each instance a UID of its own "
+                    "(instance.sop_instance_uid = ...) or remove one from its "
+                    "series.")
+            if any(blank):
+                said.append(
+                    f"{blank[0]} patient(s), {blank[1]} study(ies) and "
+                    f"{blank[2]} series hold a key that is empty or blank (a "
+                    "str that strip() empties): a Patient ID, a Study "
+                    "Instance UID or a Series Instance UID. The store keys "
+                    "each one's row by that text, and owners that hold "
+                    "nothing are saved as one row, so nothing was saved. Give "
+                    "each one a key of its own or remove it from its parent. "
+                    "For a store that a release before 1.0 grouped under an "
+                    "empty Patient ID, re-ingest its source files into a new "
+                    "store.")
+            said[0] = said[0] if nameless else "save: " + said[0]
             raise ValueError(" ".join(said))
 
         tally = _SaveTally()

@@ -232,7 +232,14 @@ def test_an_instance_with_an_empty_uid_fails_at_its_planned_place(
 def test_two_instances_sharing_a_uid_keep_both_entries_in_plan_order(
         tmp_path, monkeypatch):
     """The sort must not de-duplicate: `written` counts distinct UIDs,
-    the list does not. Four, so the reversed list is not the list."""
+    the list does not. Four, so the reversed list is not the list.
+
+    Since #993 the export's opening save refuses the shared UID; the
+    save's count is stood down so the export's own handling of a shared
+    UID, kept as a defence (owner ruling X10-Q2), is still pinned."""
+    from isocenter.persistence import SqliteStore
+    monkeypatch.setattr(SqliteStore, "_instances_sharing_a_uid",
+                        staticmethod(lambda patients: (0, 0)))
     _reversed_arrival(monkeypatch)
     with _session(tmp_path, 4) as session:
         plan = _plan(session)
