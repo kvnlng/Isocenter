@@ -61,7 +61,6 @@ EDITS = [
     (_patient, "patient_name", "Beta^Two"),
     (_study, "study_instance_uid", "1.2.3.9"),
     (_study, "study_date", datetime.date(2020, 2, 2)),
-    (_study, "study_time", "130000"),
     (_series, "series_instance_uid", "1.2.3.4.9"),
     (_series, "modality", "MR"),
     (_series, "series_number", 2),
@@ -103,6 +102,23 @@ def test_the_same_value_again_is_not_a_change(build, name, value):
     assert entity._revision == before
     assert entity.phi_status is PhiStatus.REMEDIATED
     assert not entity.has_unsaved_changes
+
+
+def test_a_study_time_is_not_an_edit():
+    """#988 (owner ruling X10-Q7): `Study.study_time` reaches no file (each
+    file carries its own instance's Study Time, #953), no scan reads it and
+    no save stores it, so assigning it is not a change. While it was
+    tracked, assigning it staled the Study's status and graded
+    REVIEW_REQUIRED (condition 8) over an export that no byte of it
+    reached, and `audit()`, the one thing the line says clears it, read
+    nothing new. Red while `study_time` was in `Study._TRACKED_FIELDS`."""
+    study = _scanned(_study())
+    before = study._revision
+    study.study_time = "130000"
+    assert study.study_time == "130000"
+    assert study._revision == before
+    assert study.phi_status is PhiStatus.REMEDIATED
+    assert not study.has_unsaved_changes
 
 
 def test_a_study_date_is_compared_as_it_is_held():
@@ -315,6 +331,21 @@ def test_a_never_scanned_owner_does_not_grade_under_condition_8(tmp_path):
         patient.patient_name = "Beta^Two"
         reasons, _passed, _out = _graded(session, tmp_path)
     assert _edited(reasons) == [], reasons
+
+
+def test_a_study_time_set_after_a_pass_still_grades_pass(tmp_path):
+    """#988: the ordinary path with `study_time` assigned after the pass.
+    No file carries it, so the run grades PASS and condition 8 names
+    nothing. Red while the assignment staled the Study (studies 1)."""
+    with _saved(tmp_path, "5988") as session:
+        session.anonymize(session.audit())
+        _patient, study, _series = _owners(session)
+        study.study_time = "235959"
+        reasons, passed, out = _graded(session, tmp_path)
+    assert _edited(reasons) == [], reasons
+    assert passed, reasons
+    [written] = list(out.rglob("*.dcm"))
+    assert pydicom.dcmread(str(written)).get("StudyTime", "") != "235959"
 
 
 def test_an_owner_a_pass_wrote_is_not_edited(tmp_path):
