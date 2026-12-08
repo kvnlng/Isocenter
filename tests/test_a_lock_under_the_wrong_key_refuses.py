@@ -76,12 +76,13 @@ def no_key_refusal(path):
 
 def no_record_refusal(path):
     """The lock's refusal of a token of ours the key opens to no record
-    (review of #633, P-2)."""
+    (review of #633, P-2), which since #629 names the way out."""
     return ("lock_identities: this patient carries an identity token that the "
             f"key at {path} opens but that holds no identity record this library "
             "writes, so what it holds cannot be recovered, and this lock would "
-            "replace it unread. Nothing replaces a token the lock cannot read; "
-            "the token this call would have written is unchanged.")
+            "replace it unread. To lock this patient again, remove it with "
+            "discard_identity_tokens(); the token this call would have written "
+            "is unchanged.")
 
 
 def no_record_recovery(path):

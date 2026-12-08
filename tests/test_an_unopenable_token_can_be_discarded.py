@@ -350,7 +350,8 @@ def test_a_token_of_a_later_scheme_is_kept_under_the_key_that_opens_it(bare, tmp
 def test_with_no_key_file_a_later_scheme_token_is_removed_too(bare, tmp_path):
     """Q7 against Q8, pinned as built: with no key file, no token can be
     opened, so a later scheme cannot be told from any other token of ours,
-    and every token of ours goes. (Raised with the owner in the PR.)"""
+    and every token of ours goes. Confirmed by the owner on X9b's
+    hand-back."""
     key = tmp_path / "k.key"
     with DicomSession(bare) as session:
         session.enable_reversible_anonymization(str(key))
@@ -444,12 +445,14 @@ def test_a_key_file_that_holds_no_key_raises_and_removes_nothing(store, tmp_path
     assert _rows(db) == []
 
 
-def test_a_store_write_that_fails_raises_and_the_row_is_still_written(
+def test_a_store_write_that_fails_raises_and_writes_no_discard_row(
         store, tmp_path, monkeypatch):
-    """The removal is made in memory first, where export reads; a store
-    write that fails raises, the instances stay unsaved so the next save
-    stores the removal, and the row speaking for it is written all the
-    same -- otherwise the export would carry the loss with no row."""
+    """The #599 shape: the removal is made in memory first and is not
+    rolled back; a store write that fails raises as the store raised it
+    (`update_attributes` records its own `ERROR` row), and no discard row
+    is written, because the row is written only after the write succeeds.
+    The instances stay modified, so a later save stores the removal.
+    Kills: the row written before the store write."""
     db, _ = store
     other = tmp_path / "other.key"
     other.write_bytes(Fernet.generate_key())
@@ -465,9 +468,10 @@ def test_a_store_write_that_fails_raises_and_the_row_is_still_written(
         insts = _instances(session, PID_A)
         assert all(SEQ not in i.sequences for i in insts)
         assert all(i.has_unsaved_changes for i in insts)
+        assert _rows(db) == []
         monkeypatch.undo()
         session.save(sync=True)
-    assert [d for _, d in _rows(db)] == [row_text(2, 2)]
+    assert _rows(db) == []
     with DicomSession(db) as session:
         assert all(SEQ not in i.sequences for i in _instances(session, PID_A))
 

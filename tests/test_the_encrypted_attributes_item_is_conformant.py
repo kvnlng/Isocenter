@@ -58,12 +58,14 @@ EARLIER = ("this patient's identity token is in the layout Isocenter wrote "
            "Encrypted Content Transfer Syntax UID), which 1.x does not read; "
            "recover it with Isocenter 0.9.x and the key it was locked with")
 
-#: The lock's refusal of the same item (owner-approved wording).
+#: The lock's refusal of the same item (owner-approved wording; since
+#: #629 it names discard_identity_tokens(), which removes such a token).
 LOCK_EARLIER = ("lock_identities: this patient carries an identity token in "
                 "the layout Isocenter wrote before 1.0, which 1.x does not "
                 "read, and this lock would replace it; recover it with "
-                "Isocenter 0.9.x and the key it was locked with. The token "
-                "this call would have written is unchanged.")
+                "Isocenter 0.9.x and the key it was locked with, or remove it "
+                "with discard_identity_tokens() to lock this patient again. "
+                "The token this call would have written is unchanged.")
 
 
 def export_row(n, m):
