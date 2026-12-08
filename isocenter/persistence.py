@@ -4338,8 +4338,13 @@ class SqliteStore:
         # a patient given `""` became one study holding both series;
         # measured). Ingest reads such a key as absent (#584), so only a
         # caller's assignment, or a store a release before 1.0 wrote, holds
-        # one. Such a store still opens, audits and anonymizes; only the
-        # save refuses (owner ruling X10-Q4, narrowing #584 Q5).
+        # one. Such a store still opens with its WARNING row, and audits and
+        # anonymizes until a save is attempted (owner ruling X10-Q4,
+        # narrowing #584 Q5). A refused background save is remembered
+        # (#941), so from then on every call that drains with flush()
+        # raises this refusal too (audit(), blind anonymize(), and the
+        # others the CHANGELOG names), until the owner is re-keyed or the
+        # files are re-ingested (review of #1235).
         blank = self._owners_holding_nothing(patients)
         if nameless or any(keyless) or shared or any(blank):
             # #721's sentence is pinned whole by its test and by callers

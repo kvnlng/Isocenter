@@ -703,3 +703,48 @@ def test_a_pre_1_0_store_grouped_under_an_empty_id_opens_and_is_not_saved(
         with pytest.raises(ValueError) as refused:
             reopened.save(sync=True)
         assert str(refused.value) == "save: " + BLANK.format(1, 0, 0)
+
+
+def _a_pre_1_0_store(tmp_path):
+    """B5's store: saved, closed, and its `patients` row set to `''` as a
+    release before 1.0 left it. Returns the store's path."""
+    import sqlite3
+
+    session, _victim, _other = _session(tmp_path)
+    session.save(sync=True)
+    session.close()
+    with sqlite3.connect(str(tmp_path / "s.db")) as conn:
+        conn.execute("UPDATE patients SET patient_id = ''")
+    return str(tmp_path / "s.db")
+
+
+def test_a_pre_1_0_store_saved_in_the_background_refuses_every_later_audit(
+        tmp_path):
+    """B6 (review of #1235). The quickstart order: `save()` in the
+    background, then `audit()`. The background save is refused, and
+    `audit()` drains with `flush()` (#941), which runs the save again on
+    the calling thread and raises its refusal. So does every later
+    `audit()` and a blind `anonymize()`: the save is never healed until
+    the patient is re-keyed. Pins the corrected #994 text, which said such
+    a store "still audits and anonymizes"."""
+    expected = "save: " + BLANK.format(1, 0, 0)
+    with DicomSession(_a_pre_1_0_store(tmp_path)) as reopened:
+        reopened.save()
+        for door in (reopened.audit, reopened.audit, reopened.anonymize):
+            with pytest.raises(ValueError) as refused:
+                door()
+            assert str(refused.value) == expected
+
+
+def test_a_pre_1_0_store_audits_until_a_save_is_attempted(tmp_path):
+    """B7 (review of #1235). Audit, save in the background, audit: the
+    first `audit()` runs, because no save has been attempted; the second
+    raises the refusal through `flush()`, and so does each one after it."""
+    expected = "save: " + BLANK.format(1, 0, 0)
+    with DicomSession(_a_pre_1_0_store(tmp_path)) as reopened:
+        reopened.audit()
+        reopened.save()
+        for door in (reopened.audit, reopened.audit):
+            with pytest.raises(ValueError) as refused:
+                door()
+            assert str(refused.value) == expected
