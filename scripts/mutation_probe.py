@@ -1471,7 +1471,8 @@ NOT_PROBED = {
     # admits a file only with a measured kill, so a mutant run over the
     # files that execute the module comes first.
     "isocenter/store.py":
-        "deferred: 16 sites, 1 importer (test_shared_executor_lifecycle.py), "
+        "deferred: 54 sites (counted at #1074), "
+        "1 importer (test_shared_executor_lifecycle.py), "
         "but 127 test files execute DicomStore through the facade (#441); "
         "a hand list needs a mutant run over them first, ~80 minutes at "
         "session-sized passes",

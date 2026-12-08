@@ -204,6 +204,28 @@ def test_the_least_assured_recorded_status_is_the_one_left(tmp_path):
             PhiStatus.REMEDIATED, policy)
 
 
+def test_the_least_assured_record_is_left_when_it_comes_first(tmp_path):
+    """The reverse order of the test above: the survivor, first in the
+    group, holds REMEDIATED under the pass's policy left stale by an edit,
+    and the member after it holds CLEARED. The survivor is left REMEDIATED
+    and saved with `phi_status_edited = 'remediated'`. Kills a pick by
+    list position (`recorded[-1]`) in place of the max by rank, which the
+    test above cannot see because its rank agrees with its order."""
+    db = tmp_path / "s.db"
+    with DicomSession(str(db)) as session:
+        _, policy = _group(tmp_path, session)
+        survivor, member = session.store.patients
+        survivor.mark_modified()
+        member.record_phi_status(PhiStatus.CLEARED, policy=policy)
+        session.store._merge_patients_sharing_an_id()
+        assert session.store.patients == [survivor]
+        assert survivor.phi_status is PhiStatus.UNSCANNED
+        assert (survivor._phi_status, survivor._phi_status_policy) == (
+            PhiStatus.REMEDIATED, policy)
+        session.save(sync=True)
+    assert _row(db) == [("unscanned", "remediated")]
+
+
 def test_an_identified_member_still_wins(tmp_path):
     """A member reading IDENTIFIED: the survivor records IDENTIFIED under
     that member's policy, current, as before. Guards the arm this fix
