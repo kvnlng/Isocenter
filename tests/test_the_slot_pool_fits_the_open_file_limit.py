@@ -529,6 +529,62 @@ def test_no_room_mid_pass_runs_one_worker_anyway(world, monkeypatch):
     assert len(world.made) == 3
 
 
+def test_no_items_under_a_full_table_returns_nothing_at_once(world,
+                                                             monkeypatch):
+    """T3e (review round 1 of #1209): an empty item list, with no room for
+    one worker, gives no results at once and raises nothing. No worker is
+    needed, so the gate is never asked. `run_parallel` and
+    `_run_on_recycling_pool` hand an empty list through unguarded.
+
+    Killing mutation: the regular arm's `if not self._again and not
+    self._items_left(): return []` removed. The empty list then asks
+    `_may_open(alone=False)`, which waits all of `_ROOM_WAIT_S` (10 s
+    here, past the 5 s bound) and then raises `OSError(EMFILE)`.
+    """
+    world.soft = 64
+    monkeypatch.setattr(parallel, "_ROOM_WAIT_S", 10.0)
+    monkeypatch.setattr(parallel, "_descriptor_room", lambda: (64, 54))
+    outcome = _bounded(lambda: _values(_pool(4, isolate=True).run(
+        parallel._ExceptionAsResult(abs), [], 1, False)), 5)
+
+    assert not outcome["hung"], outcome
+    assert "error" not in outcome, outcome
+    assert outcome["value"] == [], outcome
+    assert not world.made
+
+
+def test_a_run_alone_opens_beside_the_regular_workers_when_it_fits(
+        world, monkeypatch):
+    """T3f (review round 1 of #1209): room for exactly three slots, width
+    2, `isolate`. Item 2 kills its regular worker once, and its room is
+    then taken elsewhere, so the one regular worker left plus the room
+    taken leave room for exactly one more slot. A run alone needs room for
+    its own slot only, so it opens at once beside the regular worker
+    still held; it does not wait for that worker to be retired.
+
+    Killing mutation: the alone arm asking `_may_open(alone=False)`, which
+    needs room for two slots (R14): the regular worker is retired first
+    (the yield rule), and the alone worker opens with none beside it.
+    """
+    _a_death_that_takes_the_room(world)
+    world.on_death = lambda: setattr(world, "base", BASE + SLOT)
+    beside = []
+    real_open = parallel._SlotPool._open
+
+    def recording(self, alone=False):
+        if alone:
+            beside.append(world.alive())
+        return real_open(self, alone=alone)
+
+    monkeypatch.setattr(parallel._SlotPool, "_open", recording)
+    outcome = _bounded(lambda: _values(_pool(2, isolate=True).run(
+        parallel._ExceptionAsResult(abs), range(6), 1, False)), 60)
+
+    assert not outcome["hung"], outcome
+    assert sorted(outcome["value"]) == list(range(6)), outcome
+    assert beside == [1], beside
+
+
 # --- T4, T5: the width and its WARNING --------------------------------------
 
 def _width_records(caplog):
@@ -855,6 +911,47 @@ def test_the_room_reads_an_unlimited_limit_as_unknown(monkeypatch):
                         lambda which: (resource.RLIM_INFINITY,
                                        resource.RLIM_INFINITY))
     assert _REAL_ROOM()[0] is None
+
+
+def _held_less_the_listing():
+    """The descriptor slots held now, counted from a `/dev/fd` listing with
+    the listing's own descriptor named by number, never subtracted.
+
+    Not `os.fstat` over each number: on macOS a run of the gate's files
+    leaves a slot that `/dev/fd` lists and `os.fstat` refuses with `EBADF`
+    (round 2 of #1209), and a listed slot is one the open-file limit
+    counts. The listing opens the lowest free number, which is the number a
+    probe opened and closed just before it was given.
+    """
+    probe = os.open(os.devnull, os.O_RDONLY)
+    os.close(probe)
+    listed = {int(name) for name in os.listdir("/dev/fd")}
+    assert probe in listed
+    return len(listed - {probe})
+
+
+def test_the_room_counts_the_descriptors_open_less_its_own_listing(
+        monkeypatch):
+    """T11b (review round 1 of #1209): the open count is the descriptor
+    slots held, not counting the one the `/dev/fd` listing opens for
+    itself. Another thread may open or close one between the counts, so
+    one match in a few tries is enough; the mutant is off by one on every
+    try.
+
+    Killing mutation: the `- 1` removed from `_descriptor_room`'s count.
+    """
+    monkeypatch.setattr(parallel.resource, "getrlimit",
+                        lambda which: (4096, 4096))
+    seen = []
+    for _ in range(5):
+        before = _held_less_the_listing()
+        soft, open_now = _REAL_ROOM()
+        after = _held_less_the_listing()
+        seen.append((before, open_now, after))
+        assert soft == 4096
+        if before == open_now == after:
+            return
+    pytest.fail(f"(held, room, held) never agreed: {seen}")
 
 
 def test_a_listing_refused_at_the_limit_reads_as_full(world, monkeypatch):
