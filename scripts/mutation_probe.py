@@ -676,6 +676,10 @@ TARGETS = {
                                   "tests/test_a_nested_item_status_survives_a_reopen.py",
                                   "tests/test_a_store_keeps_its_place_when_the_process_moves.py",
                                   "tests/test_an_instance_with_no_uid_is_refused_before_the_save.py",
+                                  "tests/test_an_export_lists_what_it_wrote_in_plan_order.py",  # #993: stands the save check down
+                                  "tests/test_export_delivery_counters.py",  # #993: stands the save check down
+                                  "tests/test_two_names_the_volume_treats_as_one.py",  # #993: stands the save check down
+                                  "tests/test_a_refused_files_frame_is_reclaimed_by_compaction.py",  # #996: compact_sidecar
                                   "tests/test_a_numpy_number_set_into_an_attribute_is_saved.py",
                                   "tests/test_a_value_the_store_cannot_hold_is_refused_by_name.py",
                                   "tests/test_an_absent_instance_number_is_not_invented.py",
@@ -824,6 +828,8 @@ TARGETS = {
                               "tests/test_a_lut_descriptor_pydicom_cannot_use_is_no_descriptor.py",
                               "tests/test_a_store_keeps_its_place_when_the_process_moves.py",
                               "tests/test_an_instance_with_no_uid_is_refused_before_the_save.py",
+                              "tests/test_a_pass_refuses_a_sop_uid_that_is_not_text.py",  # #1038
+                              "tests/test_a_refused_files_frame_is_reclaimed_by_compaction.py",  # #996: compact()
                               "tests/test_a_numpy_number_set_into_an_attribute_is_saved.py",
                               "tests/test_the_exporter_writes_the_python_value.py",
                               "tests/test_a_value_the_store_cannot_hold_is_refused_by_name.py",
@@ -1120,6 +1126,7 @@ TARGETS = {
     # Cost: ~1.8 h of a default run as an upper bound.
     "isocenter/entities.py": (["tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
                                "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
+                               "tests/test_a_pass_refuses_a_sop_uid_that_is_not_text.py",  # #1038: the slot a caller assigns
                                "tests/test_a_one_bit_file_keeps_its_declared_frames.py",  # #1094: a 1-bit excess keeps the declared frames
                                "tests/test_write_str_if_changed_reads_the_code_string_spelling.py",  # #1084
                                "tests/test_an_offset_table_without_lengths_is_refused_in_our_words.py",  # #1086

@@ -236,7 +236,9 @@ def test_the_rekey_gate_reads_a_restored_stale_status(tmp_path):
         session.anonymize(session.audit())
         assert _inst(session).phi_status is PhiStatus.CLEARED, "setup"
         _patient(session).patient_name = "Edited^Name"
-        _study(session).study_time = "235959"
+        # Study Date, not Study Time: since #988 study_time is not a
+        # tracked field, so assigning it would edit nothing.
+        _study(session).study_date = "19990101"
         _inst(session).set_attr("0008,1030", "edited")
         session.save(sync=True)
     other = tmp_path / "in2"

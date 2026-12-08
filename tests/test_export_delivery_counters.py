@@ -221,7 +221,35 @@ def test_a_later_export_call_that_is_not_a_dicom_delivery_clears_the_row(
 # 197 -- two instances, one SOP Instance UID, one file
 # ---------------------------------------------------------------------------
 
-def test_duplicate_uid_counters_count_files_not_write_operations(tmp_path):
+@pytest.fixture
+def save_check_stood_down(monkeypatch):
+    """Since #993 the save refuses two instances that hold one SOP Instance
+    UID, and every export saves first, so no `session.export()` with a
+    store reaches the export's own "share SOP Instance UID" row. That row
+    is kept as a defence (owner ruling X10-Q2), and these tests reach it
+    with the save's count stood down. `test_the_duplicate_is_refused_at_the_save_unpatched`
+    is the same recipe without this fixture."""
+    from isocenter.persistence import SqliteStore
+    monkeypatch.setattr(SqliteStore, "_instances_sharing_a_uid",
+                        staticmethod(lambda patients: (0, 0)))
+
+
+def test_the_duplicate_is_refused_at_the_save_unpatched(tmp_path):
+    """The recipe below with nothing stood down: `export()`'s opening save
+    raises #993's `ValueError` and no file is written."""
+    session = _session(tmp_path, [DUP_UID, DUP_UID])
+    _keep_the_duplicate(session)
+    out = tmp_path / "out"
+    try:
+        with pytest.raises(ValueError, match=r"^save: 2 instance\(s\) hold 1 SOP Instance UID"):
+            session.export(str(out), show_progress=False)
+    finally:
+        session.close()
+    assert not out.exists()
+
+
+def test_duplicate_uid_counters_count_files_not_write_operations(
+        tmp_path, save_check_stood_down):
     """One file exists; "2 of 2 requested" described the overwrite as
     two delivered files."""
     session = _session(tmp_path, [DUP_UID, DUP_UID])
@@ -240,7 +268,7 @@ def test_duplicate_uid_counters_count_files_not_write_operations(tmp_path):
 
 
 def test_duplicate_uid_disclosure_numerator_and_denominator_agree(
-        tmp_path, caplog):
+        tmp_path, caplog, save_check_stood_down):
     """"2 of 1 exported instances" cannot be true under any reading.
 
     The numerator was counted over the tasks and the denominator over a
@@ -267,7 +295,7 @@ def test_duplicate_uid_disclosure_numerator_and_denominator_agree(
 
 
 def test_the_overwrite_is_filed_in_the_audit_log_and_moves_the_grade(
-        tmp_path):
+        tmp_path, save_check_stood_down):
     """The folder holds one file for two requested instances; the report's
     story has to match the folder.
 

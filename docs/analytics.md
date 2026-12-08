@@ -104,7 +104,7 @@ The conditions are read from the store's audit log and from the store itself. Th
 
     An assignment of `series.series_number` is not counted. The export writes each instance's own Series Number, so an assignment of the series' field changes no file. A series is counted through its instances, never by itself. The scan records nothing on a series, so no scan could ever clear a status that the series held by itself.
 
-    For a patient or a study, that change is an assignment of a field that the export writes from it into every file beneath it, or that the scan reads on it. Those fields are `patient.patient_name`, `patient.patient_id`, `study.study_date` and `study.study_instance_uid`. An assignment of `study.study_time` is counted too, though the export writes each instance's own Study Time and not the study's field.
+    For a patient or a study, that change is an assignment of a field that the export writes from it into every file beneath it, or that the scan reads on it. Those fields are `patient.patient_name`, `patient.patient_id`, `study.study_date` and `study.study_instance_uid`. An assignment of `study.study_time` is not counted, because the export writes each instance's own Study Time and not the study's field (#988).
 
     Such an entity reads `UNSCANNED`, and it grades until a scan reads it. `audit()` reads it, and the line goes. A save and a reopen keep it, because the store records the status that the edit left behind. An entity never scanned is not counted here. Condition 9 counts it.
 

@@ -88,12 +88,19 @@ def test_an_empty_id_subjects_date_is_shifted(tmp_path, mode):
 def _legacy_store(tmp_path, patient_ids):
     """A store as a release before 1.0 wrote it: one patient per given ID,
     `''` and `UnknownPatient` included, written by `SqliteStore` directly
-    from a hand-built graph (ingest can no longer produce either ID)."""
+    from a hand-built graph (ingest can no longer produce either ID).
+
+    Since #994 the save refuses a `''` Patient ID, so a `''` patient is
+    saved under a stand-in ID and its `patients` row is then set to `''`
+    with sqlite: the row a release before 1.0 left."""
     import datetime
     db = tmp_path / "legacy.db"
     patients = []
+    stand_ins = {}
     for n, pid in enumerate(patient_ids):
         root = f"1.2.826.0.1.3680043.10.9998.{n}"
+        if pid == "":
+            pid = stand_ins[n] = f"X10A-STAND-IN-{n}"
         builder = (DicomBuilder.start_patient(pid, f"Legacy^{n}")
                    .add_study(root, datetime.date(2004, 1, 19))
                    .add_series(root + ".1", "CT", 1))
@@ -105,6 +112,10 @@ def _legacy_store(tmp_path, patient_ids):
         store.save_all(patients)
     finally:
         store.stop()
+    with sqlite3.connect(str(db)) as conn:
+        for stand_in in stand_ins.values():
+            conn.execute("UPDATE patients SET patient_id = '' "
+                         "WHERE patient_id = ?", (stand_in,))
     return db
 
 

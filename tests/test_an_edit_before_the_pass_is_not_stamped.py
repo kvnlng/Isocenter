@@ -155,7 +155,9 @@ def test_a_stale_entity_the_pass_did_not_touch_is_left_alone(tmp_path):
         session.ingest(str(tmp_path / "in"))
         report = session.audit()
         _, study, _ = _only(session)
-        study.study_time = "120000"
+        # Study Date, not Study Time: since #988 assigning study_time
+        # is not an edit, so it would leave the study current.
+        study.study_date = "19990101"
         assert _edited_since_its_status(study)
         before = (study._phi_status, study._phi_status_policy,
                   study._phi_status_revision, study._revision)

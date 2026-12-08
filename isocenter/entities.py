@@ -3177,7 +3177,9 @@ class Study(TrackedEntity):
             hold here. Ingest never sets it. The store has no column for it
             (it reads None after a reopen). No export writes it: each file
             carries its own instance's Study Time `(0008,0030)` (#953), as
-            it carries its own Series Number and Modality.
+            it carries its own Series Number and Modality. Assigning it
+            is not a change to the study (#988): it moves no revision and
+            leaves a recorded PHI status current.
     """
     study_instance_uid: str
     study_date: Any
@@ -3212,12 +3214,15 @@ class Study(TrackedEntity):
     #: export writes from the study and a scan reads on it. Not
     #: `date_shifted` or `_shifted_study_date`, which only remediation
     #: writes, beside its own `mark_modified()`; not `series`, structure.
-    #: `study_time` is neither written by the export (since #953) nor
-    #: read by a scan, and no save stores it. It stays tracked, so
-    #: assigning it still reads as an edit (grade condition 8): whether
-    #: the field is kept, stored or retired is not decided here.
+    #: Not `study_time` either (#988, owner ruling X10-Q7): no export
+    #: writes it (since #953), no scan reads it and no save stores it.
+    #: Tracked, assigning it staled the Study and graded
+    #: REVIEW_REQUIRED under condition 8 over an export it never
+    #: reached, and the `audit()` that line asks for read nothing new.
+    #: Put it back here only with a reader or a writer that makes it
+    #: content.
     _TRACKED_FIELDS: ClassVar[frozenset] = frozenset({
-        "study_instance_uid", "study_date", "study_time"})
+        "study_instance_uid", "study_date"})
 
     def __setattr__(self, name, value):
         # The datetime boundary, and it is one spelling on purpose: the
