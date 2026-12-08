@@ -209,9 +209,11 @@ def test_under_another_key_the_tokens_are_removed_and_the_patient_locks_again(
 
 
 def test_the_row_names_no_patient_no_path_and_no_value(store, tmp_path):
-    """Q9: counts only. The row's entity is the first removed instance's
-    SOP Instance UID, as every row names an instance; its text names no
-    Patient ID, no name, no key path, no token."""
+    """Q9: counts only. With two tokens removed the row's entity is
+    `MULTIPLE`, as the export's rows key a row that speaks for several
+    instances (owner ruling of 2026-12-08); its text names no Patient ID,
+    no name, no key path, no token. Kills: the first removed instance's
+    UID standing for both."""
     db, real = store
     other = tmp_path / "other.key"
     other.write_bytes(Fernet.generate_key())
@@ -219,13 +221,27 @@ def test_the_row_names_no_patient_no_path_and_no_value(store, tmp_path):
         session.enable_reversible_anonymization(str(other))
         insts = _instances(session, PID_A)
         tokens = [_token(i) for i in insts]
-        first_uid = insts[0].sop_instance_uid
-        session.discard_identity_tokens(PID_A)
+        assert session.discard_identity_tokens(PID_A) == 2
     [(uid, details)] = _rows(db)
-    assert uid == first_uid
+    assert uid == "MULTIPLE"
     for secret in (PID_A, NAME_A, str(other), real, "other.key",
                    *(t.decode() for t in tokens)):
         assert secret not in details, details
+
+
+def test_a_row_for_one_removed_token_names_that_instance(store, tmp_path):
+    """With one token removed the row's entity is that instance's SOP
+    Instance UID (owner ruling of 2026-12-08). PID_B has one instance.
+    Kills: `MULTIPLE` written whatever the count."""
+    db, _ = store
+    other = tmp_path / "other.key"
+    other.write_bytes(Fernet.generate_key())
+    with DicomSession(db) as session:
+        session.enable_reversible_anonymization(str(other))
+        [inst] = _instances(session, PID_B)
+        uid = inst.sop_instance_uid
+        assert session.discard_identity_tokens(PID_B) == 1
+    assert _rows(db) == [(uid, row_text(1, 1))]
 
 
 def test_under_the_key_that_wrote_them_nothing_is_removed(store, tmp_path):
@@ -319,7 +335,8 @@ def test_a_token_the_key_does_not_open_is_removed_and_its_sibling_is_kept(
         assert session.discard_identity_tokens(PID_A) == 1
         assert _token(kept) == token
         assert SEQ not in lost.sequences
-    assert [d for _, d in _rows(db)] == [row_text(1, 2)]
+    # The row names the one instance cleared, not the patient's first.
+    assert _rows(db) == [(lost.sop_instance_uid, row_text(1, 2))]
 
 
 def test_a_token_that_opens_to_no_record_is_removed(bare, tmp_path):
@@ -366,12 +383,18 @@ def test_with_no_key_file_a_later_scheme_token_is_removed_too(bare, tmp_path):
         assert not key.exists()
 
 
-def test_a_token_in_the_layout_before_1_0_is_removed(bare, tmp_path):
+@pytest.mark.parametrize("key_file", [False, True], ids=["no-key-file", "key-file"])
+def test_a_token_in_the_layout_before_1_0_is_removed(bare, tmp_path, key_file):
     """Q7: 1.x reads no token in that layout (owner ruling on #790), and
     the lock refuses rather than overwrite it, so it is removed, under any
-    key and without one."""
+    key and without one. With a key file the earlier-layout guard is what
+    stands between the sentinel and the key's open, which would raise on
+    it (review of X9b, B2): kills the guard deleted."""
+    key = tmp_path / "k.key"
+    if key_file:
+        key.write_bytes(Fernet.generate_key())
     with DicomSession(bare) as session:
-        session.enable_reversible_anonymization(str(tmp_path / "k.key"))
+        session.enable_reversible_anonymization(str(key))
         inst = _instances(session, PID_A)[0]
         _earlier_layout(inst, _foreign_token({"0010,0010": NAME_A}))
         assert ReversibilityService.holds_an_earlier_layout_token(inst)
@@ -410,22 +433,73 @@ def test_what_is_removed_is_what_the_shape_test_calls_ours(store, tmp_path):
         assert not any(ReversibilityService.holds_a_token_of_ours(i) for i in insts)
 
 
-def test_the_row_grades_and_a_call_that_removes_nothing_does_not(store, tmp_path):
+@pytest.fixture(name="passing")
+def _passing(tmp_path):
+    """A saved store that grades PASS: audited with the Patient ID kept (so
+    the discard can name the patient after the pass), locked under
+    `real.key`, then anonymized. Returns (db, real key path)."""
+    write_ct(tmp_path / "in" / "a1.dcm", PID_A, "6296", name=NAME_A)
+    write_ct(tmp_path / "in" / "a2.dcm", PID_A, "6297", name=NAME_A)
+    db, real = str(tmp_path / "pass.db"), str(tmp_path / "real.key")
+    with DicomSession(db) as session:
+        session.ingest(str(tmp_path / "in"))
+        session.configuration.set_phi_tag("0010,0020", "KEEP")
+        report = session.audit()
+        session.enable_reversible_anonymization(real)
+        session.lock_identities(PID_A, tags_to_lock=TAGS, persist=True)
+        session.anonymize(report)
+        session.save(sync=True)
+    return db, real
+
+
+def test_the_row_grades_and_a_call_that_removes_nothing_does_not(passing, tmp_path):
     """Q9: the row is a WARNING, which grades REVIEW_REQUIRED; a call that
-    removes nothing writes no row and leaves the grade as it was."""
-    db, real = store
+    removes nothing writes no row and leaves the grade as it was. The store
+    grades PASS before either call, so only the row can move it (review of
+    X9b, B4): kills the row written as INFO."""
+    db, real = passing
     with DicomSession(db) as session:
         session.enable_reversible_anonymization(real)
-        before = _grade(session, tmp_path / "r0.md")
-        session.discard_identity_tokens(PID_A)
-        assert _grade(session, tmp_path / "r1.md") == before
+        assert _grade(session, tmp_path / "r0.md") == ["PASS"]
+        assert session.discard_identity_tokens(PID_A) == 0
+        assert _grade(session, tmp_path / "r1.md") == ["PASS"]
     other = tmp_path / "other.key"
     other.write_bytes(Fernet.generate_key())
     with DicomSession(db) as session:
         session.enable_reversible_anonymization(str(other))
-        session.discard_identity_tokens(PID_A)
-        assert _grade(session, tmp_path / "r2.md") == ["REVIEW_REQUIRED"]
-    assert "discard_identity_tokens" in (tmp_path / "r2.md").read_text(encoding="utf-8")
+        assert _grade(session, tmp_path / "r2.md") == ["PASS"]
+        assert session.discard_identity_tokens(PID_A) == 2
+        assert _grade(session, tmp_path / "r3.md") == ["REVIEW_REQUIRED"]
+    assert "discard_identity_tokens" in (tmp_path / "r3.md").read_text(encoding="utf-8")
+
+
+def test_a_failed_background_save_is_raised_before_anything_is_removed(store, tmp_path):
+    """#941's shape: a background `save()` that failed and still fails is
+    run again by the drain on entry and raises what it raises, before any
+    token is removed and with no row. Kills: the drain deleted, which
+    removes the tokens and raises nothing."""
+    db, _ = store
+    other = tmp_path / "other.key"
+    other.write_bytes(Fernet.generate_key())
+    with DicomSession(db) as session:
+        session.enable_reversible_anonymization(str(other))
+        [held] = _instances(session, PID_B)
+        insts = _instances(session, PID_A)
+        tokens = [_token(i) for i in insts]
+        try:
+            # A value the store refuses every time (#775), saved in the
+            # background; the queue's own join, since the drain is under test.
+            held.set_attr("0018,1150", {1, 2})
+            assert session.save() is None
+            session.persistence_manager.queue.join()
+            with pytest.raises(TypeError) as raised:
+                session.discard_identity_tokens(PID_A)
+            assert "holds a set at 0018,1150" in str(raised.value)
+            assert [_token(i) for i in insts] == tokens
+        finally:
+            held.set_attr("0018,1150", 7)
+            session.save(sync=True)
+    assert _rows(db) == []
 
 
 @pytest.mark.parametrize("content", [b"", b"not a key"])

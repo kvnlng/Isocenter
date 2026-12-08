@@ -684,7 +684,9 @@ unless its entry says otherwise.
   including a token that a later release wrote. It raises the store's
   `sqlite3.Error` when the store write fails; the store writes its own
   `ERROR` row, no `WARNING` row is written, the tokens stay removed in
-  memory, and the next `save()` stores the removal. A background `save()`
+  memory, and the next `save()` stores the removal. It raises
+  `RuntimeError` when the store holds no row for an instance whose token
+  was removed, with the same effects. A background `save()`
   that failed and still fails is run again on entry and raises, before
   anything is removed. No message names a Patient ID.
 - `lock_identities()` and `lock_identities_batch()`: `RuntimeError`

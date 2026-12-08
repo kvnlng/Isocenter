@@ -7471,8 +7471,13 @@ class DicomSession:
         gone, so that `lock_identities()` can lock the patient again.
 
         **Which tokens are removed.** A token of ours is decided by its
-        shape, with no key: an Encrypted Attributes Sequence `(0400,0500)`
-        whose first item holds a Fernet token. This call removes a token
+        shape, with no key and no decrypt: an Encrypted Attributes Sequence
+        `(0400,0500)` whose first item holds, in `(0400,0520)` (or in
+        `(0400,0510)` in the layout before 1.0), a value whose first 12
+        characters are base64url and decode to a first byte of `0x80`,
+        Fernet's version byte. The rest of the value is not checked, so a
+        value of that shape is ours even when it is not a whole token. This
+        call removes a token
         that another key wrote, a token that opens to no identity record,
         and a token in the layout that releases before 1.0 wrote. When no
         key file is at the path given to `enable_reversible_anonymization()`,
@@ -7487,7 +7492,9 @@ class DicomSession:
         PHI status each instance carried. It touches no other patient. It
         creates no key file. A call that removes a token writes one
         `WARNING` row, which holds counts only and grades the run
-        `REVIEW_REQUIRED`. A call that removes nothing writes no row and
+        `REVIEW_REQUIRED`. The row's entity is the SOP Instance UID of the
+        instance when one token is removed, and `MULTIPLE` when more than
+        one is, as for the export's rows. A call that removes nothing writes no row and
         returns 0. A file exported after the call carries no `(0400,0500)`
         for those instances.
 
@@ -7510,6 +7517,13 @@ class DicomSession:
                 tokens are already removed in memory and are not put back;
                 the instances still hold unsaved changes, so the next
                 `save()` writes them.
+            RuntimeError: Also if the store holds no row for the SOP
+                Instance UID of an instance whose token was removed (a
+                graph built by hand and never saved, or a UID that
+                `regenerate_uid()` moved since the last save). The store
+                rolls the write back and writes its own `ERROR` row; as for
+                `sqlite3.Error`, this call writes no `WARNING` row and the
+                removal stays in memory.
             Exception: If a background `save()` failed and still fails. The
                 drain on entry runs that save again and raises what it
                 raises, before any token is removed, as for
@@ -7581,11 +7595,14 @@ class DicomSession:
         # fails raises as the store raised it, with its own ERROR row, and
         # writes no discard row. Memory is not rolled back, and the instances
         # stay modified, so a later save stores the removal. Counts only
-        # (Q9): no Patient ID, no key path, no token.
+        # (Q9): no Patient ID, no key path, no token. The entity is the one
+        # instance's SOP UID, or MULTIPLE as the export's rows say it (owner
+        # ruling 2026-12-08).
         self.store_backend.update_attributes(removed)
         self.store_backend.log_audit(
             action_type="WARNING",
-            entity_uid=removed[0].sop_instance_uid,
+            entity_uid=(removed[0].sop_instance_uid if len(removed) == 1
+                        else "MULTIPLE"),
             details=(
                 "discard_identity_tokens: removed the identity token from "
                 f"{len(removed)} of this patient's {len(instances)} instances, "
