@@ -240,7 +240,10 @@ An ID that no patient in the session holds selects nothing and is
 counted, never named. `export`, `get_cohort_report` and
 `export_dataframe` log one `WARNING` line for it. `export` also writes
 one `WARNING` audit row, which grades the report `REVIEW_REQUIRED`. The
-lock methods log the count as an error.
+lock methods log the count as an error. `discard_identity_tokens` (since
+1.1) takes one Patient ID, selected the same way, and raises
+`ValueError` for an ID that no patient holds. The message does not name
+the ID.
 
 `export(subset=)` (the `dicom` format) takes a pandas query string, a
 DataFrame, or any other iterable of UIDs. It reads that iterable as
@@ -677,11 +680,13 @@ unless its entry says otherwise.
   reversible anonymization is not enabled. `ValueError` when no patient
   holds the ID, and when the key file is empty or is not a Fernet key;
   nothing is removed. When no key file exists, it does not raise: it
-  removes every identity token this library wrote on the patient. It
-  raises the store's `sqlite3.Error` when the store write fails; the
-  tokens are already removed in memory, the `WARNING` row is written,
-  and the next `save()` stores the removal. No message names a Patient
-  ID.
+  removes every identity token this library wrote on the patient,
+  including a token that a later release wrote. It raises the store's
+  `sqlite3.Error` when the store write fails; the store writes its own
+  `ERROR` row, no `WARNING` row is written, the tokens stay removed in
+  memory, and the next `save()` stores the removal. A background `save()`
+  that failed and still fails is run again on entry and raises, before
+  anything is removed. No message names a Patient ID.
 - `lock_identities()` and `lock_identities_batch()`: `RuntimeError`
   when reversible anonymization is not enabled.
 - `lock_identities()` refusals name no patient. A batch refusal numbers

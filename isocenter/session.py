@@ -6344,8 +6344,10 @@ class DicomSession:
                         "token in the layout Isocenter wrote before 1.0, "
                         "which 1.x does not read, and this lock would "
                         "replace it; recover it with Isocenter 0.9.x and the "
-                        "key it was locked with. The token this call would "
-                        "have written is unchanged.") from None
+                        "key it was locked with, or remove it with "
+                        "discard_identity_tokens() to lock this patient "
+                        "again. The token this call would have written is "
+                        "unchanged.") from None
                 if content is not None:
                     carrying.setdefault(content, []).append(inst)
             tokens = []
@@ -6368,18 +6370,19 @@ class DicomSession:
                     # The key *opens* this one, so the wrong-key text
                     # below would be false. Refused all the same: what it
                     # holds cannot be read, so nothing says what a
-                    # replacement would lose. No
-                    # advice that works: a key that opens it is already
-                    # in hand, and there is no way to replace a token
-                    # the lock cannot read.
+                    # replacement would lose. Another key is no advice: a
+                    # key that opens it is already in hand. The way out is
+                    # to remove it, which discard_identity_tokens() does
+                    # for a token that opens to no record (#629).
                     raise RuntimeError(
                         "lock_identities: this patient carries an identity "
                         f"token that the key at {self.key_manager.key_path} "
                         "opens but that holds no identity record this "
                         "library writes, so what it holds cannot be "
                         "recovered, and this lock would replace it unread. "
-                        "Nothing replaces a token the lock cannot read; the "
-                        "token this call would have written is unchanged.") from None
+                        "To lock this patient again, remove it with "
+                        "discard_identity_tokens(); the token this call "
+                        "would have written is unchanged.") from None
                 except RuntimeError:
                     raise RuntimeError(
                         "lock_identities: this patient carries an identity "
@@ -7474,9 +7477,10 @@ class DicomSession:
         and a token in the layout that releases before 1.0 wrote. When no
         key file is at the path given to `enable_reversible_anonymization()`,
         no token can be opened, so it removes every token of ours on the
-        patient. It keeps a token that this key opens, including a token
-        that a later release wrote, and an Encrypted Attributes Sequence
-        that this library did not write.
+        patient, a token that a later release wrote included. With a key
+        file, it keeps a token that this key opens, including a token that
+        a later release wrote. It always keeps an Encrypted Attributes
+        Sequence that this library did not write.
 
         **What it changes.** It removes the whole sequence from each such
         instance, writes the change to the store in this call, and keeps the
@@ -7501,10 +7505,15 @@ class DicomSession:
             ValueError: If no patient in this session holds `patient_id`. Also
                 if the key file is empty, is not a Fernet key, or is not a
                 regular file. Nothing is removed.
-            sqlite3.Error: If the store write fails. The tokens are already
-                removed in memory and the row is written; the instances
-                still hold unsaved changes, so the next `save()` writes
-                them.
+            sqlite3.Error: If the store write fails. The store writes its own
+                `ERROR` row, and this call writes no `WARNING` row. The
+                tokens are already removed in memory and are not put back;
+                the instances still hold unsaved changes, so the next
+                `save()` writes them.
+            Exception: If a background `save()` failed and still fails. The
+                drain on entry runs that save again and raises what it
+                raises, before any token is removed, as for
+                `lock_identities()` (#941).
         """
         if not self.reversibility_service:
             raise RuntimeError(
@@ -7568,10 +7577,12 @@ class DicomSession:
 
         for inst in removed:
             rs._discard_token(inst)
-        # The row before the store write: memory, which export reads, has
-        # lost the tokens already, so the row is true whether or not the
-        # write below succeeds. Counts only (Q9): no Patient ID, no key
-        # path, no token.
+        # The row after the store write, as #599's lock does: a write that
+        # fails raises as the store raised it, with its own ERROR row, and
+        # writes no discard row. Memory is not rolled back, and the instances
+        # stay modified, so a later save stores the removal. Counts only
+        # (Q9): no Patient ID, no key path, no token.
+        self.store_backend.update_attributes(removed)
         self.store_backend.log_audit(
             action_type="WARNING",
             entity_uid=removed[0].sop_instance_uid,
@@ -7580,7 +7591,6 @@ class DicomSession:
                 f"{len(removed)} of this patient's {len(instances)} instances, "
                 "because it is not a token this key opens. The identities "
                 "those tokens held cannot be recovered."))
-        self.store_backend.update_attributes(removed)
         return len(removed)
 
     def enable_reversible_anonymization(self, key_path: str = "isocenter.key"):
