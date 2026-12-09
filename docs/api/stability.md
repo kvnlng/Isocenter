@@ -500,9 +500,10 @@ unless its entry says otherwise.
     is written to the store.
   - The `sqlite3.Error` met while reading the store, unchanged, in place
     of an empty session.
-- `audit()` and `scan_pixel_content()`: a plain `RuntimeError` when one
-  task ran past `ISOCENTER_TASK_TIMEOUT` in worker processes. It is
-  raised after the work began, and nothing is recorded or returned.
+- `audit()`, `scan_pixel_content()` and `discover_redaction_zones()`: a
+  plain `RuntimeError` when one task ran past `ISOCENTER_TASK_TIMEOUT`
+  in worker processes. It is raised after the work began, and nothing
+  is recorded or returned.
 - `save(sync=True)`, `compact()` and `export()` (both formats begin with
   a save): `TypeError` when an instance with unsaved changes holds an
   attribute value that the store cannot hold. An attribute's value is
@@ -956,7 +957,9 @@ names both spellings
   `OcrUnavailableError`, #1121). Also `DiscoveryResult.get_density_matrix`,
   `visualize_heatmap`, `analyze_temporal_stability` and
   `inspect_clusters`, and its attributes `candidates` and `n_sources`.
-- **`DicomExporter.write_tree()`** (the serializer alone) and the
+- **`DicomExporter.write_tree()`** (the serializer alone; since #1210
+  each instance is held to `ISOCENTER_TASK_TIMEOUT` in worker
+  processes, and one past it is a failure in its `RuntimeError`) and the
   exporter contract `Exporter`, `ExportItem`, `register()`,
   `get_exporter()` and `available_formats()` (below).
 - **`RedactionService.apply_redaction_to_array`** (static).

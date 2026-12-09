@@ -2248,3 +2248,24 @@ def test_the_two_pass_behaviours_are_stated_as_contract():
         doc = inspect.getdoc(getattr(DicomSession, name)) or ""
         assert "RuntimeError" in doc, f"Session.{name}'s docstring does not name RuntimeError"
     assert "pass" in inspect.getdoc(DicomSession.compact)
+
+
+def test_discovery_states_its_time_bound_and_where_it_has_none():
+    """#9 of X1210 (#1210, Q4): `discover_redaction_zones()`'s `Raises:`
+    says a read past `ISOCENTER_TASK_TIMEOUT` stops the call with
+    `RuntimeError`, and only in worker processes: on threads (a
+    free-threaded build, `ISOCENTER_FORCE_THREADS`, a `":memory:"` store,
+    Q3 and Q8) nothing is bounded, and the sentence must not promise it.
+
+    Weak by design, as the test above: it pins that the promise is
+    stated; `tests/test_write_tree_and_discovery_have_a_bound.py` pins
+    the behaviour.
+    Killing mutation: the new `Raises:` sentence dropped.
+    """
+    raises = inspect.getdoc(DicomSession.discover_redaction_zones).split(
+        "Raises:", 1)[1]
+    flat = " ".join(raises.split())
+    assert "ISOCENTER_TASK_TIMEOUT" in flat, flat
+    assert "worker processes" in flat, flat
+    assert "not bounded" in flat, flat
+    assert "\":memory:\"" in flat, flat

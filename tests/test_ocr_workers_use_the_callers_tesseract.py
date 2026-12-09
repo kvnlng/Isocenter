@@ -11,9 +11,12 @@ failed with `TesseractNotFoundError`, on both 3.12.14 and 3.14.7t --
 - `scan_pixel_content()` under `ISOCENTER_FORCE_PROCESSES` and under
   `ISOCENTER_MAX_TASKS_PER_CHILD`;
 - `discover_redaction_zones()` under `ISOCENTER_MAX_TASKS_PER_CHILD`.
-  Discovery passes `force_threads=True`, and #458 said it therefore did
-  not need this; but recycling outranks `force_threads=True` in
-  `parallel._resolve_execution_choice`, so it runs in processes there.
+  Discovery passed `force_threads=True` then, and #458 said it therefore
+  did not need this; but recycling outranks `force_threads=True` in
+  `parallel._resolve_execution_choice`, so it ran in processes there.
+  Since #1210 discovery on a file store runs in processes on a GIL
+  build whatever the environment says (`force_threads` only for a
+  `:memory:` store), so this fix carries its ordinary path too.
 
 The owner's ruling (Kevin, 2026-09-11): propagate. The caller's
 `tesseract_cmd` travels with each work item and the worker adopts it.

@@ -205,10 +205,15 @@ def test_the_warning_fires_once_for_a_whole_session_of_passes(
     *honours* the request -- `use_threads` is `False` there -- so the
     parallel-side condition is false on it, and it is the one pass in
     the session that cannot tell the two placements apart.
-    `discover_redaction_zones()` passes `force_threads=True`
-    unconditionally, so its strategy carries `use_threads=True` beside a
+    `discover_redaction_zones()` passes `force_threads=True` for a
+    `:memory:` store (#1210), so its strategy carries `use_threads=True` beside a
     set `processes_requested_by`: it is a second pass the relocated
-    warning fires on, and this test then reads `got 2`.
+    warning fires on, and this test then reads `got 2`. Measured
+    (#1210): with discovery's `force_threads` dropped as well, discovery
+    honours the variable, `use_threads` is `False` there too, and this
+    test reads `got 1` and passes; that half of the double edit is
+    killed by `test_a_discovery_on_a_memory_store_stays_on_threads` in
+    `test_write_tree_and_discovery_have_a_bound.py`, not here.
 
     That placement has a second wrong output which **nothing in this
     file observes**: on a *file* store the relocation prints a sentence
@@ -231,7 +236,7 @@ def test_the_warning_fires_once_for_a_whole_session_of_passes(
                 "this test needs to have run")
             assert session.redact() == 3
             # The pass that tells the two placements apart: it asks for
-            # threads unconditionally, so its strategy carries
+            # threads for a `:memory:` store, so its strategy carries
             # `use_threads=True` beside a set `processes_requested_by`,
             # which is the exact condition a parallel-side warning would
             # be keyed on.

@@ -4,8 +4,8 @@ OCR reads each frame through `Instance.get_pixel_data()`, which caches it
 on `pixel_array`, and until #428 nothing released it. Measured on 6aabc7d
 with four loader-backed 256x256 instances: after one
 `scan_pixel_content()` under threads all four held their frame, where one
-had been resident before, and `discover_redaction_zones()` -- which runs
-in threads on every strategy -- did the same. Same figures on 3.12.14 and
+had been resident before, and `discover_redaction_zones()` -- which ran
+in threads on every strategy then -- did the same. Same figures on 3.12.14 and
 3.14.7t. That breaks "heavy arrays are never kept resident by default"
 once per scanned instance, on the free-threaded build's default path.
 
@@ -24,8 +24,9 @@ child, so locally every child would fail every instance for want of
 pytesseract, and since #423 that raises `PixelScanError` -- red for the
 wrong reason. Under processes the scan never touched the live graph
 anyway (measured before #428: resident count unchanged), so there is no
-red-first case to pin. Discovery asks for threads on every strategy, so
-R3 covers it whatever the environment says.
+red-first case to pin. Discovery asked for threads on every strategy
+then; since #1210 it asks only for a `:memory:` store, and R3 reaches
+threads through this file's `ISOCENTER_FORCE_THREADS=1`.
 
 This file imports `isocenter.session` and `isocenter.entities`, so it sits
 in both of those `TARGETS` rows in `scripts/mutation_probe.py`
@@ -142,10 +143,11 @@ def test_a_frame_resident_before_the_scan_is_still_resident_after(
 
 
 def test_discover_redaction_zones_frees_every_frame_it_loaded(reopened, ocr_present):
-    """R3: discovery too, which runs in threads on every strategy.
+    """R3: discovery too, in threads (this file's `ISOCENTER_FORCE_THREADS`).
 
     Red before #428 under either strategy (measured: all four resident),
-    because discovery passes `force_threads=True`. The release lives in
+    because discovery passed `force_threads=True` then (since #1210 only
+    for a `:memory:` store). The release lives in
     the shared per-instance helper, so a release placed in the scan's
     worker instead would leave this red.
     """
