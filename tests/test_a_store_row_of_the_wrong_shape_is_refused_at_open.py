@@ -286,7 +286,10 @@ def _assert_refused(exc, db, uid, key, path, caplog, capsys):
 
 def _refused_open(db):
     with pytest.raises(ValueError) as refused:
-        DicomSession(str(db))
+        # `with`, so a session that opened after all is closed, and the
+        # #371 leak detector in test_packaging_contract.py sees it.
+        with DicomSession(str(db)):
+            pass
     return refused.value
 
 
@@ -503,7 +506,8 @@ def test_a_database_error_during_the_load_is_raised_not_an_empty_store(
     before = _counts(db)
     _break_the_series_read(monkeypatch)
     with pytest.raises(sqlite3.Error) as raised:
-        DicomSession(str(db))
+        with DicomSession(str(db)):
+            pass
     assert type(raised.value) is sqlite3.OperationalError
     monkeypatch.undo()
     assert _counts(db) == before

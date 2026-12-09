@@ -124,11 +124,11 @@ the store in another directory. With no such file, reversible
 anonymization stays off and `Session()` creates no key. A malformed one
 makes `Session()` raise its `ValueError`. So does anything at that path
 that is not a regular file, such as a directory. The message names the
-path. The store can make `Session()` raise too (Exceptions, below).
-Before `Session()` raises, it releases the threads that the
+path. Before `Session()` raises, it releases the threads that the
 session started. Keeping the key in the directory you run from, beside
 the store and the exported data, is not advised. Whoever holds the key
-and an export can read the identities that the export carries.
+and an export can read the identities that the export carries. The
+store can make `Session()` raise too (Exceptions, below).
 
 **`Session` methods — all 29 public names, with their parameters.**
 The table omits `self`. `*` marks the keyword-only boundary, and a
