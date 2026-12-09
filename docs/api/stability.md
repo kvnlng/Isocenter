@@ -127,7 +127,8 @@ that is not a regular file, such as a directory. The message names the
 path. Before `Session()` raises, it releases the threads that the
 session started. Keeping the key in the directory you run from, beside
 the store and the exported data, is not advised. Whoever holds the key
-and an export can read the identities that the export carries.
+and an export can read the identities that the export carries. The
+store can make `Session()` raise too (Exceptions, below).
 
 **`Session` methods — all 29 public names, with their parameters.**
 The table omits `self`. `*` marks the keyword-only boundary, and a
@@ -490,6 +491,15 @@ unless its entry says otherwise.
   file that could not be read back,
   [Export output](../export-output.md#where-files-land).)
 - `compact()`: `RuntimeError` while a pass is open (below).
+- `Session()`, when it opens a store:
+  - `ValueError` for an instance row of a shape this library does not
+    write, such as a row changed with another tool. The message names
+    the store, the instance's SOP Instance UID and the key, never the
+    value. Nothing is loaded.
+  - `RuntimeError` for a store written in a newer store format. Nothing
+    is written to the store.
+  - The `sqlite3.Error` met while reading the store, unchanged, in place
+    of an empty session.
 - `audit()` and `scan_pixel_content()`: a plain `RuntimeError` when one
   task ran past `ISOCENTER_TASK_TIMEOUT` in worker processes. It is
   raised after the work began, and nothing is recorded or returned.

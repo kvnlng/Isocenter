@@ -20,8 +20,9 @@ import time
 import weakref
 import hashlib
 import base64
+import binascii
 import secrets
-import traceback
+import urllib.parse
 from collections import Counter
 from typing import List, Optional, Dict, Any, Set, Tuple, NamedTuple
 from dataclasses import dataclass
@@ -322,6 +323,48 @@ def _delete_patient_subtrees(cur, patient_pks) -> None:
 #: environment variable on purpose (one spelling per behaviour); tests
 #: monkeypatch the constant.
 _SQLITE_BUSY_TIMEOUT_S = 120.0
+
+#: The number of the store's format, stamped in `PRAGMA user_version`
+#: (#743). 1.0.x wrote none (0); a store stamped higher than this is
+#: refused at open, before anything is written to it. Move it only for a
+#: change an older 1.x would misread (Q13): a column added with a NULL
+#: meaning the old one did not, a row shape it would load wrongly. A
+#: column an older release ignores safely does not move it.
+#: `tests/test_the_store_carries_its_format.py` holds the schema this
+#: number speaks for, so a schema change is red until the two are decided
+#: together.
+_STORE_FORMAT = 1
+
+
+def _read_store_format(path):
+    """The `user_version` of the store at `path`, read without writing.
+
+    Read-only by URI (quoted: a `#` or `?` in a path is otherwise read as
+    URI syntax), so a refused store gets no sidecar, no `-wal` and no
+    stamp. A stamp still in the `-wal` is read too.
+    """
+    # A WAL store with no `-wal` beside it (a `.db` copied alone, as the
+    # docs allow) cannot be opened `mode=ro`: SQLite would have to create
+    # the `-wal` and refuses with "unable to open database file". With no
+    # `-wal` the file is the whole store, so it is read `immutable`, which
+    # creates nothing. `_init_db` asks again on its own connection, so a
+    # `-wal` that appears in between is not missed.
+    mode = "mode=ro" if os.path.exists(path + "-wal") else "immutable=1"
+    uri = f"file:{urllib.parse.quote(path)}?{mode}"
+    conn = sqlite3.connect(uri, uri=True)
+    try:
+        return conn.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def _refuse_a_newer_store_format(path, number):
+    """Raise RuntimeError when `number` is a format above `_STORE_FORMAT`."""
+    if number > _STORE_FORMAT:
+        raise RuntimeError(
+            f"The store {path} is format {number}, written by a newer "
+            f"Isocenter; this release reads format {_STORE_FORMAT} and "
+            "earlier. Open it with that release or a later one.")
 
 #: How long a sidecar writer, a redact()/ingest() pass, or `compact()`
 #: waits for the sidecar gate or the pass-lock before raising.
@@ -1169,6 +1212,12 @@ class SqliteStore:
                 transient storage. A relative path is made absolute here,
                 against the directory the process is in now, so the store
                 stays where it was opened.
+
+        Raises:
+            RuntimeError: If the store is stamped with a format newer than
+                this release reads (`PRAGMA user_version` above
+                `_STORE_FORMAT`). Nothing is written to it or beside it
+                (#743).
         """
         # Absolute, and first, before anything is derived from it (#722).
         # Every connection, the sidecar, both lock paths and every pixel
@@ -1210,6 +1259,13 @@ class SqliteStore:
             # A file-backed sidecar is data; its lock files are stable
             # paths other processes of this session may be polling.
             self._owns_temp_sidecar = False
+            # Before the sidecar, the connection and the audit thread: a
+            # store a newer release wrote is refused with nothing written
+            # beside it or into it (#743, Q12). `_init_db` asks again on
+            # its own connection, for a stamp that lands in between.
+            if os.path.exists(db_path):
+                _refuse_a_newer_store_format(
+                    db_path, _read_store_format(db_path))
 
         self.sidecar = SidecarManager(self.sidecar_path)
         self._init_db()
@@ -1541,12 +1597,23 @@ class SqliteStore:
 
     def _init_db(self):
         with self._get_connection() as conn:
+            # Asked again here, before the first write, on the connection
+            # that writes (#743).
+            _refuse_a_newer_store_format(
+                self.db_path,
+                conn.execute("PRAGMA user_version").fetchone()[0])
             conn.execute("PRAGMA journal_mode = WAL;")
             conn.execute("PRAGMA auto_vacuum = FULL;")
             conn.execute("PRAGMA synchronous = NORMAL;")
             conn.executescript(self.SCHEMA)
             self._add_missing_columns(conn)
             self._backfill_legacy_blobs(conn)
+            # The stamp comes after the migrations (Q14): a migration
+            # that fails leaves the store unstamped, to be migrated again.
+            # Never lowered, and an equal stamp is not rewritten.
+            if conn.execute(
+                    "PRAGMA user_version").fetchone()[0] < _STORE_FORMAT:
+                conn.execute(f"PRAGMA user_version = {_STORE_FORMAT}")
 
     @staticmethod
     def _add_missing_columns(conn):
@@ -2371,11 +2438,19 @@ class SqliteStore:
         changes. Writes at most one `WARNING` audit row each for instances
         and studies without per-value date records and for patients under
         the unkeyed jitter scheme, and logs how many statuses carry no
-        policy. A database error is logged and gives an empty list.
+        policy.
 
         Returns:
             List[Patient]: Every stored patient, with its subtree; empty for
             a file store whose database file does not exist.
+
+        Raises:
+            ValueError: If an instance's `attributes_json` holds a shape
+                this library does not write (#608). The message names the
+                store, the row's SOP Instance UID and the key, never the
+                value.
+            sqlite3.Error: If the database fails during the load; it is
+                logged first (#743).
         """
         patients = []
         if self.db_path != ":memory:" and not os.path.exists(self.db_path):
@@ -2529,25 +2604,23 @@ class SqliteStore:
 
                     # Restore extra attributes
                     if r['attributes_json']:
-                        try:
-                            attrs = json.loads(
-                                r['attributes_json'], object_hook=isocenter_json_object_hook)
-                            # Read before `_deserialize_into` consumes
-                            # `attrs`. `__post_init__` wrote `0020,0013`
-                            # from the column, and `update` keeps that 0
-                            # when the stored JSON lacks the key: a file
-                            # with no Instance Number would export `'0'`
-                            # after every reopen (#870). Only with a JSON
-                            # to speak for the attributes; a store saved
-                            # before #870 holds the 0 it saved and keeps
-                            # it.
-                            if "0020,0013" not in attrs:
-                                inst.attributes.pop("0020,0013", None)
-                            self._deserialize_into(inst, attrs)
-                        except (json.JSONDecodeError, TypeError) as exc:
-                            self.logger.error(
-                                "Could not decode stored attributes for "
-                                "instance %s: %s", r['sop_instance_uid'], describe_exception(exc))
+                        # Read and checked whole before anything is
+                        # assigned: a row of a shape this library never
+                        # writes is refused, never part-loaded (#608).
+                        attrs = self._stored_attributes(
+                            r['sop_instance_uid'], r['attributes_json'])
+                        # Read before `_deserialize_into` consumes
+                        # `attrs`. `__post_init__` wrote `0020,0013`
+                        # from the column, and `update` keeps that 0
+                        # when the stored JSON lacks the key: a file
+                        # with no Instance Number would export `'0'`
+                        # after every reopen (#870). Only with a JSON
+                        # to speak for the attributes; a store saved
+                        # before #870 holds the 0 it saved and keeps
+                        # it.
+                        if "0020,0013" not in attrs:
+                            inst.attributes.pop("0020,0013", None)
+                        self._deserialize_into(inst, attrs)
 
                     self._apply_vertical_attributes(
                         inst, vertical.get(r['sop_instance_uid'], {}),
@@ -2596,21 +2669,28 @@ class SqliteStore:
             return patients
 
         except sqlite3.Error as e:
-            self.logger.error(f"Failed to load PDF from DB: {describe_exception(e)}")
-            traceback.print_exc()
-            return []
+            # Raised, never an empty list (#743, Q11): a session opened
+            # over an empty graph would prune the store at its next save.
+            self.logger.error(f"Failed to load the store: {describe_exception(e)}")
+            raise
 
     def load_patient(self, patient_uid: str) -> Optional[Patient]:
         """Loads a single patient and their subtree by Patient ID.
 
         Hydrates as `load_all` does, and writes the same notices for this
-        patient alone. A database error is logged and gives None.
+        patient alone.
 
         Args:
             patient_uid (str): The Patient ID to load.
 
         Returns:
             Optional[Patient]: The patient, or None if no row has that ID.
+
+        Raises:
+            ValueError: If an instance's `attributes_json` holds a shape
+                this library does not write, as for `load_all` (#608).
+            sqlite3.Error: If the database fails during the load; it is
+                logged first (#743).
         """
         if self.db_path != ":memory:" and not os.path.exists(self.db_path):
             return None
@@ -2723,21 +2803,14 @@ class SqliteStore:
                                 inst.source_path = r['source_path']
                             # Restore extra attributes, as load_all does.
                             if r['attributes_json']:
-                                try:
-                                    attrs = json.loads(
-                                        r['attributes_json'], object_hook=isocenter_json_object_hook)
-                                    # As load_all: an absent Instance
-                                    # Number stays absent (#870).
-                                    if "0020,0013" not in attrs:
-                                        inst.attributes.pop("0020,0013", None)
-                                    self._deserialize_into(inst, attrs)
-                                except (json.JSONDecodeError, TypeError) as exc:
-                                    # Logged, never silent: the instance
-                                    # loads with no attributes at all.
-                                    self.logger.error(
-                                        "Could not decode stored attributes "
-                                        "for instance %s: %s",
-                                        r['sop_instance_uid'], describe_exception(exc))
+                                # As load_all: refused whole (#608).
+                                attrs = self._stored_attributes(
+                                    r['sop_instance_uid'], r['attributes_json'])
+                                # As load_all: an absent Instance
+                                # Number stays absent (#870).
+                                if "0020,0013" not in attrs:
+                                    inst.attributes.pop("0020,0013", None)
+                                self._deserialize_into(inst, attrs)
 
                             # Wire up Sidecar. Duplicates load_all's loader
                             # construction; change them together.
@@ -2787,8 +2860,9 @@ class SqliteStore:
                 p.mark_subtree_persisted()
                 return p
         except sqlite3.Error as e:
-            self.logger.error(f"Failed to load patient: {describe_exception(e)}")
-            return None
+            # Raised, never None (#743, Q11), as load_all.
+            self.logger.error(f"Failed to load the store: {describe_exception(e)}")
+            raise
 
     #: What a load says once when it finds rows written before
     #: per-value date records existed. One `WARNING` audit row and one
@@ -3399,6 +3473,46 @@ class SqliteStore:
                 seq_data[tag] = items_list
             data['__sequences__'] = seq_data
         return data
+
+    def _stored_attributes(self, uid, text) -> Dict[str, Any]:
+        """One instance row's `attributes_json`, decoded and checked whole.
+
+        Args:
+            uid (str): The row's SOP Instance UID, for the message.
+            text (str): The stored JSON.
+
+        Returns:
+            Dict[str, Any]: The decoded tree, every bookkeeping key of a
+            shape this library writes.
+
+        Raises:
+            ValueError: If the text is not a JSON object, or a tagged value
+                or bookkeeping key in it has a shape this library does not
+                write (#608).
+        """
+        # The except arms record the key and the place only, and the named
+        # error is raised after them: raised inside, it would carry the
+        # decoder's exception as its context, and that text can quote the
+        # value (Q9). Nothing is assigned before the whole tree is read, so
+        # a refused row leaves no half-built instance behind.
+        refused = None
+        try:
+            attrs = json.loads(text, object_hook=isocenter_json_object_hook)
+            _refuse_a_stored_tree_of_the_wrong_shape(attrs)
+        except _StoreRowRefused as exc:
+            refused = (exc.key, exc.path)
+        except ValueError:
+            # `json.JSONDecodeError`: the row is not JSON at all.
+            refused = ("attributes_json", None)
+        if refused is None:
+            return attrs
+        key, path = refused
+        where = f" at {path}" if path else ""
+        raise ValueError(
+            f"The store {self.db_path} holds a row for instance {uid} "
+            f"whose {key}{where} {_STORED_SHAPE_PHRASES[key]}: a shape this "
+            "library did not write. Restore the store from a copy (the .db "
+            "and _pixels.bin together) or correct the row.")
 
     def _deserialize_into(self, target_item, data: Dict[str, Any]):
         """Populates `target_item` from a dict `_serialize_item` wrote.
@@ -6131,6 +6245,88 @@ class IsocenterJSONEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
+class _StoreRowRefused(ValueError):
+    """A stored row holds a shape this library does not write (#608).
+
+    Carries the key and, for a key inside a sequence item, the item's
+    path, never the value: `SqliteStore._stored_attributes` turns it into
+    the named error.
+    """
+
+    def __init__(self, key, path=None):
+        super().__init__(key)
+        self.key = key
+        self.path = path or None
+
+
+class _StoreValueRefused(_StoreRowRefused):
+    """A tagged value (`{"__type__": ..., "data": ...}`) this library does
+    not write. The hook does not know where it is, so it has no path."""
+
+
+#: One phrase per key a row can be refused for, read after "whose <key>".
+_STORED_SHAPE_PHRASES = {
+    "attributes_json": "is not a JSON object",
+    "__type__": "is not a tagged value that decodes",
+    "__vrs__": "is not an object of tags to VR text",
+    "__shifted__": "is not an object of tags to text",
+    "__sequences__": "is not an object of tags to lists of objects",
+    "__remediated__": ('is not an object whose "values" maps tags to text '
+                       'and whose "blank" is text'),
+}
+
+_ABSENT = object()
+
+
+def _maps_tags_to_text(value):
+    return isinstance(value, dict) and all(
+        type(v) is str for v in value.values())
+
+
+def _refuse_a_stored_tree_of_the_wrong_shape(data, path=""):
+    """Raise `_StoreRowRefused` for a bookkeeping key of a shape
+    `_serialize_item`/`_serialize_dicom_item` never write; else None.
+
+    Only keys `_deserialize_into` assigns are checked. The settled shapes
+    stay settled: a root `__locked__` that is not a non-empty `str` is
+    dropped (Q10), a nested `__phi__` that is not `{"status": <str>}`
+    reads UNSCANNED, and a root `__phi__` or a nested
+    `__remediated__`/`__locked__` is ignored. Plain values are not checked.
+
+    Args:
+        data: The decoded row, or one sequence item of it.
+        path (str): Where `data` sits: `""` for the row, else
+            `"0008,1110[0]"`, `"0008,1110[0].0040,a730[0]"`.
+    """
+    if not isinstance(data, dict):
+        raise _StoreRowRefused("attributes_json")
+    for key in ("__vrs__", "__shifted__"):
+        value = data.get(key, _ABSENT)
+        if value is not _ABSENT and not _maps_tags_to_text(value):
+            raise _StoreRowRefused(key, path)
+    if not path:
+        record = data.get("__remediated__", _ABSENT)
+        if record is not _ABSENT and not (
+                isinstance(record, dict)
+                and ("values" not in record
+                     or _maps_tags_to_text(record["values"]))
+                and ("blank" not in record or type(record["blank"]) is str)):
+            raise _StoreRowRefused("__remediated__")
+    sequences = data.get("__sequences__", _ABSENT)
+    if sequences is _ABSENT:
+        return
+    if not (isinstance(sequences, dict) and all(
+            isinstance(items, list)
+            and all(isinstance(item, dict) for item in items)
+            for items in sequences.values())):
+        raise _StoreRowRefused("__sequences__", path)
+    for tag, items in sequences.items():
+        for i, item in enumerate(items):
+            where = f"{tag}[{i}]"
+            _refuse_a_stored_tree_of_the_wrong_shape(
+                item, f"{path}.{where}" if path else where)
+
+
 def isocenter_json_object_hook(d):
     """A tagged value back into what the graph held.
 
@@ -6148,16 +6344,36 @@ def isocenter_json_object_hook(d):
     Returns:
         bytes | DSfloat | IS | dict: The value for a tagged dict; `d`
         unchanged otherwise.
+
+    Raises:
+        ValueError: For a dict holding `__type__` that this library never
+            writes: another key beside `data`, `data` that is not text,
+            an unknown kind, base64 that does not decode strictly, or DS/IS
+            text that does not build (#608). The error names no value.
     """
     # Built under `IGNORE`, so a reload neither refuses nor re-warns about
     # text ingest accepted. The two `attributes_json` readers that pass no
     # hook (the Rows/Columns read in the blob index, and the key scan) read
     # no DS, IS or bytes value; one that did would get the tag dictionary.
-    kind = d.get("__type__")
-    if kind == "bytes":
-        return base64.b64decode(d["data"])
-    if kind == "DS":
-        return DSfloat(d["data"], validation_mode=pydicom_config.IGNORE)
-    if kind == "IS":
-        return IS(d["data"], validation_mode=pydicom_config.IGNORE)
-    return d
+    if "__type__" not in d:
+        return d
+    # Strict, because the writer is: `IsocenterJSONEncoder` writes exactly
+    # these two keys, text data, and canonical base64. Anything else is a
+    # row this library did not write, and a lenient read (`b64decode`
+    # without `validate` drops stray characters) would load a value that
+    # was never saved. The decoder's own error can quote the value, so it
+    # is never chained: `refused` is raised after the except arm.
+    kind = d["__type__"]
+    if set(d) != {"__type__", "data"} or type(d["data"]) is not str:
+        raise _StoreValueRefused("__type__")
+    try:
+        if kind == "bytes":
+            return base64.b64decode(d["data"], validate=True)
+        if kind == "DS":
+            return DSfloat(d["data"], validation_mode=pydicom_config.IGNORE)
+        if kind == "IS":
+            return IS(d["data"], validation_mode=pydicom_config.IGNORE)
+    except (binascii.Error, ValueError, TypeError):
+        pass
+    # An unknown kind, or one whose text does not build.
+    raise _StoreValueRefused("__type__")

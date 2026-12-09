@@ -2528,7 +2528,15 @@ class DicomSession:
                 directory, a FIFO). The message names its absolute path.
                 The threads that the session had started are released
                 before the error is raised, as they are for any exception
-                from construction.
+                from construction. Also raised when a stored instance row
+                has a shape this library did not write; the message names
+                the store, the instance and the key, never the value
+                (#608).
+            RuntimeError: If the store was written by a newer Isocenter
+                (its format number is higher than this release reads).
+                Nothing is written to it (#743).
+            sqlite3.Error: If the database cannot be read while the store
+                is loaded (#743).
         """
         configure_logger()
         self.persistence_file = persistence_file or os.getenv("ISOCENTER_DB_PATH", "isocenter.db")

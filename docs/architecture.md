@@ -54,6 +54,10 @@ The index runs in SQLite's WAL mode, and the sidecar's locks are `flock`. For th
 
 Binary values other than pixel and waveform data are kept only up to 65534 bytes, or 393216 bytes for the pixel lookup tables (LUT Data and the palette data). Larger ones are dropped at ingest with a `DATA_LOSS` row. [Private Tags](configuration.md#private-tags) explains the limit and what it means for `remove_private_tags: false`.
 
+The store records its format number in its SQLite header (`PRAGMA user_version`). This release writes format 1, at every open, after it adds any column an older store lacks. A store from 1.0.x holds 0 and is stamped 1 when this release opens it; 1.0.x ignores the number. The number moves only for a change that an older 1.x release would read wrongly. `Session()` raises `RuntimeError` for a store with a number above the one this release writes, and writes nothing to that store.
+
+`Session()` raises `ValueError` when an instance row holds a shape this library does not write, for example a row changed with another tool. The message names the store, the instance and the key, never the value.
+
 The table layout is described for contributors in [Contributing](developer_guide.md#storage-schema). It is not part of the frozen API.
 
 ## 5. When a worker process dies

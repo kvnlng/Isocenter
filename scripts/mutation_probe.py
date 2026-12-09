@@ -673,7 +673,7 @@ TARGETS = {
     # `isocenter\.persistence\b` (the `\b` correctly excludes
     # persistence_manager). #383 named eight; all eight are here and so
     # are 34 others, each of which the guard demands.
-    "isocenter/persistence.py": (["tests/test_what_a_vr_cannot_hold_costs_its_element.py", "tests/test_a_status_and_its_policy_are_read_as_one_pair.py", "tests/test_the_store_location_advice.py","tests/test_an_edit_after_the_scan_survives_a_reopen.py", "tests/test_a_redacted_uid_is_derived_not_drawn.py", "tests/test_ingest_finds_what_anonymize_renamed.py", "tests/test_every_door_selects_patients_one_way.py", "tests/test_an_unmatched_patient_id_is_counted.py", "tests/test_a_project_secret_stays_in_its_store.py", "tests/test_a_kept_private_binary_value_keeps_its_vr.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
+    "isocenter/persistence.py": (["tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_the_store_carries_its_format.py", "tests/test_what_a_vr_cannot_hold_costs_its_element.py","tests/test_a_status_and_its_policy_are_read_as_one_pair.py", "tests/test_the_store_location_advice.py","tests/test_an_edit_after_the_scan_survives_a_reopen.py", "tests/test_a_redacted_uid_is_derived_not_drawn.py", "tests/test_ingest_finds_what_anonymize_renamed.py", "tests/test_every_door_selects_patients_one_way.py", "tests/test_an_unmatched_patient_id_is_counted.py", "tests/test_a_project_secret_stays_in_its_store.py", "tests/test_a_kept_private_binary_value_keeps_its_vr.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
                                   "tests/test_a_nested_item_status_survives_a_reopen.py",
                                   "tests/test_a_store_keeps_its_place_when_the_process_moves.py",
                                   "tests/test_an_instance_with_no_uid_is_refused_before_the_save.py",
@@ -809,7 +809,7 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_an_unopenable_token_can_be_discarded.py", "tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/session.py": (["tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_an_unopenable_token_can_be_discarded.py","tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                               "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056
                               "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session
