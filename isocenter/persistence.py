@@ -6277,6 +6277,21 @@ _STORED_SHAPE_PHRASES = {
 
 _ABSENT = object()
 
+#: A sequence key as the writer writes one: `entities._canonical_tag`'s
+#: lowercase `gggg,eeee`. Asked with `fullmatch`, so a trailing newline
+#: is not a tag.
+_WRITTEN_TAG = re.compile(r"[0-9a-f]{4},[0-9a-f]{4}")
+
+
+def _path_key(key):
+    """`key` for a refusal's path when the writer could have written it,
+    else `"<key>"`.
+
+    A sequence key is row text like any value: a hand-edited row can put
+    anything there, and the refusal names no value.
+    """
+    return key if _WRITTEN_TAG.fullmatch(key) else "<key>"
+
 
 def _maps_tags_to_text(value):
     return isinstance(value, dict) and all(
@@ -6296,7 +6311,10 @@ def _refuse_a_stored_tree_of_the_wrong_shape(data, path=""):
     Args:
         data: The decoded row, or one sequence item of it.
         path (str): Where `data` sits: `""` for the row, else
-            `"0008,1110[0]"`, `"0008,1110[0].0040,a730[0]"`.
+            `"0008,1110[0]"`, `"0008,1110[0].0040,a730[0]"`. A sequence
+            key that is not a lowercase `gggg,eeee` tag is `<key>` there,
+            so the path never carries row text; the row is not refused
+            for that alone.
     """
     if not isinstance(data, dict):
         raise _StoreRowRefused("attributes_json")
@@ -6322,7 +6340,7 @@ def _refuse_a_stored_tree_of_the_wrong_shape(data, path=""):
         raise _StoreRowRefused("__sequences__", path)
     for tag, items in sequences.items():
         for i, item in enumerate(items):
-            where = f"{tag}[{i}]"
+            where = f"{_path_key(tag)}[{i}]"
             _refuse_a_stored_tree_of_the_wrong_shape(
                 item, f"{path}.{where}" if path else where)
 
@@ -6362,7 +6380,9 @@ def isocenter_json_object_hook(d):
     # row this library did not write, and a lenient read (`b64decode`
     # without `validate` drops stray characters) would load a value that
     # was never saved. The decoder's own error can quote the value, so it
-    # is never chained: `refused` is raised after the except arm.
+    # is never chained: the except arm only passes, and
+    # `_StoreValueRefused` is raised after it, so the decoder's exception
+    # is not its context.
     kind = d["__type__"]
     if set(d) != {"__type__", "data"} or type(d["data"]) is not str:
         raise _StoreValueRefused("__type__")

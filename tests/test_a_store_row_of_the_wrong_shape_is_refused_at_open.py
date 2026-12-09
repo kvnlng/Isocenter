@@ -332,6 +332,35 @@ def test_a_shape_two_items_deep_is_named_by_its_whole_path(
                     caplog, capsys)
 
 
+#: Sequence keys the writer never writes: it writes a tag as lowercase
+#: `gggg,eeee` (`entities._canonical_tag`) and nothing else.
+FOREIGN_KEYS = ("SENTINEL-KEY", "0040,a730 SENTINEL", "SENTINEL\n0040,a730",
+                "0040,A730")
+
+
+@pytest.mark.parametrize("foreign", FOREIGN_KEYS)
+@pytest.mark.parametrize("depth", ["root", "nested"])
+def test_a_sequence_key_that_is_not_a_tag_is_named_as_key_not_quoted(
+        plain_store, tmp_path, foreign, depth, caplog, capsys):
+    """A sequence key is row text like any value, so the path names it
+    only when it is a tag as the writer writes one; any other key is
+    `<key>`. The row is still refused for the shape under it, and a tag
+    on the way down is still named."""
+    caplog.set_level(logging.DEBUG)
+    db = _copy(plain_store, tmp_path)
+
+    def change(data):
+        target = data if depth == "root" else _item(data)
+        target["__sequences__"] = {foreign: [{"__vrs__": INT}]}
+
+    uid = _edit(db, change)
+    exc = _refused_open(db)
+    path = "<key>[0]" if depth == "root" else f"{ITEM_PATH}.<key>[0]"
+    _assert_refused(exc, db, uid, "__vrs__", path, caplog, capsys)
+    assert foreign not in str(exc)
+    assert "0040,a730" not in str(exc).lower()
+
+
 @pytest.mark.parametrize("name", sorted(WHOLE_ROWS))
 def test_a_row_that_is_not_an_object_is_refused(
         plain_store, tmp_path, name, caplog, capsys):

@@ -213,12 +213,23 @@ def test_a_newer_store_with_no_sidecar_is_refused_without_creating_one(
 
 def test_a_newer_store_at_a_path_with_a_space_and_a_hash_is_refused(
         tmp_path):
-    """H3 (d): the read-only open is a URI, so the path is quoted."""
+    """H3 (d): the read-only open is a URI, so the path is quoted.
+
+    Unquoted, the `#` ends the URI's path, so the pre-read opens (and
+    creates) `a dir ` in the parent directory, read-write, and reads
+    format 0 there; `_init_db`'s re-check would still refuse the store.
+    So the parent's listing is compared too, and the pre-read is asked
+    for the stamped number directly.
+    """
     directory = tmp_path / "a dir #1"
     directory.mkdir()
     db = _fresh(directory / "s #2.db")
     _set_version(db, 2)
+    parent_before = sorted(os.listdir(tmp_path))
     _assert_refused_and_untouched(db)
+    assert sorted(os.listdir(tmp_path)) == parent_before
+    assert persistence._read_store_format(str(db)) == 2
+    assert sorted(os.listdir(tmp_path)) == parent_before
 
 
 #: Every table of a fresh store, as `PRAGMA table_info` gives it:
