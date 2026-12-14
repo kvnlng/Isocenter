@@ -268,10 +268,11 @@ def _discover_worker(args):
     Returns:
         tuple: `(entity_uid, _InstanceOcr)` for the instance.
     """
-    # `tesseract_cmd` is needed even though discovery passes
-    # `force_threads=True`: `ISOCENTER_MAX_TASKS_PER_CHILD` outranks it
-    # (`parallel._resolve_execution_choice`), and under it discovery runs
-    # in spawned processes, where every instance would otherwise fail.
+    # `tesseract_cmd` is needed because discovery runs in spawned
+    # processes on a file store (#1210), and on a `:memory:` store too
+    # under `ISOCENTER_MAX_TASKS_PER_CHILD`, which outranks its
+    # `force_threads=True` (`parallel._resolve_execution_choice`). There
+    # every instance would otherwise fail.
     instance, tesseract_cmd = args
     uid = instance.sop_instance_uid
     _adopt_tesseract_cmd(tesseract_cmd)
@@ -4806,14 +4807,20 @@ class DicomSession:
                 before the graph is read. `pixel_analysis.PixelScanError`,
                 which carries `.failures` and `.attempted`, if at least one
                 sampled instance failed and none could be read. It is raised
-                after the pass, the audit rows and the warning.
+                after the pass, the audit rows and the warning. A plain
+                `RuntimeError` if, in worker processes, one image's read
+                runs past `ISOCENTER_TASK_TIMEOUT` (600 s by default):
+                every worker process is stopped and nothing is returned.
+                On threads (a free-threaded build, `ISOCENTER_FORCE_THREADS`,
+                or a `":memory:"` store) the read is not bounded.
         """
         # First, and read through the module at call time -- never a copy
         # of `HAS_OCR` imported into this module, which a patch or a later
         # install would not reach.
         pixel_analysis._require_ocr("discover_redaction_zones()")  # pylint: disable=protected-access
-        # Not only for show: `force_threads=True` below does not hold under
-        # `ISOCENTER_MAX_TASKS_PER_CHILD` (see `_discover_worker`).
+        # Not only for show: discovery runs in worker processes on a file
+        # store (#1210), and under `ISOCENTER_MAX_TASKS_PER_CHILD` on any
+        # store (see `_discover_worker`).
         tesseract_cmd = _caller_tesseract_cmd()
         from isocenter.discovery import DiscoveryResult, DiscoveryCandidate, ZoneDiscoverer
 
@@ -4835,13 +4842,36 @@ class DicomSession:
         else:
             sample = target_instances
 
-        # 3. Analyze
-        outcomes = run_parallel(
-            _discover_worker,
-            [(inst, tesseract_cmd) for inst in sample],
-            desc="Discovery Scan",
-            force_threads=True
-        )
+        # 3. Analyze. The time bound (#1210, owner ruling Q4), as
+        # `scan_pixel_content()` has it: one task is one image's OCR read,
+        # and the first read past the bound stops the call whole
+        # (`retry_alone=False`), because a partial discovery would
+        # undercount every zone's occurrence rate. On processes, so the
+        # bound can stop a read; a thread cannot be stopped.
+        #
+        # Threads on a `:memory:` store, and **this must stay** (Q8): a
+        # spawned worker opens its own connection to the path, and
+        # `:memory:` there is a new, empty database. `force_threads`
+        # outranks `ISOCENTER_FORCE_PROCESSES` in `run_parallel`'s
+        # dispatch, so such a store stays on threads even then; only
+        # `ISOCENTER_MAX_TASKS_PER_CHILD` outranks it (see
+        # `_discover_worker`). On threads the bound does not apply.
+        bound = resolve_task_timeout()
+        try:
+            outcomes = run_parallel(
+                _discover_worker,
+                [(inst, tesseract_cmd) for inst in sample],
+                desc="Discovery Scan",
+                force_threads=self.store_backend.db_path == ":memory:",
+                task_timeout=bound,
+                retry_alone=False)
+        except _RanPastTheBound as exc:
+            raise RuntimeError(
+                f"discover_redaction_zones() did not finish: an image's OCR "
+                f"read took longer than the {bound:g} s bound "
+                f"(ISOCENTER_TASK_TIMEOUT), and every worker process was "
+                f"stopped. Nothing was returned. Set ISOCENTER_TASK_TIMEOUT "
+                f"higher, or 0 for no limit.") from exc
 
         candidates = []
         failures = []

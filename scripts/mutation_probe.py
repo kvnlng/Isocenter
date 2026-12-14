@@ -148,7 +148,7 @@ TARGETS = {
     # the mutation those files exist to kill -- an attribution computed
     # after the `force_threads` short-circuit. Extras cost the guard
     # nothing.
-    "isocenter/parallel.py": (["tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py", "tests/test_a_dead_ingest_worker_costs_the_file_it_was_reading.py",
+    "isocenter/parallel.py": (["tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py", "tests/test_a_dead_ingest_worker_costs_the_file_it_was_reading.py",
                                "tests/test_the_recycling_pool_is_a_slot_pool.py",
                                "tests/test_the_slot_pool_fits_the_open_file_limit.py",
                                "tests/test_an_export_survives_a_worker_that_cannot_leave.py",
@@ -471,7 +471,7 @@ TARGETS = {
                                   "tests/test_a_report_acts_on_the_live_graph.py",
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
-    "isocenter/io_handlers.py": (["tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/io_handlers.py": (["tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                                   "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
                                   "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
                                   "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
@@ -809,7 +809,7 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_an_unopenable_token_can_be_discarded.py","tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/session.py": (["tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_an_unopenable_token_can_be_discarded.py","tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                               "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056
                               "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session

@@ -38,8 +38,10 @@ contents rather than a counter. In threads the stand-in is the parent's
 `mock.patch` from worker threads is not thread-safe and leaked a stand-in
 across tests once (#466). The failure message carries the pid it was
 raised in, which is how the processes arms prove a boundary was crossed.
-Discovery forces threads, so its processes arm is the recycling pool:
-`ISOCENTER_MAX_TASKS_PER_CHILD` outranks `force_threads=True`.
+Discovery's processes arm is the recycling pool. Since #1210 discovery
+on a file store runs in processes on a GIL build anyway; the recycling
+pool also reaches it on a free-threaded build, where
+`ISOCENTER_MAX_TASKS_PER_CHILD` outranks threads.
 """
 import multiprocessing
 import os
@@ -126,8 +128,9 @@ def _use(mode, op, monkeypatch, ocr_present):
         monkeypatch.setenv("ISOCENTER_FORCE_PROCESSES", "1")
         monkeypatch.setattr(session_module, "_verify_worker", _verify_in_child)
     else:
-        # `discover_redaction_zones()` passes `force_threads=True`, which
-        # beats `ISOCENTER_FORCE_PROCESSES`; only recycling outranks it.
+        # Recycling puts discovery in processes on every build, a
+        # free-threaded one included (#1210 asks for threads only for a
+        # `:memory:` store, and recycling outranks that too).
         monkeypatch.setenv("ISOCENTER_MAX_TASKS_PER_CHILD", "1")
         monkeypatch.setattr(session_module, "_discover_worker", _discover_in_child)
 

@@ -14894,9 +14894,8 @@ class DicomExporter:
 
         **This applies no de-identification.** It is the serializer, not
         the pipeline: it runs no PHI scan, honours no subset filter,
-        applies no redaction zones, and reports no partial failure beyond
-        raising on the first one. Whatever is in `patient` is what lands
-        on disk.
+        and applies no redaction zones. Whatever is in `patient` is what
+        lands on disk.
 
         `DicomSession.export()` is the pipeline, and is what a caller
         de-identifying a cohort wants. It performs the same write, after
@@ -14925,16 +14924,29 @@ class DicomExporter:
             compression (str, optional): `'j2k'` for JPEG 2000 Lossless, or
                 None for Explicit VR Little Endian. Nothing else.
             show_progress (bool): If True, shows a progress bar.
-            executor (ProcessPoolExecutor, optional): Shared executor for parallelism.
+            executor (ProcessPoolExecutor, optional): Shared executor for
+                parallelism. It is held to `ISOCENTER_TASK_TIMEOUT` too: at
+                the first wait past the bound every one of its worker
+                processes is killed, and the executor cannot be used again.
             store_backend (SqliteStore, optional): Where to write a
                 `DATA_LOSS` audit entry for each element that could not be
-                written. Callers of this path usually have no session and
-                so pass nothing; the losses are logged either way.
+                written, and an `ERROR` audit row for each instance that
+                could not be written. Callers of this path usually have no
+                session and so pass nothing; both are logged either way.
 
         Raises:
             ValueError: If `compression` is neither None nor `'j2k'`,
                 before anything is written.
-            RuntimeError: If any instance failed to write.
+            RuntimeError: If any instance failed to write, after every
+                other instance is written. The message names the count and
+                the first error. On worker processes an instance whose
+                write runs past `ISOCENTER_TASK_TIMEOUT` (600 s by
+                default) twice, the second time alone, is one failure. On
+                a caller's executor the first wait past the bound stops
+                the call, and every instance whose result had not come
+                back is counted, even one whose file was written: nothing
+                is read back. On threads (a free-threaded build, or
+                `ISOCENTER_FORCE_THREADS`) nothing is bounded.
         """
         # First, so an empty tree refuses too: the value is wrong whether
         # or not there is anything to write with it.
@@ -14974,54 +14986,111 @@ class DicomExporter:
         if show_progress:
             logger.info(f"Starting parallel export of {len(export_tasks)} instances...")
 
+        # Mode D, as `export_batch()` runs under `session.export()`
+        # (#1210, owner ruling Q1): the time bound, and each task
+        # isolated so a worker that dies or runs past the bound costs its
+        # instance alone. `chunksize=1` because the bound times one task;
+        # a chunk of ten would put ten instances under one wait.
+        #
+        # **No `maxtasksperchild`, ever.** It outranks
+        # `ISOCENTER_FORCE_THREADS` in `run_parallel`'s dispatch, and the
+        # fixture generators and tests that patch
+        # `_export_instance_worker` in this process rely on the variable
+        # keeping the work here. `isolate` alone reaches the recycling
+        # pool on processes and changes nothing on threads, where the
+        # bound changes nothing either: a thread cannot be stopped, so on
+        # a free-threaded build and under the variable this call is still
+        # unbounded (Q3). Not `isolate` with a caller's executor, which is
+        # not ours to isolate (`run_parallel` refuses the pair); that
+        # executor is still bounded, and its workers are killed at the
+        # first wait past the bound (Q7).
         results = run_parallel(
             _export_instance_worker,
             export_tasks,
             desc="Exporting",
-            chunksize=10,
+            chunksize=1,
             show_progress=show_progress,
             executor=executor,
-            yield_exceptions=True)
-
-        # An ExportOutcome per task -- or an Exception, if `run_parallel`
-        # itself lost a worker. Both shapes have to survive this, and the
-        # second only exists because `yield_exceptions=True` above asks
-        # for it: without the flag a lost worker raises out of the
-        # iteration and discards every result queued behind it.
-        #
-        # Materialized because what follows walks it twice, and
-        # `run_parallel` returns a generator when asked to. If a caller
-        # ever asks, the loss report would otherwise consume the results
-        # and every success count would silently read zero.
-        results = list(results)
+            # An ExportOutcome per task -- or an exception, if
+            # `run_parallel` itself lost a worker or stopped the pool at
+            # the bound. Without the flag that raises out of the
+            # iteration and discards every result queued behind it.
+            yield_exceptions=True,
+            task_timeout=resolve_task_timeout(),
+            isolate=executor is None)
+        # As in `export_batch()`: a task the pool reports instead of a
+        # result becomes an outcome naming its instance, in its place in
+        # the plan, so the count, the row and the raise name the instance
+        # and never the pool's marker class. No read-back (Q6): this path
+        # has no session and so no reader; a file at the planned path is
+        # not counted as written.
+        results = _in_plan_order(
+            _outcome_of_a_task_not_done(r, None)
+            if isinstance(r, _TaskNotDone) else r
+            for r in results)
+        # The pool's stop at the bound on a caller's executor (Q7) comes
+        # back as one bare exception after the results that arrived, and
+        # names no instance. Each planned instance with no result behind
+        # it becomes a failed outcome of its own in its place, so there is
+        # one row per instance (Q2) and no row or raise spells the pool's
+        # class name. On an ordered `map` the results queued behind the
+        # one waited on are lost with the workers, so a file may be at its
+        # planned path: it is not read back (Q6) and is counted failed.
+        bound = next((r for r in results if isinstance(r, _RanPastTheBound)),
+                     None)
+        if bound is not None:
+            answered = {r.position for r in results
+                        if isinstance(r, ExportOutcome)}
+            results = _in_plan_order(
+                [r for r in results if r is not bound]
+                + [ExportOutcome(
+                    ok=False, output_path=getattr(ctx, "output_path", None),
+                    sop_instance_uid=getattr(getattr(ctx, "instance", None),
+                                             "sop_instance_uid", None),
+                    error=("the pool was stopped before its result came "
+                           f"back: {bound}; a file at its planned path is not "
+                           "read back"),
+                    position=ctx.position)
+                   for ctx in export_tasks if ctx.position not in answered])
         DicomExporter._report_export_losses(results, store_backend)
         DicomExporter._report_export_warnings(results, store_backend)
         DicomExporter._report_export_corrections(results)
-        success_count = sum(1 for r in results if getattr(r, "ok", False))
-        failures = [r.error if isinstance(r, ExportOutcome) else r
-                    for r in results
-                    if isinstance(r, Exception) or (
-                        isinstance(r, ExportOutcome) and not r.ok)]
+        # One `ERROR` row per instance not written when a store is handed
+        # in (Q2), as `export_batch()` writes them; logged either way.
+        failures = DicomExporter._report_export_failures(results,
+                                                         store_backend)
+        success_count = sum(1 for r in results
+                            if isinstance(r, ExportOutcome) and r.ok)
+        failed = len(failures)
 
         logger.info(f"Export Complete. Success: {success_count}/{len(export_tasks)}")
 
-        if failures:
+        if failed:
             # The serializer has no summary to return: any failure raises,
-            # naming the count and the first error. That error is spelled
-            # as the export's `ERROR` row spells it (#1077, one spelling
-            # per behaviour, #1053): its class, its message cut at a
-            # traceback, an `OSError` by its `strerror` and never its
-            # path, which is `Subject_<Patient ID>/...`. An error that is
-            # already prose (a task stopped by `ISOCENTER_TASK_TIMEOUT`)
-            # is quoted as it stands. Through `printable`, as the row is
-            # (#1021, owner ruling 2026-11-30).
-            first = failures[0]
-            spelled = printable(_export_failure_reason(first)
-                                if isinstance(first, BaseException)
-                                else str(first))
+            # naming the count and the first error, after every other
+            # instance is written. The error is spelled from the result,
+            # never from the row's detail: an exception as the export's
+            # `ERROR` row spells it (#1077, one spelling per behaviour,
+            # #1053): its class, its message cut at a traceback, an
+            # `OSError` by its `strerror` and never its path, which is
+            # `Subject_<Patient ID>/...`. An error that is already prose
+            # (an instance stopped by `ISOCENTER_TASK_TIMEOUT`) is quoted
+            # as it stands. When the pool was stopped at the bound (Q7) and
+            # the first error is another, the stop is said after it, by its
+            # `str()`, never its class name. Through `printable`, as the
+            # row is (#1021, owner ruling 2026-11-30).
+            errors = [r.error if isinstance(r, ExportOutcome) else r
+                      for r in results
+                      if isinstance(r, BaseException) or (
+                          isinstance(r, ExportOutcome) and not r.ok)]
+            first = errors[0]
+            spelled = (_export_failure_reason(first)
+                       if isinstance(first, BaseException) else str(first))
+            if bound is not None and str(bound) not in spelled:
+                spelled = f"{spelled}. {bound}"
             raise RuntimeError(
-                f"Export incomplete. {len(failures)} failed. "
-                f"First error: {spelled}")
+                f"Export incomplete. {failed} failed. "
+                f"First error: {printable(spelled)}")
 
     @staticmethod
     def export_batch(
@@ -15081,8 +15150,9 @@ class DicomExporter:
             # would take the whole batch's accounting with it.
             yield_exceptions=True,
             # Read here, once per export (#673). It reaches the recycling
-            # pool `session.export()` always asks for; `write_tree()`'s
-            # pool takes none (it is threads on a free-threaded build).
+            # pool `session.export()` always asks for, and `write_tree()`
+            # passes it too (#1210). On threads (a free-threaded build,
+            # `ISOCENTER_FORCE_THREADS`) neither call can stop a task.
             task_timeout=resolve_task_timeout(),
             # A worker that dies costs its instance alone (#668): the rest
             # are written, and the one that ends a fresh worker alone is
@@ -15098,8 +15168,6 @@ class DicomExporter:
                    if isinstance(r, _TaskNotDone) else r
                    for r in results)
 
-        # Two passes -- see the note in `write_tree`.
-        #
         # Then into plan order (#999), here, in the parent, and never by
         # asking the pool for order: on the ordered path the results held
         # behind a dead worker's index are lost (#887). Everything below
