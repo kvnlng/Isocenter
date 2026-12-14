@@ -412,6 +412,40 @@ def test_a_write_tree_on_a_callers_executor_stops_at_the_bound(
         assert "ISOCENTER_TASK_TIMEOUT" in details, rows
 
 
+def test_a_write_tree_stop_says_the_bound_once(tmp_path, monkeypatch):
+    """Review N1: an instance with no result behind the pool's stop is
+    described by the pool's own text, `_RanPastTheBound`'s, which opens
+    "no result came back for <n> s". The row and the raise carry that
+    text once; a prefix of this module's own must not say it again.
+
+    The pool is not run: `run_parallel` hands back the stop alone, as a
+    caller's executor does when the first wait runs past the bound.
+
+    Measured at 8565d065: the phrase twice in the row and in the raise.
+    Killing mutation: the prefix "no result came back for it: " restored.
+    """
+    phrase = "no result came back for"
+    db = str(tmp_path / "s.db")
+    session = _one_patient_session(tmp_path, db, 2)
+    stop = parallel._RanPastTheBound(BOUND, BOUND + 0.5)  # pylint: disable=protected-access
+    monkeypatch.setattr(io_handlers, "run_parallel",
+                        lambda *args, **kwargs: [stop])
+    try:
+        with pytest.raises(RuntimeError) as raised:
+            _write_tree(session, tmp_path / "out",
+                        store_backend=session.store_backend)()
+    finally:
+        session.close()
+    text = str(raised.value)
+    assert text.count(phrase) == 1, text
+    assert "ISOCENTER_TASK_TIMEOUT" in text, text
+    rows = _audit_errors(db)
+    assert len(rows) == 2, rows
+    for _uid_, details in rows:
+        assert details.count(phrase) == 1, details
+        assert "ISOCENTER_TASK_TIMEOUT" in details, details
+
+
 # --- discover_redaction_zones -------------------------------------------
 
 

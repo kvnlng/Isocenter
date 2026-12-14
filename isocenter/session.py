@@ -4862,7 +4862,7 @@ class DicomSession:
                 _discover_worker,
                 [(inst, tesseract_cmd) for inst in sample],
                 desc="Discovery Scan",
-                force_threads=self.persistence_file == ":memory:",
+                force_threads=self.store_backend.db_path == ":memory:",
                 task_timeout=bound,
                 retry_alone=False)
         except _RanPastTheBound as exc:

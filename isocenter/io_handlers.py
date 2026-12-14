@@ -15047,8 +15047,9 @@ class DicomExporter:
                     ok=False, output_path=getattr(ctx, "output_path", None),
                     sop_instance_uid=getattr(getattr(ctx, "instance", None),
                                              "sop_instance_uid", None),
-                    error=(f"no result came back for it: {bound}; a file at "
-                           f"its planned path is not read back"),
+                    error=("the pool was stopped before its result came "
+                           f"back: {bound}; a file at its planned path is not "
+                           "read back"),
                     position=ctx.position)
                    for ctx in export_tasks if ctx.position not in answered])
         DicomExporter._report_export_losses(results, store_backend)
