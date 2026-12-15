@@ -102,7 +102,8 @@ def test_coded_source_still_wins():
     a conformant coding scheme value is far less likely to carry it than
     an unconstrained free-text label.
     """
-    channel = WaveformChannel(label="anything at all", source_code="MDC_ECG_LEAD_II")
+    channel = WaveformChannel(label="anything at all", source_code="MDC_ECG_LEAD_II",
+                              source_scheme="MDC")
     assert channel.wfdb_description(0) == "MDC_ECG_LEAD_II"
 
 
@@ -354,9 +355,12 @@ def test_no_other_code_reads_its_meaning(scheme, code, name):
 
 
 def test_a_code_no_table_names_does_not_read_its_meaning():
+    """A local `2:3` is no code at all since #973, and its meaning is not
+    read: never `III`."""
     channel = WaveformChannel(source_code="2:3", source_scheme="99LOCAL",
                               source_meaning="Lead III")
-    assert channel.wfdb_description(0) == "2:3"
+    assert channel.wfdb_description(0) == "ch0"
+    assert channel.wfdb_description(0) != "III"
 
 
 def test_a_padded_mdc_2_3_reads_its_meaning_too():
@@ -397,12 +401,14 @@ def test_a_non_lead_channel_source_stays_verbatim(scheme, code):
 
 
 @pytest.mark.parametrize("scheme", ["", "99MDC", "99SCPECG", "L", "SCP-ECG"])
-def test_a_lead_code_under_another_scheme_stays_verbatim(scheme):
+def test_a_lead_code_under_another_scheme_is_not_written(scheme):
     """The table is keyed on the scheme too: `2:1` means Lead I in MDC and
-    nothing in particular anywhere else, and a `99` scheme is local."""
+    nothing in particular anywhere else, and a `99` scheme is local. Since
+    #973 a code under a scheme that is not published is not written at all:
+    the signal is positional, never named from the code."""
     for code in ("2:1", "5.6.3-9-1"):
         channel = WaveformChannel(label="", source_code=code, source_scheme=scheme)
-        assert channel.wfdb_description(0) == code, (scheme, code)
+        assert channel.wfdb_description(0) == "ch0", (scheme, code)
 
 
 @pytest.mark.parametrize("scheme,code,name", [

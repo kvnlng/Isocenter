@@ -102,12 +102,31 @@ def _waveform(channels):
     # no other spelling to fall back to.
     pytest.param(PRESSURE_TWICE, ["G-DB22", "G-DB22"], {},
                  id="e-one-non-lead-code-twice"),
+    # A local code is no lead name since #973: the kept label speaks for
+    # the signal, so the local channel still carries V1.
     pytest.param(
-        [("99LOCAL", "V1", "my V1", ""), ("SCPECG", "5.6.3-9-3", "Lead V1", "")],
+        [("99LOCAL", "V1", "my V1", "V1"),
+         ("SCPECG", "5.6.3-9-3", "Lead V1", "")],
         ["V1", "5.6.3-9-3"], {"V1": [2]}, id="f-local-code-spelled-as-a-name"),
     pytest.param(
-        [("99LOCAL", "v1", "my V1", ""), ("SCPECG", "5.6.3-9-3", "Lead V1", "")],
+        [("99LOCAL", "v1", "my V1", "v1"),
+         ("SCPECG", "5.6.3-9-3", "Lead V1", "")],
         ["v1", "5.6.3-9-3"], {"V1": [2]}, id="f-prime-in-another-case"),
+    # #832 case f's original input. Before #973 the local code was written
+    # as `V1`, so the coded V1 fell back with a row: ['V1', '5.6.3-9-3'].
+    # The local code is not written now and there is no label, so the
+    # channel is `ch0`, and the coded V1 has no one to clash with.
+    pytest.param(
+        [("99LOCAL", "V1", "my V1", ""),
+         ("SCPECG", "5.6.3-9-3", "Lead V1", "")],
+        ["ch0", "V1"], {}, id="f-original-unlabelled-local-code"),
+    # The other direction: a local code once hid a kept label `II`
+    # (['BED7-JONES', 'II'], no row). Now the label speaks, and the coded
+    # lead II beside it falls back with a row.
+    pytest.param(
+        [("99LOCAL", "BED7-JONES", "", "II"),
+         ("MDC", "2:2", "Lead II", "")],
+        ["II", "2:2"], {"II": [2]}, id="local-code-hid-a-kept-label"),
     pytest.param(LEAD_II_TWICE, ["2:2", "2:2"], {"II": [1, 2]},
                  id="h-lead-ii-coded-twice"),
     pytest.param(
@@ -446,11 +465,12 @@ ROW_TWO_OF_THREE = (
 
 TWO_CODED_V1_AND_A_LOCAL_ONE = [
     ("SCPECG", "5.6.3-9-3", "Lead V1", ""), ("MDC", "2:3", "Lead V1", ""),
-    ("99LOCAL", "v1", "my v1", "")]
+    ("99LOCAL", "v1", "my v1", "v1")]
 
 
 def test_two_signals_is_said_only_when_two_signals_share_the_name():
-    """Two coded V1 beside a local code `v1`: two channels fell back and
+    """Two coded V1 beside a local `v1` (named by its kept label since
+    #973): two channels fell back and
     three signals carried the name, so "a name shared by two signals" is
     false of it (review of #832). The closing sentence about two is kept
     for the record where the two that fell back are all that shared it."""
