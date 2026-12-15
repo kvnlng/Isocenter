@@ -307,7 +307,7 @@ def _shift(study, original):
 
 
 def test_a_shift_onto_a_date_already_there_still_saves_its_record():
-    """Pins `entity.mark_modified()` at remediation.py line 376.
+    """Pins `entity.mark_modified()` at remediation.py line 381.
 
     That is the `SHIFT_DATE` `setattr` arm, which every flagged study
     date goes through (a `Study` has no `set_attr`), on the path its call
@@ -376,7 +376,7 @@ def test_shifting_a_study_date_after_a_reload_still_needs_a_save():
 
 
 def test_removing_a_second_tag_after_a_reload_still_needs_a_save():
-    """Pins `entity.mark_modified()` at remediation.py line 427.
+    """Pins `entity.mark_modified()` at remediation.py line 432.
 
     That is the `REMOVE_TAG` arm that `del`s from `attributes` -- a
     plain dict, so the deletion bumps no revision by itself.
@@ -396,7 +396,7 @@ def test_removing_a_second_tag_after_a_reload_still_needs_a_save():
 
 
 def test_removing_a_private_sequence_after_a_reload_still_needs_a_save():
-    """Pins `entity.mark_modified()` at remediation.py line 448.
+    """Pins `entity.mark_modified()` at remediation.py line 453.
 
     That is the private-sequence arm added by #167, which `del`s from
     `sequences`.

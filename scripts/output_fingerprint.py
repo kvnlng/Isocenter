@@ -52,7 +52,9 @@ reopening the store, `A.reopened.dicom`. Configuration B
 (`fingerprint/config-b.yaml`, private tags kept): the same without redact,
 arms `B.dicom` and `B.dicom-j2k`. Configuration C
 (`fingerprint/config-c.yaml`, B plus the opt-in rules of #1130, #1131 and
-#1132): the same as B, with one arm, `C.dicom`. A step that raises is recorded as its
+#1132): the same as B, with one arm, `C.dicom`. Configuration D
+(`fingerprint/config-d.yaml`, A plus `uid_root`, #858): the same as A,
+redact included, with one arm, `D.dicom`. A step that raises is recorded as its
 outcome and the member continues; that is output, not a tool failure.
 
 **What is deliberately not recorded**, the complete list; each
@@ -137,7 +139,8 @@ GOLDEN = FINGERPRINT_DIR / "output.json"
 COHORT = FINGERPRINT_DIR / "cohort"
 CONFIGS = {"A": FINGERPRINT_DIR / "config-a.yaml",
            "B": FINGERPRINT_DIR / "config-b.yaml",
-           "C": FINGERPRINT_DIR / "config-c.yaml"}
+           "C": FINGERPRINT_DIR / "config-c.yaml",
+           "D": FINGERPRINT_DIR / "config-d.yaml"}
 
 SCHEMA = 1
 
@@ -154,7 +157,9 @@ SCHEMA = 1
 #: where it was `unreadable:` and pydicom's exception class and message.
 #: 5 (#1130, #1131, #1132): a third configuration, C, and its arm
 #: `C.dicom`, recorded for every member; A and B record as before.
-RECORDER = 5
+#: 6 (#858, X13a): a fourth configuration, D (A plus `uid_root`), and its
+#: arm `D.dicom`, recorded for every member; A, B and C record as before.
+RECORDER = 6
 
 #: A public test secret, not a secret: `bytes(range(32))`. The suite's
 #: `tests/support/project_secret.py` FIXED_A is the same constant, and a
@@ -672,6 +677,10 @@ B_ARMS = (("B.dicom", "dicom", {"use_compression": False}),
 #: export is Explicit VR Little Endian since #1107 (owner ruling Q9 (b) on
 #: the #1130/#1131/#1132 batch).
 C_ARMS = (("C.dicom", "dicom", {"use_compression": False}),)
+#: One arm, as C's: a UID does not depend on pixel compression (owner
+#: ruling Q17 A on X13). D redacts, so a redacted image's UID under the
+#: root is recorded too.
+D_ARMS = (("D.dicom", "dicom", {"use_compression": False}),)
 
 
 def _run_config(name: str, src: Path, work: Path, secret: bytes,
@@ -715,7 +724,7 @@ def _run_config(name: str, src: Path, work: Path, secret: bytes,
 
 
 def run_member(member: Member, work, secret: bytes) -> dict:
-    """The pipeline for one member: configuration A, then B, then C."""
+    """The pipeline for one member: configuration A, then B, C and D."""
     work = Path(work)
     src = work / "src"
     for rel in member.files:
@@ -725,7 +734,8 @@ def run_member(member: Member, work, secret: bytes) -> dict:
     configs, paths = {}, {"<src>": str(src), "<member>": str(work)}
     runs = (("A", CONFIGS["A"], A_ARMS, True, A_REOPENED),
             ("B", CONFIGS["B"], B_ARMS, False, None),
-            ("C", CONFIGS["C"], C_ARMS, False, None))
+            ("C", CONFIGS["C"], C_ARMS, False, None),
+            ("D", CONFIGS["D"], D_ARMS, True, None))
     for name, config, arms, redact, reopened in runs:
         record, extra = _run_config(name, src, work / name, secret, config,
                                     arms, redact, reopened)

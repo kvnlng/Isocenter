@@ -70,7 +70,8 @@ class RemediationService:
     """
 
     def __init__(self, store_backend=None, date_jitter_config: Optional[dict] = None,
-                 project_secret: Optional[bytes] = None):
+                 project_secret: Optional[bytes] = None,
+                 uid_root: Optional[str] = None):
         """Initialize the remediation service.
 
         Args:
@@ -85,10 +86,14 @@ class RemediationService:
                 checks. Required at use: a keyed date shift without one
                 raises `RuntimeError`. `Session.anonymize()` always passes
                 it.
+            uid_root (str, optional): The configuration's `uid_root`
+                (#858): a UID replacement is this store's only when it is
+                minted under it (`_foreign_uid_refused`). None is `2.25.`.
         """
         self.logger = get_logger()
         self.store_backend = store_backend
         self.project_secret = project_secret
+        self.uid_root = uid_root
         # Entities `_record_decline` named during the current pass;
         # reset by `apply_remediation` and read at its end.
         self._declined_entities: list = []
@@ -1434,7 +1439,8 @@ class RemediationService:
         old = _uid_texts(proposal.original_value)
         new = _uid_texts(proposal.new_value)
         if len(old) == len(new) and all(
-                n == o or n == _replacement_uid_for(o, self.project_secret)
+                n == o or n == _replacement_uid_for(o, self.project_secret,
+                                                    self.uid_root)
                 for o, n in zip(old, new)):
             return None
         return (f"{proposal.target_attr}: the value is not this store's "

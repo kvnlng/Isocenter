@@ -28,13 +28,14 @@ A session that loads no file has the defaults in the table below, and applies th
 
 | Section | Description | Default when absent |
 | :--- | :--- | :--- |
-| **[version](#schema-version-2)** | The schema version, `"2.0"`. | `"2.0"` |
+| **[version](#schema-version-2)** | The schema version, `"2.1"`. | `"2.0"` |
 | **[privacy_profile](#privacy-profile)** | Base set of rules: `"basic@2026c"` (or its short form `"basic"`), `"none"`, or a path to a YAML profile. | the [floor policy](#the-floor-policy) |
 | **[date_jitter](#date-jitter)** | The range of the per-patient date shift, applied to tags whose rule is `SHIFT` or `JITTER`. | `{min_days: -365, max_days: -1}` |
 | **[remove_private_tags](#private-tags)** | Removes vendor-specific private tags (odd groups). | `true` |
 | **[phi_tags](#phi-tags)** | Overrides or adds tag rules, keyed by quoted `"gggg,eeee"` hex (e.g., `"0010,0010"` for Patient's Name). | none: the profile's rules only |
 | **[machines](#pixel-redaction-machines)** | Burned-in text redaction zones for specific equipment. | none: no pixels are redacted |
 | **[burned_in_text](#burned-in-text)** | Read the images a `scope` names with OCR and redact, report or withhold the text found on them. | none: nothing is read by OCR |
+| **[uid_root](#uid-root)** | The root under which this project's replacement UIDs are written. | none: `2.25.` |
 
 ---
 
@@ -44,7 +45,7 @@ Save this as `isocenter_config.yaml`:
 
 ```yaml
 # 0. Schema version (optional; quoted)
-version: "2.0"
+version: "2.1"
 
 # 1. Privacy Profile (Base Rules)
 # Options: "basic@2026c" ("basic" is its short form), "none", or path to
@@ -103,12 +104,13 @@ anything is assigned. A file written for 0.9.x may need small changes.
 
 | Level | Key | Type | Default when absent |
 | :--- | :--- | :--- | :--- |
-| top level | `version` | a quoted `"MAJOR.MINOR"` string with no leading zero: `"2.0"` | `"2.0"` |
+| top level | `version` | a quoted `"MAJOR.MINOR"` string with no leading zero: `"2.0"` or `"2.1"` | `"2.0"` |
 | top level | `privacy_profile` | `"basic@2026c"` or `"basic"`, `"none"`, or a path to a profile file. `null` (a bare `privacy_profile:`) is absent. | the floor |
 | top level | `phi_tags` | a mapping of quoted `"gggg,eeee"` tag, [repeating-group key](#repeating-groups) (`"60xx,xxxx"`), or [private-creator key](#private-elements-by-creator) (`'0009,"GEMS_IDEN_01",27'`), to rule | no overrides |
 | top level | `date_jitter` | `{min_days: int, max_days: int}`, with `min_days` not greater than `max_days` | `{min_days: -365, max_days: -1}` |
 | top level | `remove_private_tags` | `true` or `false` (unquoted) | `true` |
 | top level | `machines` | a list of machine rules | no rules |
+| top level | `uid_root` | a quoted UID root of at most 31 characters, not in the `2.25` arc or pydicom's `1.2.826.0.1.3680043.8.498` arc, with or without one trailing `.`; `null` is absent. See [UID root](#uid-root). | `2.25.` |
 | top level | `burned_in_text` | a mapping of `action` (required: `report`, `redact` or `withhold`), `scope` (required: `flagged`, `modalities` or `all`), `modalities` (a list of upper-case Modality values, required under `scope: modalities` and refused otherwise), `target` (`any`, or a list of `names`, `dates`, `ids`, with default `any`), `detector` (`tesseract` or `db`, with default `tesseract`) and `min_confidence` (a number from 0 to 100). `null` is absent. | no OCR |
 | machine rule | `serial_number` | a string, **quoted** if it is all digits. Write `""` (quoted) for the series with no Device Serial Number, and `"*"` for every series. It must not be whitespace only. | required, unless the rule has `match` |
 | machine rule | `match` | a mapping of `manufacturer` and/or `model_name`, each a non-blank string. A rule has exactly one of `match` and `serial_number`. | none |
@@ -139,23 +141,24 @@ file differently (for example, a value-less `REPLACE` writing a dummy its
 VR can hold). Either way, a file of an older `2.x` still loads unchanged in
 every later release. A file declaring a newer minor than this release's
 is refused, whatever it contains. The reason is that this release cannot
-apply such a file the way it was written for: `ValueError: cfg.yaml: version '2.1' is newer
-than this isocenter's configuration version 2.0, which may apply it
+apply such a file the way it was written for: `ValueError: cfg.yaml: version '2.2' is newer
+than this isocenter's configuration version 2.1, which may apply it
 differently than it was written for; upgrade isocenter, or set version:
-'2.0' to apply it as 2.0 does` ([#784](https://github.com/kvnlng/Isocenter/issues/784)).
+'2.1' to apply it as 2.1 does` ([#784](https://github.com/kvnlng/Isocenter/issues/784)).
 An external profile file declaring a newer minor is refused the same way.
 So are two writes onto a file that declares a newer minor. One is a
 `save()` by a session whose `config_path` was assigned rather than loaded,
 plainly or under `auto_save`. The other is a `create_config()`. Each
 raises `ValueError: cfg.yaml:
-declares version '2.1', newer than this isocenter's configuration version
-2.0; saving would rewrite it as 2.0. Nothing was written: upgrade
+declares version '2.2', newer than this isocenter's configuration version
+2.1; saving would rewrite it as 2.1. Nothing was written: upgrade
 isocenter, or save to another path`. A target that is missing,
 cannot be read, or declares no newer minor is written as before.
 
 When the way a file is applied changes, a store scanned under the older
 minor is not treated as scanned under the new one. The minor is part of
-the policy each PHI status records. So after such an upgrade, run
+the policy each PHI status records. 2.1 is such a minor, so every
+`(0012,0063)` value moves. So after such an upgrade, run
 `audit()` and `anonymize()` before you export. An export made first writes
 a `WARNING` row that stays in the store's audit log, and every later
 report of that store grades `REVIEW_REQUIRED` (see [What to keep](#what-to-keep)).
@@ -254,6 +257,24 @@ The table removes, empties or replaces attributes research often wants: Patient'
 What `basic@2026c` contains is frozen for every 1.x: the rules 1.0 ships under it, which are the table, this mapping and these departures. The one exception is a row the published 2026c standard shows was transcribed wrongly. A 1.x may correct such a row as a **Breaking** changelog entry quoting the standard's row. Any other change is a new name.
 
 A PHI status records the policy it was recorded under. An `export()` that writes instances whose statuses were recorded under another policy writes one `WARNING` row naming the policies. The row stays: every later report of the store grades `REVIEW_REQUIRED`. After reopening a store, load the configuration it was anonymized under before anything else. A store anonymized by a 0.9.x release has statuses of this kind.
+
+#### UID root
+
+By default each replacement UID is `2.25.` and a number derived from the source UID under the [project secret](#what-to-keep). `uid_root` writes them under your organisation's root instead ([#858](https://github.com/kvnlng/Isocenter/issues/858)):
+
+```yaml
+uid_root: "2.999.9999"
+```
+
+`2.999` is the example arc of ITU-T X.667 and ISO/IEC 9834: use it only for trying things out, and your organisation's own root for real data.
+
+* **The root.** At most 31 characters, digits and single dots, no component with a leading zero, and not `2.25` or a root under it. Nor pydicom's root `1.2.826.0.1.3680043.8.498` or a root under it, because isocenter 0.9.x drew redacted UIDs there at random and a store cannot tell those from its own. One trailing `.` is accepted and dropped, so `"1.2.3."` is `1.2.3`, and `save()` writes the root without it. Anything else is refused with `ValueError` at `load_config()`, at `save()` and before `audit()`, `anonymize()`, `redact()` or `ingest()` uses a root assigned by hand to `session.configuration.uid_root`.
+* **What is written.** The root, a dot, and one number: a keyed digest of the source UID (the UID alone, as under `2.25.`) followed by a 40-bit keyed check. A 31-character root leaves 32 digits, so the digest is 66 bits; a shorter root keeps more, up to 128. Two projects that share a root cannot tell whose UID is whose by anything but the check, so give each project its own root if they must never meet. Within one project, two source UIDs share a replacement only by chance: under a 31-character root, about 7 in 10 million (7e-7) across 10 million UIDs.
+* **Recognition.** A UID is this project's when its last component verifies under the project secret, whatever its root. So a second pass, a reopened store and a re-ingest of this project's export replace nothing, and changing `uid_root` does not replace UIDs already replaced under the old root (or under `2.25.`). A UID minted under another store's secret is replaced again.
+* **Not in the policy fingerprint.** The root changes no `(0012,0063)` value and no recorded PHI status. Generated UIDs for a source that had none (a missing Study or Series Instance UID) stay under `2.25.`.
+* **Changing the root.** A study, series or instance replaced under one root is still found under it after the configuration names another: a file of the same source study ingested later joins that study, and an export subset or a kept report naming a UID from before the change still selects. New replacements are written under the new root.
+* **Which root is used.** Every pass mints under the root of the session's loaded configuration. `audit(config_path=...)` reads that file's policy, but not its `uid_root`: its replacements are minted under the session's root.
+* **A lost secret.** A store whose secret is lost is refused at `audit()`, `anonymize()` and `redact()` when any instance's SOP Instance UID differs from the source UID it was read under, whatever its root and whatever configuration is loaded. UIDs under pydicom's root, which 0.9.x redaction drew at random, are not counted.
 
 #### Keeping UIDs
 
@@ -883,7 +904,7 @@ print(config.phi_tags) # the full tag policy in force, floor included
 
 These methods change the configuration **in memory**. They do not write the file `load_config()` read. The first change after a load or a save prints one line saying the file is unchanged. To write the file, call `session.configuration.save()`. Or enable auto-save for the session with `session.configuration.auto_save = True`. After that, every change is written as it is made, to whichever file the session loaded last. If there is no file to write, `save()` raises `ValueError` (a session that loaded none: set `session.configuration.config_path` first). If a write fails, `save()` raises the error of that write. With auto-save on, a change whose write fails or is refused is undone. With auto-save on and no file to write, each method raises that `ValueError` before changing anything.
 
-`save()` writes a new file. It names the profile rather than copying it. It writes `privacy_profile: basic@2026c` (or the external file's path, `none`, or no line for the floor). Under `phi_tags`, it writes only the rules that differ from the profile's. Then it writes `date_jitter`, `remove_private_tags` and every machine rule. It always writes a `version` line, `"2.0"`. **Comments and layout in the loaded file are not kept.** Keep a hand-edited file under version control. If its comments matter, edit it by hand rather than through these methods. `save()` refuses a policy that has lost a rule its profile supplies (by deleting from `phi_tags` directly), because the file would restore that rule. Give the tag `action: KEEP` instead. An external profile is read again when `save()` runs, so the saved file reloads to what the session holds. If the profile file has gained a rule since the load, `save()` refuses and asks you to load it again. `auto_remediate_config()` changes the rules in memory. Call `save()` afterwards to keep them.
+`save()` writes a new file. It names the profile rather than copying it. It writes `privacy_profile: basic@2026c` (or the external file's path, `none`, or no line for the floor). Under `phi_tags`, it writes only the rules that differ from the profile's. Then it writes `date_jitter`, `remove_private_tags` and every machine rule. It always writes a `version` line, `"2.1"`, and a `uid_root` line when one is set, without a trailing period. **Comments and layout in the loaded file are not kept.** Keep a hand-edited file under version control. If its comments matter, edit it by hand rather than through these methods. `save()` refuses a policy that has lost a rule its profile supplies (by deleting from `phi_tags` directly), because the file would restore that rule. Give the tag `action: KEEP` instead. An external profile is read again when `save()` runs, so the saved file reloads to what the session holds. If the profile file has gained a rule since the load, `save()` refuses and asks you to load it again. `auto_remediate_config()` changes the rules in memory. Call `save()` afterwards to keep them.
 
 #### add_rule()
 

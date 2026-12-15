@@ -59,7 +59,14 @@ from .profiles import FLOOR, FLOOR_POLICY, PRIVACY_PROFILES, PROFILE_ALIASES
 #: correcting a row the published standard shows was transcribed wrongly,
 #: is a Breaking entry that raises the minor, since it applies an
 #: unchanged file differently.
-CONFIG_VERSION = "2.0"
+#:
+#: 2.1 (X13, unreleased): `uid_root` (#858), and the same file applied
+#: differently to the same input, so every 2.0 status reads as another
+#: policy at export: a REPLACE `value:` on a standard DS or IS tag that is
+#: not ASCII, too long, or an IS out of range is refused at load (#1217
+#: and #920), and such a value set on an instance costs its element
+#: rather than the file (#1217 (b), (c)).
+CONFIG_VERSION = "2.1"
 
 #: The one major this library reads. A string, compared as a string, so
 #: `"02.0"` is not quietly read as 2.
@@ -78,9 +85,10 @@ _UNVERSIONED_MEANS = "2.0"
 # load and remove the private tags the file asked to keep. Extending the
 # schema is one edit here, plus the minor bump `CONFIG_VERSION`'s comment
 # describes.
+#: `uid_root` (#858) joined at 2.1.
 _TOP_LEVEL_KEYS = frozenset({"version", "privacy_profile", "phi_tags",
                              "date_jitter", "remove_private_tags", "machines",
-                             "burned_in_text"})
+                             "burned_in_text", "uid_root"})
 #: `comment` is the shipped knowledge bases' own field
 #: (`resources/redaction_rules.json`, `ctp_rules.json`) and what
 #: `create_config` and `save()` write; `manufacturer` is what `add_rule`
@@ -912,6 +920,78 @@ def _refused_burned_in_text_target(policy: Dict[Any, Any]) -> Optional[str]:
     return None
 
 
+#: The longest `uid_root` (#858, owner ruling Q3 A): 31 characters leave
+#: 33 digits of a 64-character UID after the root's period, which hold at
+#: least `privacy.UID_ROOT_MIN_DIGEST_BITS` (64) digest bits beside the
+#: 40-bit keyed check. The requester's root is 30.
+UID_ROOT_MAX_LENGTH = 31
+
+#: pydicom's root, under which a 0.9.x `redact()` drew a random SOP
+#: Instance UID (owner ruling R1 on X13a). The lost-secret evidence
+#: (`SqliteStore._replaced_uid_evidence`) does not count a UID under it,
+#: so it cannot be a `uid_root` either: a store's own root UIDs would then
+#: read as 0.9.x redactions and a lost secret would go unseen.
+PYDICOM_UID_ROOT = "1.2.826.0.1.3680043.8.498"
+
+
+def uid_root_in_force(root: Any, source: str) -> Optional[str]:
+    """The root a configuration's `uid_root` names, or a refusal (#858).
+
+    One trailing period is stripped (owner ruling Q4 A: the requester
+    wrote `1.2.3.`), so the root is held and saved without it. Refused:
+    anything but a `str`; text that is not UI grammar (components
+    `0|[1-9][0-9]*` joined by `.`, ASCII only); `2.25` and its arc, whose
+    UUID-derived UIDs are this library's default; pydicom's root
+    (`PYDICOM_UID_ROOT`) and its arc, which the lost-secret evidence
+    leaves out; a root longer than `UID_ROOT_MAX_LENGTH`.
+
+    Args:
+        root: The `uid_root` value; None is absent.
+        source (str): Named at the start of the refusal.
+
+    Returns:
+        Optional[str]: The root without its trailing period, or None.
+
+    Raises:
+        ValueError: For each refusal above. The message names the root:
+            a root is not an identifier of anyone.
+    """
+    # Called by the loader and at every use (`Session._uid_root`), so a
+    # root assigned by hand is judged by the same rule before anything is
+    # minted under it, and by `save()` before it is written.
+    from .privacy import UID_ROOT_GRAMMAR  # pylint: disable=import-outside-toplevel
+    if root is None:
+        return None
+    if not isinstance(root, str):
+        raise ValueError(
+            f"{source}: 'uid_root' must be a string such as "
+            f"'2.999.1234', quoted, got "
+            f"{type(root).__name__}")
+    held = root[:-1] if root.endswith(".") else root
+    if not held.isascii() or not UID_ROOT_GRAMMAR.fullmatch(held):
+        raise ValueError(
+            f"{source}: 'uid_root' {root!r} is not a UID root: write "
+            f"numbers joined by '.', each 0 or with no leading zero, "
+            f"such as '2.999.1234'")
+    if held == "2.25" or held.startswith("2.25."):
+        raise ValueError(
+            f"{source}: 'uid_root' {root!r} is in the 2.25 arc, whose UIDs "
+            f"are UUIDs and are what this library mints with no root; name "
+            f"a root of your own organisation's")
+    if held == PYDICOM_UID_ROOT or held.startswith(PYDICOM_UID_ROOT + "."):
+        raise ValueError(
+            f"{source}: 'uid_root' {root!r} is in pydicom's arc "
+            f"({PYDICOM_UID_ROOT}), under which isocenter 0.9.x drew random "
+            f"UIDs that a store cannot tell from its own; name a root of "
+            f"your own organisation's")
+    if len(held) > UID_ROOT_MAX_LENGTH:
+        raise ValueError(
+            f"{source}: 'uid_root' {root!r} is {len(held)} characters; a "
+            f"uid_root is {UID_ROOT_MAX_LENGTH} at most, so that a 64-character "
+            f"UID keeps at least 64 bits of the keyed digest after it")
+    return held
+
+
 def _burned_in_text_policy(policy: Any, source: str) -> Optional[Dict[str, Any]]:
     """The policy with its default filled in, or None; refused when the
     loader would refuse it.
@@ -1377,6 +1457,59 @@ def _dictionary_vr_refuses(tag: str, value: Any) -> Optional[str]:
     return None if any(holds(arm) for arm in arms) else vr
 
 
+#: PS3.5 Table 6.2-1: a DS value is "16 bytes maximum", an IS value "12
+#: bytes maximum" and in "-2^31 <= n <= (2^31-1)".
+_NUMBER_TEXT_MAX_BYTES = {"DS": 16, "IS": 12}
+_IS_RANGE = (-2 ** 31, 2 ** 31 - 1)
+
+
+def _refused_number_text(tag: str, vr: Optional[str], value: Any) -> Optional[str]:
+    """Why a REPLACE `value:` on a standard DS or IS tag is text the file
+    cannot write, or None (#1217, #920).
+
+    Each ``\\``-separated value is judged: a character outside ASCII, more
+    bytes than the VR holds (16 for DS, 12 for IS), and, for IS, an
+    integer outside -2^31 to 2^31-1. The grammar itself is pydicom's
+    `validate_value`'s (`_dictionary_vr_refuses`), asked after this.
+
+    Args:
+        tag (str): The `gggg,eeee` key.
+        vr (Optional[str]): The tag's dictionary VR.
+        value: The rule's `value:`.
+
+    Returns:
+        Optional[str]: The refusal, which never quotes the value, or None
+        for any other VR, a value that is not a `str`, and legal text.
+    """
+    # Before `_dictionary_vr_refuses`, whose refusal quotes the value:
+    # a configuration value may be an identifier. pydicom's validator
+    # reads `\d` without `re.ASCII`, so fullwidth (U+FF11) and
+    # Arabic-Indic (U+0661) digits pass it, and the whole export file then
+    # failed in pydicom's writer (#1217). Before #920 an IS text out of
+    # range loaded and was written as found; the number was refused at
+    # export, the text was not.
+    if vr not in _NUMBER_TEXT_MAX_BYTES or not isinstance(value, str):
+        return None
+    limit = _NUMBER_TEXT_MAX_BYTES[vr]
+    for part in value.split("\\"):
+        if not part.isascii():
+            return (f"phi_tags['{tag}'] is REPLACE, and {tag} is {vr}, whose "
+                    f"text is ASCII only: the value holds a character outside "
+                    f"ASCII, which the file cannot write; give the number in "
+                    f"ASCII digits")
+        if len(part) > limit:
+            return (f"phi_tags['{tag}'] is REPLACE, and {tag} is {vr}, whose "
+                    f"values are {limit} bytes at most: the value holds one "
+                    f"longer than {limit} bytes; give a shorter number")
+        if vr == "IS" and re.fullmatch(r" *[+-]?[0-9]+ *", part):
+            low, high = _IS_RANGE
+            if not low <= int(part) <= high:
+                return (f"phi_tags['{tag}'] is REPLACE, and {tag} is IS, whose "
+                        f"value is outside IS's range, {low} to {high}; give "
+                        f"an integer in that range")
+    return None
+
+
 def _refused_phi_rule(tag: Any, rule: Any) -> Optional[str]:
     """Why this one rule cannot be honoured, or None.
 
@@ -1396,6 +1529,9 @@ def _refused_phi_rule(tag: Any, rule: Any) -> Optional[str]:
     - REPLACE with `value: ''` on any other UI tag: the scan would propose
       nothing a UI holds, and the export would carry the source UID (#883);
     - SHIFT or JITTER on a standard tag that is not DA, DT or a sequence;
+    - a REPLACE `value:` on a standard DS or IS tag holding a character
+      outside ASCII, a value longer than the VR's bytes, or an IS
+      outside -2^31 to 2^31-1 (`_refused_number_text`, #1217, #920);
     - REPLACE on a standard tag whose VR cannot hold what it writes (a
       `value:`, else the VR's dummy, else `ANONYMIZED`). Value-less
       REPLACE on UI and on Study Date is exempt;
@@ -1561,6 +1697,9 @@ def _refused_phi_rule(tag: Any, rule: Any) -> Optional[str]:
         # scan's, so the loader judges exactly what the scan will write.
         # Study Date's value-less REPLACE is the shift, not a literal.
         written = value or _vr_dummy(tag) or "ANONYMIZED"
+        number = _refused_number_text(tag, _standard_dictionary_vr(tag), value)
+        if number is not None:
+            return number
         vr = _dictionary_vr_refuses(tag, written)
         if vr is not None:
             advice = "EMPTY or REMOVE"
@@ -2061,9 +2200,33 @@ class ConfigLoader:
                 is not a bool, and a `burned_in_text` that
                 `_refused_burned_in_text` refuses.
         """
+        return ConfigLoader._load_parts(filepath)[0]
+
+    @staticmethod
+    def _load_parts(filepath: str) -> tuple:
+        """`load_unified_config`'s tuple, and the file's `uid_root`.
+
+        The one loader with two exits: `load_unified_config`'s tuple is
+        kept at six elements, which every caller unpacks, and
+        `Session.load_config` reads the root (#858) beside it. Every check,
+        the root's included, runs before this returns.
+
+        Args:
+            filepath (str): Path to the config file.
+
+        Returns:
+            tuple: `(parts, uid_root)`: `parts` as `load_unified_config`
+            returns it, and the root as `uid_root_in_force` gives it.
+
+        Raises:
+            FileNotFoundError: If the file does not exist.
+            ValueError: As `load_unified_config`, and for a `uid_root`
+                `uid_root_in_force` refuses.
+        """
         # The version, the top-level keys, the phi_tags and the profile.
         data, base = _loaded_unified_config(filepath)
-        return ConfigLoader._checked_parts(data, filepath, base)
+        parts = ConfigLoader._checked_parts(data, filepath, base)
+        return parts, uid_root_in_force(data.get("uid_root"), filepath)
 
     @staticmethod
     def _checked_parts(

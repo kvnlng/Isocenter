@@ -168,16 +168,97 @@ def test_header_ids_spare_a_decimal_on_either_side(line, spans):
     assert _header_ids(line) == spans
 
 
-def test_the_pixel_arm_is_unchanged():
-    """Burned-in `ids` keeps rc21's rule (owner ruling Q7 (a)), so no
-    record is read again. Kills the header rule applied to pixels."""
-    assert text_kinds.id_spans("t2_tse_tra_320_p2") == [(0, 17)]
-    assert text_kinds.id_spans("0.781250") == [(2, 8)]
-    assert text_kinds.id_spans("P4^P114^S301^I00004") == [(13, 19)]
-    assert text_kinds.id_spans("ACC_2024_0001") == [(0, 13)]
+# --- the pixel arm (#1151, owner ruling Q11 option 3 of 2026-12-14) ------------
+# rc21's ruling Q7 (a) kept the pixel arm as it was, so a protocol name or
+# a pixel spacing burned into an image was taken. The owner's ruling on
+# #1151 reverses it with a third arm that only releases: today's rule,
+# then a `_`-token whose parts (after confusable folding) hold no all-digit
+# part of 4 or more and no run of 5 digits, and an ASCII decimal, are
+# released. `BURNED_IN_TEXT_KINDS_RULE` moves to 2, so every record read
+# under a narrowed target is read again.
+
+def test_the_pixel_arm_keeps_a_protocol_name():
+    """Red before: [(0, 17)]."""
+    assert text_kinds.id_spans("t2_tse_tra_320_p2") == []
     assert (inspect.signature(text_kinds.id_spans).parameters["ocr"].default
             is True)
-    assert text_kinds.spans("0.781250", ["ids"]) == {"ids": [(2, 8)]}
+
+
+@pytest.mark.parametrize("line", ["0.781250", "PixSp 0.781250\\0.781250",
+                                  "739204.5", "Wt 1234567.5"])
+def test_the_pixel_arm_keeps_a_decimal(line):
+    """Red before: `0.781250` gave [(2, 8)]. Every ASCII decimal is
+    released, whatever it means (a residual Q11 names)."""
+    assert text_kinds.id_spans(line) == []
+    assert text_kinds.spans(line, ["ids"]) == {"ids": []}
+
+
+@pytest.mark.parametrize("line, spans", [
+    ("SUBJ_482615", [(0, 11)]), ("ACC_2024_0001", [(0, 13)]),
+    ("SUBJ_4826153907", [(0, 15)]), ("MRN 4826153", [(4, 11)]),
+    ("MR_20240115", [(0, 11)]), ("P4^P114^S301^I00004", [(13, 19)]),
+    ("dwi_512-77-0314", [(0, 15)]), ("ID 4826153.", [(3, 10)]),
+    # Owner ruling R4 on X13a: a part is split on `-` as well as `_`, so
+    # these are taken; split on `_` alone, each was released.
+    ("ACC-2024-0001_1", [(0, 15)]), ("1234-5678_A", [(0, 11)])])
+def test_the_pixel_arm_still_takes_subject_and_accession_tokens(line, spans):
+    """A pin: kills the header arm applied to pixels (`SUBJ_482615` and
+    `ACC_2024_0001` leak under it, 1151-2), and a full stop after a number
+    read as a decimal."""
+    assert text_kinds.id_spans(line) == spans
+
+
+@pytest.mark.parametrize("line, spans", [
+    ("O.78125O", [(2, 8)]), ("0.78125O", [(2, 8)]), ("AB.739204", [(3, 9)])])
+def test_the_pixel_arm_keeps_its_confusables(line, spans):
+    """A pin: a decimal holding a confusable, or a letter before the dot,
+    is not an ASCII decimal."""
+    assert text_kinds.id_spans(line) == spans
+
+
+def test_the_pixel_arm_releases_a_b_value_and_takes_a_mixed_five_run():
+    """`ep2d_diff_b1000` is released (red before: [(0, 15)]); a 5-digit run
+    in a mixed part, and a part that folds to all digits, are taken. `b`
+    and `s` are not folded, or `b1000` would read as `81000`."""
+    assert text_kinds.id_spans("ep2d_diff_b1000") == []
+    assert text_kinds.id_spans("SUBJ_A48261") == [(0, 11)]
+    assert text_kinds.id_spans("SUBJ_48261S") == [(0, 11)]
+    assert text_kinds.id_spans("SUBJ_4826I5") == [(0, 11)]
+    assert text_kinds.id_spans("ep2d_diff_b10000") == [(0, 16)]
+
+
+@pytest.mark.parametrize("line", ["PT_042", "ID_123", "SE_1234", "SCAN_0007",
+                                  "SUBJ_A4826", "fl3d_vibe_2mm", "T1_MPRAGE_SAG",
+                                  "120kV", "L5-S1"])
+def test_the_pixel_arm_takes_nothing_new(line):
+    """A pin: the arm only releases."""
+    assert text_kinds.id_spans(line) == []
+
+
+def test_the_header_arm_is_unchanged_by_the_pixel_arm():
+    """A pin: #1146's header rule still spares a protocol token and a
+    decimal and takes the subject token."""
+    assert text_kinds.id_spans("t2_tse_tra_320_p2", ocr=False) == []
+    assert text_kinds.id_spans("0.781250", ocr=False) == []
+    assert text_kinds.id_spans("SUBJ_482615", ocr=False) == []
+    assert text_kinds.id_spans("SUBJ_4826153907", ocr=False) == [(0, 15)]
+
+
+def test_a_kinds_rule_bump_reads_an_ids_record_again():
+    """The kind detectors' version is 2 since #1151, and it is in the
+    hash of every narrowed target, so a record an older rule wrote is not
+    current."""
+    from isocenter import services
+    assert services.BURNED_IN_TEXT_KINDS_RULE == 2
+    policy = {"action": "redact", "scope": "all", "min_confidence": 80,
+              "target": ["ids"]}
+    import hashlib
+    import json
+    old = hashlib.md5(json.dumps(
+        {"boxes": 2, "detector": "tesseract", "min_confidence": 80.0,
+         "target": ["ids"], "zones": [], "kinds": 1},
+        sort_keys=True).encode("utf-8")).hexdigest()
+    assert services._burned_in_text_policy_hash(policy, []) != old
 
 
 # --- phones, addresses, sites (#1146, owner rulings Q3-Q5 (a)) -----------------

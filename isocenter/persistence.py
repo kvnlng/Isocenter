@@ -3269,27 +3269,49 @@ class SqliteStore:
         "files into a new store.")
 
     def _replaced_uid_evidence(self) -> int:
-        """How many instances carry a SOP Instance UID of the shape this
-        library mints (`2.25.` and an RFC 9562 version-8 UUID) beside the
-        UID they were ingested under (`SOURCE_SOP_UID_ATTR`): a UID replaced
-        by `anonymize()` or `redact()`.
+        """How many instances hold a SOP Instance UID other than the one
+        they were ingested under (`SOURCE_SOP_UID_ATTR`): a UID replaced by
+        `anonymize()` or `redact()`, under `2.25.` or under any `uid_root`
+        (owner ruling R1 on X13a).
 
-        Judged by shape, since the secret that would verify them is what is
-        missing. A UID under pydicom's root (`1.2.826.0.1.3680043.8.498.`)
-        is not counted.
+        Two shapes are not counted, because no 1.x store minted them: a UID
+        under pydicom's root (`config_manager.PYDICOM_UID_ROOT`, what a
+        0.9.x `redact()` drew; refused as a `uid_root`), and a `2.25.` UID
+        that is not an RFC 9562 version-8 UUID (another tool's UUID, not
+        this library's).
 
         Returns:
             int: How many such instances the store holds.
         """
+        # Judged without the secret, which is what is missing, and without
+        # the configuration, which may name another root or none: before
+        # R1 a root UID was counted only under the root in force, so a
+        # store whose secret was lost replaced every root UID a second time
+        # when it was reopened with no configuration.
+        #
         # A UID `uids.generated_uid` makes for an absent Study or Series has
-        # the shape too, but no source record beside it, and it is not a
-        # SOP Instance UID, so it is never counted here.
+        # no source record beside it and is not a SOP Instance UID, so it
+        # is never counted here.
+        from .config_manager import PYDICOM_UID_ROOT  # pylint: disable=import-outside-toplevel
         with self._get_connection() as conn:
             rows = conn.execute(
-                "SELECT sop_instance_uid FROM instances WHERE sop_instance_uid "
-                "LIKE '2.25.%' AND instr(attributes_json, ?) > 0",
+                "SELECT sop_instance_uid, attributes_json FROM instances "
+                "WHERE instr(attributes_json, ?) > 0",
                 (f'"{entities.SOURCE_SOP_UID_ATTR}"',)).fetchall()
-        return sum(1 for (uid,) in rows if _has_minted_uid_shape(uid))
+        counted = 0
+        for uid, text in rows:
+            try:
+                source = json.loads(text).get(entities.SOURCE_SOP_UID_ATTR)
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if not isinstance(uid, str) or not source or uid == source:
+                continue
+            if uid.startswith(PYDICOM_UID_ROOT + "."):
+                continue
+            if uid.startswith("2.25.") and not _has_minted_uid_shape(uid):
+                continue
+            counted += 1
+        return counted
 
     def _project_secret_if_present(self) -> Optional[bytes]:
         """The project secret if this store holds one, else None.

@@ -66,9 +66,12 @@ instance carries; a re-key of an ID-less subject by a later file
 carrying its Patient ID (#584's `_its_key_is_in_use`); a patient merge
 (#548); a pass after a reopen with statuses the store holds; the
 reversible lock; WFDB and waveform scenarios; reading burned-in text (OCR
-itself, and which instances `scan_pixel_content()` selects); and every
+itself, and which instances `scan_pixel_content()` selects); a `uid_root`
+other than the one scenario's, and a root changed between passes; the
+loaders' refusals (#1217's DS and IS text among them); and every
 behaviour at export (markers, the Type 1
-gates, owner stamps), which `fingerprint/output.json` measures instead.
+gates, owner stamps, #1217's DS and IS elements), which
+`fingerprint/output.json` measures instead.
 
 **What it records,** per policy: each finding as `(entity_type, path, tag,
 action, new value)`; after `anonymize()`, every patient, study, series and
@@ -434,6 +437,13 @@ def _leaks_on_the_synthetic_image(session):
     }
 
 
+#: The `uid_root` scenario's file (#858): `basic` under an invented root in
+#: the 2.999 example arc (owner ruling R3 on X13a), written with the
+#: trailing period the requester wrote (Q4 A).
+UID_ROOT_CONFIG = ('privacy_profile: basic\n'
+                   'uid_root: "2.999.858."\n')
+
+
 def _scenario(root, name, configure, redact=False, inspect=None, more_inputs=None):
     """Ingest the files into a fresh store and reopen it, apply
     `configure`, audit and anonymize twice, run `inspect` (its record kept
@@ -530,6 +540,9 @@ def behaviour(root):
         # Creator-keyed REMOVE, SCRUB, and a kept report (#1130-#1132).
         "opt-in": _scenario(root, "opt-in", _load(OPT_IN_CONFIG),
                             more_inputs=_opt_in_inputs),
+        # Replacement UIDs minted under a configuration's root, and
+        # recognised by the second pass (#858, 2.1).
+        "uid-root": _scenario(root, "uid-root", _load(UID_ROOT_CONFIG)),
     }
 
 

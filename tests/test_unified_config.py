@@ -26,7 +26,7 @@ def test_unified_workflow(session_db, tmp_path, dummy_patient):
             import yaml
             data = yaml.safe_load(f)
 
-        assert "version" in data and data["version"] == "2.0"
+        assert "version" in data and data["version"] == "2.1"
         assert "phi_tags" in data
         assert "machines" in data
         # Check that scalar defaults are present (Tag IDs)

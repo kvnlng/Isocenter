@@ -1,0 +1,33 @@
+# Configuration D of the output fingerprint (#717; scripts/output_fingerprint.py).
+# Configuration A plus `uid_root` (#858, CONFIG_VERSION 2.1; owner ruling
+# Q17 A of 2026-12-14), so a replacement UID written under a root, and a
+# redacted image's UID under it, are on the fingerprint without moving a
+# cell of A, B or C. One arm, D.dicom: UIDs do not depend on pixel
+# compression, and every export is Explicit VR Little Endian (#1107).
+#
+# The root is not an assigned one: it is 2.999 (the ITU-T/ISO example
+# arc) plus an invented component (owner ruling R3 on X13a), and it is
+# written with the trailing period the loader drops (Q4 A).
+#
+# Editing this file changes what is measured: retake fingerprint/output.json
+# in the same change.
+version: '2.1'
+privacy_profile: basic
+uid_root: '2.999.9999.'
+phi_tags:
+  0008,0020:
+    action: JITTER
+    name: Study Date
+  0010,0040:
+    action: KEEP
+    name: Patient's Sex
+  0010,1010:
+    action: KEEP
+    name: Patient's Age
+date_jitter:
+  min_days: -365
+  max_days: -1
+remove_private_tags: true
+machines:
+- serial_number: GOLD-SN-REDACT
+  redaction_zones: [{roi: [0, 8, 0, 16]}]

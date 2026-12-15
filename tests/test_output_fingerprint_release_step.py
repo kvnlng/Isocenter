@@ -312,7 +312,8 @@ def test_configuration_a_redacts_only_the_redacted_member_and_b_keeps_private_ta
     import yaml
     assert fp.CONFIGS == {"A": ROOT / "fingerprint" / "config-a.yaml",
                           "B": ROOT / "fingerprint" / "config-b.yaml",
-                          "C": ROOT / "fingerprint" / "config-c.yaml"}
+                          "C": ROOT / "fingerprint" / "config-c.yaml",
+                          "D": ROOT / "fingerprint" / "config-d.yaml"}
     a = yaml.safe_load(fp.CONFIGS["A"].read_text(encoding="utf-8"))
     b = yaml.safe_load(fp.CONFIGS["B"].read_text(encoding="utf-8"))
     serials = {str(pydicom.dcmread(str(p)).get("DeviceSerialNumber", ""))
@@ -355,6 +356,31 @@ def test_configuration_c_is_b_with_the_opt_in_rules_and_no_model():
     assert not any("orgs" in (rule.get("target") or [])
                    for rule in c["phi_tags"].values())
     assert fp.C_ARMS == (("C.dicom", "dicom", {"use_compression": False}),)
+
+
+def test_configuration_d_is_a_with_a_uid_root():
+    """D is A plus `uid_root` (#858, owner ruling Q17 A on X13), declared
+    2.1, written with the trailing period the loader drops; the root is not
+    in the `2.25` arc nor pydicom's, and sits in the 2.999 example arc
+    (owner ruling R3 on X13a). Kills D drifting from A, and a root the
+    loader would refuse."""
+    # No `isocenter.<module>` is named here: a test of the tool that names
+    # one is pulled into that module's TARGETS row (CLAUDE.md). The loader's
+    # acceptance of the root is what the retake itself exercises.
+    import re
+    import yaml
+    a = yaml.safe_load(fp.CONFIGS["A"].read_text(encoding="utf-8"))
+    d = yaml.safe_load(fp.CONFIGS["D"].read_text(encoding="utf-8"))
+    assert {k: v for k, v in d.items() if k not in ("uid_root", "version")} == \
+        {k: v for k, v in a.items() if k != "version"}
+    assert d["version"] == "2.1"
+    assert d["uid_root"].endswith(".")
+    root = d["uid_root"][:-1]
+    assert re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))*", root), root
+    assert len(root) <= 31 and root != "2.25" and not root.startswith("2.25.")
+    assert not (root + ".").startswith("1.2.826.0.1.3680043.8.498.")
+    assert root.startswith("2.999.")
+    assert fp.D_ARMS == (("D.dicom", "dicom", {"use_compression": False}),)
 
 
 def _uids(ds):

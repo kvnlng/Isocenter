@@ -466,14 +466,54 @@ def _uid_check(secret, digest11: bytes) -> bytes:
                     hashlib.sha256).digest()[:_UID_CHECK_BYTES]
 
 
-def _mint_uid(secret, label: bytes, text: str) -> str:
+#: Under a configuration's `uid_root` (#858): a UID is `<root>.<n>`, `n`
+#: an integer of `_root_bits(root)` bits whose low 40 are the keyed check
+#: over the rest. The longest root is the one that still leaves this many
+#: digest bits beside the check (owner ruling Q3 A): 31 characters.
+UID_ROOT_MIN_DIGEST_BITS = 64
+_UID_CHECK_BITS = 8 * _UID_CHECK_BYTES
+_UID_MAX_LENGTH = 64
+
+
+def _root_bits(root: str) -> int:
+    """How many bits `n` holds under `root`: the most whose every value
+    is spelled in the digits a 64-character UID leaves after `root.`,
+    at most 128.
+
+    Args:
+        root (str): The root, with no trailing period.
+
+    Returns:
+        int: The bit count; below 104 when the root is too long to mint
+        under (`UID_ROOT_MIN_DIGEST_BITS` plus the check).
+    """
+    digits = _UID_MAX_LENGTH - len(root) - 1
+    if digits < 1:
+        return 0
+    # 2**bits <= 10**digits, so `n < 2**bits` is at most `digits` long.
+    return min(128, (10 ** digits).bit_length() - 1)
+
+
+def _root_digest_bytes(digest: int, digest_bits: int) -> bytes:
+    """A root UID's digest as the check reads it: big-endian, in the
+    fewest whole bytes that hold `digest_bits`."""
+    return digest.to_bytes((digest_bits + 7) // 8, "big")
+
+
+def _mint_uid(secret, label: bytes, text: str, root: Optional[str] = None) -> str:
     """`2.25.<n>`, `n` an RFC 9562 version-8 UUID: 82 bits of an HMAC of
-    `text` under `label`, and 40 bits of a keyed check over them.
+    `text` under `label`, and 40 bits of a keyed check over them. Under a
+    `root` (#858), `<root>.<n>`: the leading `_root_bits(root) - 40` bits
+    of the same HMAC, then the 40-bit keyed check over them; no version or
+    variant bits, which are a `2.25.` concept.
 
     Args:
         secret: The project secret.
         label (bytes): The derivation's label.
         text (str): What the UID is derived from.
+        root (Optional[str]): The configuration's `uid_root`, judged by
+            the caller (`config_manager.uid_root_in_force`); None for
+            `2.25.`.
 
     Returns:
         str: The UID.
@@ -487,13 +527,22 @@ def _mint_uid(secret, label: bytes, text: str) -> str:
     # changes nothing (both are in the first 11 bytes, and masking is
     # idempotent).
     from .uids import uid_from_bytes16  # pylint: disable=import-outside-toplevel
+    if root is not None:
+        # The same HMAC and labels as `2.25.`, so the root changes the
+        # spelling and the width, never which source maps to which value.
+        bits = _root_bits(root) - _UID_CHECK_BITS
+        whole = int.from_bytes(_hmac(secret, label, text), "big")
+        digest = whole >> (256 - bits)
+        check = int.from_bytes(
+            _uid_check(secret, _root_digest_bytes(digest, bits)), "big")
+        return f"{root}.{(digest << _UID_CHECK_BITS) | check}"
     digest = bytearray(_hmac(secret, label, text)[:_UID_DIGEST_BYTES])
     digest[6] = (digest[6] & 0x0F) | 0x80
     digest[8] = (digest[8] & 0x3F) | 0x80
     return uid_from_bytes16(bytes(digest) + _uid_check(secret, bytes(digest)))
 
 
-def _replacement_uid_for(uid, secret) -> str:
+def _replacement_uid_for(uid, secret, root: Optional[str] = None) -> str:
     """The UID that replaces `uid` in this project.
 
     A function of the value alone -- never the tag it sits under, the
@@ -505,6 +554,8 @@ def _replacement_uid_for(uid, secret) -> str:
     Args:
         uid: The source UID; read as `str`.
         secret: The project secret.
+        root (Optional[str]): The configuration's `uid_root` (#858), or
+            None for `2.25.`.
 
     Returns:
         str: The replacement UID.
@@ -512,10 +563,62 @@ def _replacement_uid_for(uid, secret) -> str:
     Raises:
         RuntimeError: With no secret.
     """
-    return _mint_uid(secret, _LABEL_UID, str(uid))
+    return _mint_uid(secret, _LABEL_UID, str(uid), root)
 
 
-def _redaction_uid_for(source_uid, config_hash, secret) -> str:
+def _minted_roots(uids, secret) -> Tuple[str, ...]:
+    """The roots under which this store already minted some of `uids`.
+
+    A UID counts when it is not in the `2.25` arc and verifies under
+    `secret` (`_uid_is_minted`); its root is everything before its last
+    period. Each root is verified once.
+
+    Args:
+        uids: UIDs the store holds (study, series or instance keys).
+        secret: The project secret, or falsy.
+
+    Returns:
+        tuple: The roots, sorted; empty with no secret.
+    """
+    # Owner ruling R2 on X13a: a root changed after `anonymize()` must not
+    # split a study. The readers that find a renamed entity by its source
+    # UID's replacement (ingest's `_held_under`, an export subset, a kept
+    # report's owner lookup) try every root the store holds, not only the
+    # root in force, because the store does not record the roots it used.
+    if not secret:
+        return ()
+    roots = set()
+    for uid in uids:
+        if not isinstance(uid, str) or uid.startswith("2.25."):
+            continue
+        head = uid.rpartition(".")[0]
+        if head and head not in roots and _uid_is_minted(uid, secret):
+            roots.add(head)
+    return tuple(sorted(roots))
+
+
+def _replacement_uids_for(uid, secret, roots) -> List[str]:
+    """`uid`'s replacement under each of `roots`, distinct, in order.
+
+    Args:
+        uid: The source UID.
+        secret: The project secret.
+        roots: Roots to mint under; None stands for `2.25.`.
+
+    Returns:
+        list: One replacement per distinct root.
+    """
+    seen, out = set(), []
+    for root in roots:
+        if root in seen:
+            continue
+        seen.add(root)
+        out.append(_replacement_uid_for(uid, secret, root))
+    return out
+
+
+def _redaction_uid_for(source_uid, config_hash, secret,
+                       root: Optional[str] = None) -> str:
     """The SOP Instance UID a redaction gives an instance.
 
     Keyed on the instance's **source** SOP Instance UID and the redaction
@@ -529,6 +632,8 @@ def _redaction_uid_for(source_uid, config_hash, secret) -> str:
         source_uid: The instance's source SOP Instance UID.
         config_hash: The redaction configuration's hash.
         secret: The project secret.
+        root (Optional[str]): The configuration's `uid_root` (#858), or
+            None for `2.25.`.
 
     Returns:
         str: The new SOP Instance UID.
@@ -537,7 +642,7 @@ def _redaction_uid_for(source_uid, config_hash, secret) -> str:
         RuntimeError: With no secret.
     """
     return _mint_uid(secret, _LABEL_REDACTED_UID,
-                     f"{source_uid}\x00{config_hash}")
+                     f"{source_uid}\x00{config_hash}", root)
 
 
 def _uid_is_minted(value, secret) -> bool:
@@ -546,7 +651,10 @@ def _uid_is_minted(value, secret) -> bool:
     A UID minted under another secret does not verify. Exactly one
     spelling verifies (no leading zero, no whitespace, below 2**128), and
     only a `str`: a multi-valued element is judged value by value by the
-    caller.
+    caller. A UID under any root a configuration may name (#858) is
+    verified too, by the check over its last component, whatever the root
+    (owner ruling Q1 A): a store whose root changed still knows what it
+    minted, and the root stays out of the policy fingerprint.
 
     Args:
         value: The candidate UID.
@@ -562,12 +670,56 @@ def _uid_is_minted(value, secret) -> bool:
     # leaves a minted UID alone, so a second `anonymize()`, a reopened
     # store and a re-ingested export of this project do not replace it
     # again.
+    #
+    # The root arm costs one HMAC per source UID whose prefix could be a
+    # root; a foreign UID whose last component happens to verify is a
+    # 2**-40 false positive, as under `2.25.`.
     secret = _require_secret(secret)
     raw = _minted_uid_bytes(value)
-    if raw is None:
+    if raw is not None:
+        return hmac.compare_digest(raw[_UID_DIGEST_BYTES:],
+                                   _uid_check(secret, raw[:_UID_DIGEST_BYTES]))
+    parts = _root_uid_parts(value)
+    if parts is None:
         return False
-    return hmac.compare_digest(raw[_UID_DIGEST_BYTES:],
-                               _uid_check(secret, raw[:_UID_DIGEST_BYTES]))
+    digest, check, bits = parts
+    expected = _uid_check(secret, _root_digest_bytes(digest, bits))
+    return hmac.compare_digest(check.to_bytes(_UID_CHECK_BYTES, "big"), expected)
+
+
+#: A UID root: UI grammar, no leading zero in a component (PS3.5 9.1).
+UID_ROOT_GRAMMAR = re.compile(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))*")
+
+
+def _root_uid_parts(value):
+    """`(digest, check, digest_bits)` of `value` read as `<root>.<n>`
+    under some root a configuration may name, or None. No secret: the
+    shape alone.
+
+    Args:
+        value: The candidate; anything but a `str` gives None.
+
+    Returns:
+        Optional[tuple]: The digest and check integers and the digest
+        width, or None when the prefix is no root this library mints
+        under (`2.25` and its arc included) or `n` is not the one
+        spelling of an integer below `2**_root_bits(prefix)`.
+    """
+    if not isinstance(value, str) or "." not in value:
+        return None
+    root, last = value.rsplit(".", 1)
+    if (not UID_ROOT_GRAMMAR.fullmatch(root) or root == "2.25"
+            or root.startswith("2.25.")
+            or not re.fullmatch(r"0|[1-9][0-9]*", last)):
+        return None
+    bits = _root_bits(root)
+    if bits - _UID_CHECK_BITS < UID_ROOT_MIN_DIGEST_BITS:
+        return None
+    number = int(last)
+    if number >> bits:
+        return None
+    mask = (1 << _UID_CHECK_BITS) - 1
+    return number >> _UID_CHECK_BITS, number & mask, bits - _UID_CHECK_BITS
 
 
 def _minted_uid_bytes(value) -> Optional[bytes]:
@@ -712,7 +864,7 @@ def _uid_texts(value):
     return [part.strip("\x00 ") for part in str(value).split("\\")]
 
 
-def _private_uid_copy(value, replaced, secret):
+def _private_uid_copy(value, replaced, secret, root=None):
     """What the keyed UID replacement writes over a private element whose
     value copies a UID replaced in the same instance (#765), or None.
 
@@ -726,6 +878,7 @@ def _private_uid_copy(value, replaced, secret):
         value: The private element's value.
         replaced (set): The UID texts this scan replaces in the instance.
         secret: The project secret.
+        root (Optional[str]): The configuration's `uid_root` (#858).
 
     Returns:
         The new value, or None when no value is in `replaced` or the value
@@ -747,7 +900,7 @@ def _private_uid_copy(value, replaced, secret):
         parts = value.split("\\")
     else:
         return None
-    new = [_replacement_uid_for(part.strip("\x00 "), secret)
+    new = [_replacement_uid_for(part.strip("\x00 "), secret, root)
            if part.strip("\x00 ") in replaced else part for part in parts]
     if new == parts:
         return None
@@ -759,7 +912,7 @@ def _private_uid_copy(value, replaced, secret):
     return "\\".join(new)
 
 
-def _replaced_uids(value, secret):
+def _replaced_uids(value, secret, root=None):
     """What the keyed UID replacement writes over `value`, or None when it
     writes nothing: every value is blank or was minted by this project.
 
@@ -770,6 +923,7 @@ def _replaced_uids(value, secret):
     Args:
         value: One UID, or a list, tuple or `MultiValue` of them.
         secret: The project secret.
+        root (Optional[str]): The configuration's `uid_root` (#858).
 
     Returns:
         The replacement (`str`, or `list` for a multi-valued input), or
@@ -783,7 +937,7 @@ def _replaced_uids(value, secret):
     todo = [bool(t.strip()) and not _uid_is_minted(t, secret) for t in texts]
     if not any(todo):
         return None
-    new = [_replacement_uid_for(t, secret) if replace else t
+    new = [_replacement_uid_for(t, secret, root) if replace else t
            for t, replace in zip(texts, todo)]
     return new if multi else new[0]
 
@@ -1077,7 +1231,8 @@ class PhiInspector:
                  config_tags: Dict[str,
                                    str] = None,
                  remove_private_tags: bool = False,
-                 project_secret: bytes = None):
+                 project_secret: bytes = None,
+                 uid_root: Optional[str] = None):
         """Build an inspector over one policy.
 
         Args:
@@ -1102,6 +1257,10 @@ class PhiInspector:
                 required at use: `scan_patient` raises `RuntimeError`
                 when it has to mint a keyed replacement without one.
                 `Session.audit()` always passes it.
+            uid_root (Optional[str]): The root this project's replacement
+                UIDs are minted under (#858), as
+                `config_manager.uid_root_in_force` gives it; None mints
+                under `2.25.`. Not a secret: it may ride a worker's task.
 
         Raises:
             ValueError: For a rule the scan cannot honour
@@ -1109,6 +1268,7 @@ class PhiInspector:
         """
         self.remove_private_tags = remove_private_tags
         self.project_secret = project_secret
+        self.uid_root = uid_root
 
         if config_tags is not None:
             self.phi_tags = config_tags
@@ -1660,7 +1820,8 @@ class PhiInspector:
                 # no longer reaches here, refused at every door by
                 # `config_manager._refused_phi_rule`'s #883 arm.
                 if rule_value is None and _is_uid_replacement(config_val, tag):
-                    new_val = _replaced_uids(val, self.project_secret)
+                    new_val = _replaced_uids(val, self.project_secret,
+                                             self.uid_root)
                     needs_remediation = uid_replacement = new_val is not None
                 else:
                     replace_value = rule_value or _vr_dummy(tag) or "ANONYMIZED"
@@ -1732,7 +1893,8 @@ class PhiInspector:
                     continue
                 if replaced is None:
                     replaced = self._uids_replaced_in(instance, scan_targets, study)
-                new_val = _private_uid_copy(val, replaced, self.project_secret)
+                new_val = _private_uid_copy(val, replaced, self.project_secret,
+                                            self.uid_root)
                 if new_val is None:
                     continue
                 findings.append(PhiFinding(
@@ -1991,7 +2153,8 @@ class PhiInspector:
             patient_id=patient_id, entity=entity,
             remediation_proposal=PhiRemediation(
                 action_type="REPLACE_TAG", target_attr=attr,
-                new_value=_replacement_uid_for(uid, self.project_secret),
+                new_value=_replacement_uid_for(uid, self.project_secret,
+                                               self.uid_root),
                 original_value=uid, metadata={UID_REPLACEMENT: True}))]
 
     def _scan_series(self, series, patient_id: str = None) -> List[PhiFinding]:
