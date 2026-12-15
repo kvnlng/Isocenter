@@ -1664,9 +1664,13 @@ def _a_date_this_store_took(instance, stamps) -> bool:
     Read from the instance's own record (`Instance.record_remediation`), which
     is stored, so the answer is the same from a reopened store. DA and DT
     only, by the dictionary's VR: TM is not a date here, as it is not for the
-    stamp. Not seen: a date inside a sequence (a nested item keeps no
-    record, #991), a private date (the record holds one word for every odd-group tag),
-    and a date replaced by a value that is not the dummy.
+    stamp. A date replaced by a value that is not the dummy counts too
+    (#1044), by the record vouching for the value the file carries. A tag
+    whose element held nothing when this store removed or emptied it
+    (`Instance._remediated_held_nothing`, #1044) does not count: the source
+    left that date empty. Not seen: a date inside a sequence (a nested item
+    keeps no record, #991), and a private date (the record holds one word
+    for every odd-group tag).
 
     Args:
         instance (Instance): The instance being exported.
@@ -1674,8 +1678,9 @@ def _a_date_this_store_took(instance, stamps) -> bool:
             instance's own top-level attributes.
 
     Returns:
-        bool: True when the record names at least one DA or DT tag and the
-        file will carry nothing, or the dummy, there.
+        bool: True when the record names at least one DA or DT tag that
+        held a value, and the file will carry nothing, the dummy, or the
+        value the record vouches for there.
     """
     # Two halves, and both are needed. The record says this store wrote
     # there; the value says the date is still gone. The value is the one the
@@ -1690,14 +1695,27 @@ def _a_date_this_store_took(instance, stamps) -> bool:
     # A graph stand-in that is no `Instance`, and an instance from a store
     # written before the record existed, have no record: nothing taken, and
     # a source's value stays, which is what #978 left.
+    #
+    # The vouch arm (#1044, owner ruling Q2 A): a value the record vouches
+    # for is one this store wrote, so the source's date is gone from the
+    # file whatever replaced it. `_remediated_values` holds jittered dates
+    # too; that is safe only because `_longitudinal_temporal_marker` decides
+    # `MODIFIED` from the shift record **before** it asks this function. Ask
+    # here first and a shifted file would lose its `MODIFIED`.
+    held_nothing = set(
+        (getattr(instance, "_remediated_held_nothing", None) or "").split())
+    values = getattr(instance, "_remediated_values", None) or {}
     tags = set((getattr(instance, "_remediated_blank", None) or "").split())
-    tags |= set(getattr(instance, "_remediated_values", None) or {})
+    tags |= set(values)
     carried = {**instance.attributes, **stamps}
-    for tag in tags:
+    for tag in tags - held_nothing:
         vr = _dictionary_vr(tag)
         if vr not in ("DA", "DT"):
             continue
-        if _date_state(carried.get(tag), vr, False) == "gone":
+        value = carried.get(tag)
+        if _date_state(value, vr, False) == "gone":
+            return True
+        if tag in values and instance.remediation_vouches_for(tag, value):
             return True
     return False
 

@@ -877,7 +877,18 @@ class RemediationService:
         # Not a wrapper around `_apply_single_remediation`: that would hand
         # `audit_buffer` to a callee the frozen-surface pin (Pin A) does not
         # list.
-        if hasattr(item, "record_remediation"):
+        if not hasattr(item, "record_remediation"):
+            return
+        if _holds_nothing(value):
+            # What the element held just before this write (#1044): a
+            # removal of a date the source left empty takes no date, and
+            # `(0028,0303)` must not say it did. Read here, the one site
+            # before every write, on the element being written: on the
+            # owner arm that is the instance's copy, which is what the
+            # source file held, whatever the owner holds.
+            item.record_remediation(tag, value, held_a_value=not _holds_nothing(
+                item.attributes.get(_canonical_tag(tag))))
+        else:
             item.record_remediation(tag, value)
 
     def _log_line(self, action_type: str, finding: PhiFinding, wrote) -> str:
@@ -3326,3 +3337,20 @@ def _written_text(proposal: PhiRemediation) -> str:
     if "scrubbed" in (proposal.metadata or {}):
         return "the cleaned text"
     return repr(proposal.new_value)
+
+
+def _holds_nothing(value) -> bool:
+    """Whether `value` is no value: None, blank text, empty bytes, or a
+    list, tuple or `MultiValue` of only those. The VR's dummy is a value
+    (#1044): in an element it is an earlier pass's write or the source's
+    own text, and a removal of either is reported as a date taken."""
+    # At the module's end and importing nothing above it: the line numbers
+    # `tests/test_remediation_invariants.py` cites stay where they are.
+    from pydicom.multival import MultiValue  # pylint: disable=import-outside-toplevel
+    if isinstance(value, (list, tuple, MultiValue)):
+        return all(_holds_nothing(v) for v in value)
+    if value is None:
+        return True
+    if isinstance(value, (bytes, bytearray)):
+        return not value
+    return isinstance(value, str) and not value.strip()

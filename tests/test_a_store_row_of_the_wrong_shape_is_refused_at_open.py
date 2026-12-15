@@ -245,6 +245,15 @@ SHAPES = {
     "remediated_blank_a_list": (
         _set("__remediated__", {"values": {}, "blank": ["SENTINEL-B"]}),
         "__remediated__", "root"),
+    # #1044: the held-nothing note is a `str` or absent.
+    "remediated_held_nothing_a_number": (
+        _set("__remediated__", {"values": {}, "blank": "0008,0023",
+                                "held_nothing": INT}),
+        "__remediated__", "root"),
+    "remediated_held_nothing_a_list": (
+        _set("__remediated__", {"values": {}, "blank": "0008,0023",
+                                "held_nothing": ["SENTINEL-H"]}),
+        "__remediated__", "root"),
 }
 
 #: The rows that are not an object at all: the whole row is the key.
@@ -572,3 +581,76 @@ def test_load_patient_refuses_a_row_of_the_wrong_shape(
         store.stop()
     _assert_refused(refused.value, db, uid, "__vrs__", ITEM_PATH,
                     caplog, capsys)
+
+
+# -- #1044: the held-nothing note in `__remediated__` ------------------------
+
+def _a_store_that_removed_an_empty_date(tmp_path, content_date=""):
+    """A source stating `(0028,0303) UNMODIFIED` with a zero-length Content
+    Date (or `content_date`), a pass that removes it, saved. Returns
+    `(db, config)`."""
+    src = write_ct(str(tmp_path / "in" / "PA.dcm"), "PA", 1)
+    ds = pydicom.dcmread(src)
+    ds.ContentDate = content_date
+    ds.LongitudinalTemporalInformationModified = "UNMODIFIED"
+    ds.save_as(src)
+    config = tmp_path / "c.yaml"
+    config.write_text(json.dumps({"privacy_profile": "none", "phi_tags": {
+        "0008,0020": {"action": "KEEP"},
+        "0008,0023": {"action": "REMOVE"}}}), encoding="utf-8")
+    db = tmp_path / "held.db"
+    with DicomSession(str(db)) as s:
+        s.ingest(str(tmp_path / "in"))
+        s.load_config(str(config))
+        s.anonymize(s.audit())
+        s.save(sync=True)
+    return db, config
+
+
+def _the_instance(session):
+    (inst,) = [i for p in session.store.patients for st in p.studies
+               for se in st.series for i in se.instances]
+    return inst
+
+
+def _temporal_marker_of_an_export(db, config, out):
+    with DicomSession(str(db)) as s:
+        s.load_config(str(config))
+        s.export(str(out), use_compression=False, show_progress=False)
+    (path,) = list(out.rglob("*.dcm"))
+    return pydicom.dcmread(str(path)).get("LongitudinalTemporalInformationModified")
+
+
+def test_held_nothing_survives_a_save_and_reopen(tmp_path):
+    """The note is stored in `__remediated__` beside `values` and `blank`,
+    and read back at open, so a reopened export keeps the source's
+    `UNMODIFIED` too. Kills: the note dropped by the writer or by the
+    loader."""
+    db, config = _a_store_that_removed_an_empty_date(tmp_path)
+    ((_, raw),) = _rows(db)
+    assert json.loads(raw)["__remediated__"]["held_nothing"] == "0008,0023"
+    with DicomSession(str(db)) as s:
+        assert _the_instance(s)._remediated_held_nothing == "0008,0023"
+    assert _temporal_marker_of_an_export(db, config, tmp_path / "out") \
+        == "UNMODIFIED"
+
+
+def test_a_store_row_without_held_nothing_opens_as_before(tmp_path):
+    """A row written before #1044 has no `held_nothing` key. It opens, and
+    nothing is back-filled: a removal of a zero-length date that store
+    already recorded still reads as a date taken, and the source's
+    `UNMODIFIED` is withdrawn, as before. A store with no such removal
+    writes no key, so its rows are the bytes they were. Kills: the key
+    made required; a back-fill read from the element."""
+    valued, _ = _a_store_that_removed_an_empty_date(
+        tmp_path / "valued", content_date="20010101")
+    ((_, raw),) = _rows(valued)
+    assert "0008,0023" in json.loads(raw)["__remediated__"]["blank"].split()
+    assert "held_nothing" not in json.loads(raw)["__remediated__"]
+    db, config = _a_store_that_removed_an_empty_date(tmp_path)
+    _edit(db, lambda d: d["__remediated__"].pop("held_nothing"))
+    with DicomSession(str(db)) as s:
+        inst = _the_instance(s)
+        assert inst._remediated_held_nothing is None
+        assert "0008,0023" in inst._remediated_blank.split()
+    assert _temporal_marker_of_an_export(db, config, tmp_path / "out") is None
