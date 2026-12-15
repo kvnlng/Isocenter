@@ -16,7 +16,7 @@ from ..io_handlers import (export_folder_names, exported_number_text,
                            format_study_date, LOSS_SCOPE_STANDARD)
 from ..entities import exported_patient_id
 from ..logger import describe_exception_without_paths, get_logger
-from ..waveform import Waveform, WaveformChannel
+from ..waveform import Waveform, WaveformChannel, _normalized_lead_name
 
 WAVEFORM_SEQUENCE_TAG = "5400,0100"
 
@@ -171,13 +171,38 @@ def _sanitize_description(value: str) -> str:
     return _LINE_BREAK_CHARS.sub(" ", str(value)).strip()
 
 
+def _identity(path):
+    """The volume's identity of `path`, or None when it cannot say (#1036).
+
+    A call-time lookup of `session._delivered_file_identity`, the one seam
+    that the DICOM collision check of #1020 asks and its tests replace, so
+    one patch speaks for both formats. Imported here, at call time, because `session`
+    imports `exporters`. Never `os.stat` directly: tests patch the seam,
+    and every stat in the process goes through `os.stat`.
+    """
+    from .. import session as _session
+    return _session._delivered_file_identity(path)
+
+
+def _clash_key(text) -> str:
+    """`text` as the clash rule compares it: as a lead name is compared
+    (`waveform._normalized_lead_name`: whitespace collapsed, one leading
+    "lead " dropped), then case folded."""
+    # The comparison `_is_known_lead_name` makes of a label, so a kept
+    # label `Lead II` beside a coded II is one name, as a reader matching
+    # lead names takes it (#974). `casefold` after it, because #832's
+    # consumer matches without regard to case (`v1` beside a coded V1).
+    return _normalized_lead_name(text).casefold()
+
+
 def _signal_descriptions(waveform: Waveform, n_signals: Optional[int] = None):
     """The description of each signal of one record, sanitized, with the
     lead names two signals share resolved.
 
-    When two or more descriptions are equal, compared without regard to
-    case, each one the lead table produced is written as its Channel
-    Source Code Value instead. A verbatim Code Value, a kept Channel
+    When two or more descriptions are equal, compared as lead names are
+    (without regard to case or runs of whitespace, and with one leading
+    "Lead " dropped: `_clash_key`), each one the lead table produced is
+    written as its Channel Source Code Value instead. A verbatim Code Value, a kept Channel
     Label and a `ch<N>` token are left as they are: they have no other
     spelling to fall back to. The result can still hold equal
     descriptions (one code on two channels).
@@ -217,15 +242,19 @@ def _signal_descriptions(waveform: Waveform, n_signals: Optional[int] = None):
         codes.append(channel.source_code)
         descriptions.append(_sanitize_description(channel.wfdb_description(idx)))
 
-    # `casefold`, because the consumer #832 names matches leads without
-    # regard to case: a local code `v1` beside a coded V1 is one name to it.
-    folded = [description.casefold() for description in descriptions]
+    # Compared as lead names (`_clash_key`), because the consumer #832
+    # names matches leads that way: a kept label `V1` or `Lead II` beside a
+    # coded V1 or II (#974), or a Code Value the table does not name but a
+    # published scheme spells `v1`, is one name to it. A local or dummy
+    # code is not written since #973, so it is never the other holder.
+    folded = [_clash_key(description) for description in descriptions]
     clashes = {}
     for idx, name in enumerate(named):
         # Only a name the table produced falls back. Whether the table
         # produced it is the lookup's answer, never a comparison of the
-        # description with the table's values: a local code spelled `V1`
-        # and a kept label `II` are not table names.
+        # description with the table's values: a Code Value written
+        # verbatim that is spelled `V1`, and a kept label `II`, are not
+        # table names.
         if name is not None and folded.count(folded[idx]) > 1:
             clashes.setdefault(name, []).append(idx + 1)
     for numbers in clashes.values():
@@ -253,8 +282,9 @@ def _lead_name_clash_detail(clashes, descriptions=()) -> str:
     clauses = []
     for name, numbers in clashes.items():
         if len(numbers) == 1:
-            # The other holder is not a lead code: a local code spelled
-            # like the name, or a kept Channel Label.
+            # The other holder is not a lead code: a kept Channel Label,
+            # or a Code Value under a published scheme that the table does
+            # not name, written verbatim and spelled like the name.
             clauses.append(
                 f"channel {numbers[0]} resolves to the lead name {name}, "
                 "which another signal of the record carries without a lead "
@@ -270,12 +300,13 @@ def _lead_name_clash_detail(clashes, descriptions=()) -> str:
     if two:
         # "Shared by two signals" is true only when the two that fell back
         # are all that carried the name. A third holder that the table did
-        # not name (a local code `v1` beside two coded V1) keeps its
+        # not name (a kept label `V1` beside two coded V1) keeps its
         # description, so it is still in the list under that name; a
         # channel that fell back is there as its code, which is never a
-        # lead name. Compared as the clash was found, without case.
-        name = next(iter(clashes)).casefold()
-        two = not any(text.casefold() == name for text in descriptions)
+        # lead name. Compared as the clash was found (`_clash_key`), so a
+        # third holder `Lead II` counts against "two" (#974).
+        name = _clash_key(next(iter(clashes)))
+        two = not any(_clash_key(text) == name for text in descriptions)
     return (
         f"WFDB record: {'; '.join(clauses)}, so "
         f"{'it is' if one else 'each is'} written as its Channel Source "
@@ -628,6 +659,14 @@ class WfdbExporter(Exporter):
         # exception can act on.
         failures = []
         used_names = {}  # out_dir -> set of record names already claimed
+        # The volume's identity of every `.hea` this export wrote (#1036).
+        # `used_names` is keyed by the exact `out_dir` text, so it cannot
+        # see two spellings the volume resolves to one directory (letter
+        # case on a case-insensitive volume, Unicode composition on APFS);
+        # only the volume can. Per export, not per folder: a record an
+        # earlier export left is overwritten as before.
+        written_files = set()
+        renamed = []
 
         for patient, study, series, instance in walk:
             # Contain per-instance failures the way
@@ -650,7 +689,8 @@ class WfdbExporter(Exporter):
                 path = self._write_instance(
                     folder, patient, study, series, instance, logger,
                     used_names, include_annotation_text,
-                    store_backend)
+                    store_backend, written_files=written_files,
+                    renamed=renamed)
             except Exception as e:
                 # Fall back the way `_report_export_failures`
                 # does. `sop_instance_uid` may be `None`, and
@@ -696,20 +736,46 @@ class WfdbExporter(Exporter):
                 continue
             if path:
                 written.append(path)
+        if renamed:
+            # One row per export, counts only (owner ruling Q3 on #1036).
+            # The renamed record sits in another subject's folder, so
+            # without a row the run would grade PASS over two subjects'
+            # records side by side. It names no record, no path and no ID:
+            # a record path carries the Patient ID (the `except` arm above),
+            # and so does a record name. `entity_uid` is a constant for the
+            # same reason, not the export root.
+            count = len(renamed)
+            detail = (
+                f"WFDB export: {count} "
+                f"{'record was' if count == 1 else 'records were'} written "
+                f"under another name because the volume treats "
+                f"{'its path' if count == 1 else 'their paths'} as one "
+                f"already written by this export.")
+            logger.warning(detail)
+            if store_backend is not None:
+                # `log_audit`, never `log_audit_batch` -- the reason is at
+                # the loop's `except` arm above.
+                store_backend.log_audit(
+                    action_type="WARNING", entity_uid="EXPORT",
+                    details=detail)
         logger.info(f"WFDB export complete. {len(written)} records written.")
         return written, failures
 
     @staticmethod
-    def _unique_record_name(base_name, out_dir, used_names):
+    def _unique_record_name(base_name, out_dir, used_names, taken=None):
         """Disambiguate record names that collide within one output directory.
 
-        Appends `_2`, `_3`, ... until the name is unused in `out_dir`,
-        deterministically in write order, and records the name it returns.
+        Appends `_2`, `_3`, ... until the name is unused in `out_dir` and
+        `taken` does not refuse it, deterministically in write order, and
+        records the name it returns.
 
         Args:
             base_name (str): The name `record_name_for` built.
             out_dir (str): The directory the record is written into.
             used_names (dict): `{out_dir: set of names}`, updated in place.
+            taken (Optional[Callable[[str], bool]]): True for a name that is
+                not free for another reason (#1036: the volume says its
+                `.hea` is one this export wrote). None refuses nothing.
 
         Returns:
             str: A name unique within `out_dir`.
@@ -721,7 +787,7 @@ class WfdbExporter(Exporter):
         seen = used_names.setdefault(out_dir, set())
         candidate = base_name
         suffix = 2
-        while candidate in seen:
+        while candidate in seen or (taken is not None and taken(candidate)):
             candidate = f"{base_name}_{suffix}"
             suffix += 1
         seen.add(candidate)
@@ -729,7 +795,8 @@ class WfdbExporter(Exporter):
 
     def _write_instance(self, folder, patient, study, series, instance, logger,
                         used_names, include_annotation_text=False,
-                        store_backend=None):
+                        store_backend=None, written_files=None,
+                        renamed=None):
         """Write one record: `.hea`, `.dat`, and `annotations.json` when there are
         findings.
 
@@ -749,6 +816,12 @@ class WfdbExporter(Exporter):
                 Required, never defaulted.
             include_annotation_text (bool): Passed to `build_annotations`.
             store_backend: The store audit rows go to, or None to write none.
+            written_files (Optional[set]): The volume identities of the
+                `.hea` files this export wrote, updated in place (#1036). A
+                name whose `.hea` the volume says is one of them is passed
+                over. None asks the volume nothing, as before.
+            renamed (Optional[list]): Appended to once for each record
+                written under another name because of `written_files`.
 
         Returns:
             Optional[str]: The `.hea` path, or None if the instance holds no
@@ -836,7 +909,27 @@ class WfdbExporter(Exporter):
         os.makedirs(out_dir, exist_ok=True)
 
         base_name = record_name_for(patient, study, series, instance)
-        record_name = self._unique_record_name(base_name, out_dir, used_names)
+        # #1036: a name whose `.hea` the volume resolves to a file this
+        # export already wrote is not free, whatever its spelling. Asked
+        # before the write, which the serial parent loop allows (#1020's
+        # DICOM check asks after, because pool workers write there), so
+        # both records are kept rather than one reported lost. The volume
+        # is asked, never `casefold()` or NFC of the text: those would
+        # rename on a case-sensitive volume and miss a fold rule they do
+        # not copy. Between the ask and the write nothing else of this
+        # export writes (one thread); another process writing into the
+        # folder meanwhile is not this check's to see.
+        taken = None
+        passed_over = []
+        if written_files is not None:
+            def taken(candidate):
+                identity = _identity(os.path.join(out_dir, f"{candidate}.hea"))
+                if identity is not None and identity in written_files:
+                    passed_over.append(candidate)
+                    return True
+                return False
+        record_name = self._unique_record_name(base_name, out_dir, used_names,
+                                               taken=taken)
         dat_filename = f"{record_name}.dat"
 
         # Format 16 is little-endian, channel-interleaved -- identical to the
@@ -864,6 +957,12 @@ class WfdbExporter(Exporter):
         hea_path = os.path.join(out_dir, f"{record_name}.hea")
         with open(hea_path, "w", encoding="utf-8") as f:
             f.write(header)
+        if written_files is not None:
+            identity = _identity(hea_path)
+            if identity is not None:
+                written_files.add(identity)
+            if passed_over and renamed is not None:
+                renamed.append(record_name)
 
         from ..murmur import build_annotations, write_annotations
 

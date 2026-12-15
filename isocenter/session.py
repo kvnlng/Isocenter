@@ -1808,14 +1808,20 @@ def _insert_failure_in_plan_order(summary, task, failure) -> None:
 
 
 def _delivered_file_identity(path: str) -> Optional[Tuple[int, int]]:
-    """Which file the volume says `path` is, for `_report_export_collisions`.
+    """Which file the volume says `path` is, for the two export checks.
 
-    The one place the export asks the volume whether two names are one file
-    (#1020), and the seam its tests replace: never patch `os.stat`, which
-    every stat in the process goes through.
+    The one place the export asks the volume whether two names are one file,
+    and the seam its tests replace: never patch `os.stat`, which every stat
+    in the process goes through. Two callers ask it. The DICOM collision
+    check of #1020 (`_report_export_collisions`) asks after the write, about
+    paths a worker reported written. The WFDB writer
+    (`exporters.wfdb._unique_record_name`, #1036) asks before the write,
+    about a record's planned files: there a None answer for a path not yet
+    written is the normal case, and means the name is free.
 
     Args:
-        path (str): An output path a worker reported written.
+        path (str): An output path a worker reported written, or a WFDB
+            record file about to be written.
 
     Returns:
         Optional[Tuple[int, int]]: `(st_dev, st_ino)`, equal for two paths

@@ -10,6 +10,8 @@ from typing import Any, List, Optional
 
 import numpy as np
 
+from .config_manager import _vr_dummy
+
 # Waveform Sequence item tags
 TAG_NUM_CHANNELS = "003a,0005"
 TAG_NUM_SAMPLES = "003a,0010"
@@ -551,6 +553,25 @@ class WaveformChannel:
             return "III"
         return _CID_3001_LEAD_NAMES.get(key)
 
+    def _names_a_code(self) -> bool:
+        """Whether the Channel Source Code Value may name the signal (#973).
+
+        It may when it is not empty, its Coding Scheme Designator is a
+        published one (`_is_known_coding_scheme`), and it is not the SH
+        dummy a value-less REPLACE on Code Value (0008,0100) writes.
+        """
+        # A local scheme (`99...`, or none at all) makes the Code Value
+        # text a site's operator typed: it can hold a bed, a room or a
+        # name, and #973 measured `BED7-JONES` written as a lead. The
+        # dummy is read from `config_manager.VR_DUMMY`, never a literal,
+        # so a consumer does not take `ANONYMIZED` for a lead (#556).
+        # Owner ruling Q2 on X12: such a code falls back to the uncoded
+        # path, the kept label when it is a lead name, else `ch<N>`.
+        code = str(self.source_code or "").strip()
+        return (bool(code)
+                and _is_known_coding_scheme(self.source_scheme)
+                and code != _vr_dummy("0008,0100"))
+
     def wfdb_description(self, index: Optional[int] = None) -> str:
         """Signal description for the .hea signal line and annotations `lead`.
 
@@ -558,7 +579,10 @@ class WaveformChannel:
         (`I`, `aVR`, `V1` ...) when the source is an ECG lead of DICOM CID
         3001 in scheme MDC or SCPECG, and otherwise its Code Value
         verbatim. The Code Value is compared without surrounding
-        whitespace.
+        whitespace. A Code Value counts as a coded source only under a
+        published Coding Scheme Designator, and never when it is the SH
+        dummy (`config_manager.VR_DUMMY`): a local or empty scheme, or the
+        dummy, is read as no code (#973).
         `MDC 2:3` is `III` when its Code Meaning says Lead III and `V1`
         otherwise. This is one channel's answer: the exporter resolves
         names two signals of a record share
@@ -583,7 +607,7 @@ class WaveformChannel:
         # PHI scan is tag-gated, so a profile entry protects only a session
         # whose policy carries it, and `privacy_profile: none` or a `KEEP`
         # on Channel Label leaves the label to this check alone.
-        if self.source_code:
+        if self._names_a_code():
             # Only the table's comparison strips the Code Value: a code
             # the table does not name is returned as held.
             name = self._cid_3001_name()

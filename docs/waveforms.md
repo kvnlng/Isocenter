@@ -86,7 +86,15 @@ from the file's own elements after the rules. A number that the rules
 remove, or an empty one, reads `0`, as does a number that the file never
 had. (An empty Series Number reads `NoNumber` in the folder.) When two
 records in one folder would share a name, the later ones get `_2`, `_3`,
-and so on. The pseudonym, the shifted date and the UID suffixes differ in
+and so on. The same suffix is added when the volume treats a record's path
+as one this export already wrote. For example, two Patient IDs that differ
+only in letter case resolve to one folder on a case-insensitive volume
+(the macOS and Windows default). The later record is then written under
+the suffixed name, in the folder the volume resolved, beside the other
+subject's record. Without the suffix it would overwrite that record. The
+export writes one `WARNING` row that gives the count of such records and
+no ID or path, so the compliance report grades the run `REVIEW_REQUIRED`.
+The pseudonym, the shifted date and the UID suffixes differ in
 your run, because all three are derived from a secret generated for each
 store. That file carries two multiplex groups, so ingest also warns that
 it kept group 0 and discarded 1 (see [Limitations](#limitations)).
@@ -110,7 +118,7 @@ returns `[]`.
 | `fs` | Sampling Frequency `(003A,001A)` |
 | `gain` | Derived from Channel Sensitivity `(003A,0210)` and its correction factor |
 | `units` | Channel Sensitivity Units Sequence `(003A,0211)` |
-| signal description | Channel Source Sequence `(003A,0208)`. When the source is an ECG lead code of DICOM CID 3001, the description is the lead's name (`I`, `II`, `III`, `aVR`, `aVL`, `aVF`, `V1`...`V6`, see "Lead names" below). Otherwise it is the source's Code Value as written. A lead name that two signals of the record would share is written as each one's Code Value, with a `WARNING` row. The description falls back to Channel Label `(003A,0203)` when no coded source is present *and* the label is a recognisable signal name. Otherwise it is a positional `ch<N>` token, `N` being the **zero-based** channel index (DICOM ChannelNumber is 1-based) (see "What is and isn't de-identified" below). |
+| signal description | Channel Source Sequence `(003A,0208)`. When the source is an ECG lead code of DICOM CID 3001, the description is the lead's name (`I`, `II`, `III`, `aVR`, `aVL`, `aVF`, `V1`...`V6`, see "Lead names" below). Otherwise it is the source's Code Value as written, when its Coding Scheme Designator is a published one and the value is not the dummy `ANONYMIZED`. A lead name that two signals of the record would share is written as each one's Code Value, with a `WARNING` row. The description falls back to Channel Label `(003A,0203)` when no coded source is present, or the code is not written (see "Lead names" below), *and* the label is a recognisable signal name. Otherwise it is a positional `ch<N>` token, `N` being the **zero-based** channel index (DICOM ChannelNumber is 1-based) (see "What is and isn't de-identified" below). |
 
 Signals are written as WFDB format 16 (16-bit, little-endian,
 channel-interleaved) -- the same layout DICOM already stores them in,
@@ -131,20 +139,36 @@ schemes that the context group has used. They are IEEE 11073 `MDC`
 Scheme Designator is compared ignoring case, and the Code Value without
 the whitespace around it (` 2:1` is `2:1`).
 
-Any other code, in any scheme, is written as its Code Value:
+Any other code under a published scheme is written as its Code Value:
 
 - a derived or Frank lead
 - a calibration lead
 - a lead with no conventional short name (`-aVR`, `V2R`, `V6R` to `V9R`)
-- a code under a local `99` scheme
 - a source that is not a lead (a pressure or respiration waveform)
 
-That Code Value is written as the file holds it. So a local code is
-exported as the cart's operator typed it. For the same reason, a rule of
-your own that replaces Code Value `(0008,0100)` exports its dummy,
-`ANONYMIZED`, as every signal's name. Both are as they were before
-1.0.2. Whether a code outside a published scheme should be written at
-all is issue #973.
+That Code Value is written as the file holds it.
+
+A Code Value is not written when:
+
+- its Coding Scheme Designator is empty or absent;
+- its designator begins `99`, which DICOM reserves for locally defined
+  schemes;
+- its designator is not one of `DCM`, `SCT`, `SRT`, `SNM3`, `LN`, `MDC`,
+  `UCUM`, `NCIT`, `RADLEX`, `ACR` or `SCPECG` (compared ignoring case);
+- the Code Value is empty, or is the dummy `ANONYMIZED` that a rule of
+  your own replacing Code Value `(0008,0100)` writes.
+
+A code under a local scheme is text the cart's operator typed, and it can
+hold a bed, a room or a name. Such a channel is named as a channel with no
+coded source: by its Channel Label when the label is a recognisable signal
+name, else by its `ch<N>` token. Before 1.1 such a code was written as the
+file held it, and a replaced Code Value wrote `ANONYMIZED` as every
+signal's name.
+
+Not changed: a code under a published scheme that the table does not
+name is still written as the file holds it. So is the value of a rule of
+your own that replaces Code Value `(0008,0100)` with a value other than
+the dummy.
 
 **`MDC 2:3` is Lead III or Lead V1.** The 2008 version of the context
 group (printed in PS3.16 2011) gave `MDC 2:3` to both leads. The 2013
@@ -162,7 +186,9 @@ other code's name depends on its Code Meaning, and nothing from the Code
 Meaning is written.
 
 **Two signals of one record do not share a lead name.** When two or more
-signals of a record would carry the same name (compared ignoring case),
+signals of a record would carry the same name, compared as lead names are
+(ignoring case and runs of spaces, and with one leading `Lead ` dropped,
+so a kept Channel Label `Lead II` and a coded `II` are one name),
 each one that got its name from the table above is
 written as its Code Value instead. This applies in the `.hea` file and in
 `annotations.json` alike. Two channels both coded `MDC 2:2` are written
@@ -231,7 +257,11 @@ are handled whichever configuration you run:
   -- `ch1` is the *second* channel. The basic profile also removes
   Channel Label (PS3.15 Table E.1-1 gives it `X`). So on a configured or
   bare session, a channel with no coded Channel Source is named `ch<N>`
-  even when its label was a known lead name. Give
+  even when its label was a known lead name. The same is true of a
+  channel whose Channel Source Code Value is not written: an empty
+  value, a value under a local (`99…`) or unpublished Coding Scheme
+  Designator, or the dummy `ANONYMIZED` (see "Lead names" above). Such
+  a channel is named by its kept recognisable label, else `ch<N>`. Give
   `(003A,0203)` `action: KEEP` to keep recognisable lead names.
 - **Unformatted Text Value `(0070,0006)`** -- is omitted from the
   `note` field of `annotations.json` by default. It routinely holds
