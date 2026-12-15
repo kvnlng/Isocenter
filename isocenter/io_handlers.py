@@ -14895,7 +14895,10 @@ class DicomExporter:
         **This applies no de-identification.** It is the serializer, not
         the pipeline: it runs no PHI scan, honours no subset filter,
         and applies no redaction zones. Whatever is in `patient` is what
-        lands on disk.
+        lands on disk. It writes no de-identification markers, and keeps a
+        source's Longitudinal Temporal Information Modified `(0028,0303)`
+        as the graph holds it: a source `UNMODIFIED` is written beside a
+        date the store shifted (#1040, owner ruling Q1 A).
 
         `DicomSession.export()` is the pipeline, and is what a caller
         de-identifying a cohort wants. It performs the same write, after

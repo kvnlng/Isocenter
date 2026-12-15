@@ -1620,6 +1620,22 @@ class Instance(DicomItem):
     _remediated_values: Optional[Dict[str, str]] = field(
         default=None, init=False, repr=False)
     _remediated_blank: Optional[str] = field(default=None, init=False, repr=False)
+    # The tags of `_remediated_blank` whose element held nothing
+    # (zero-length or whitespace) when a remediation emptied or removed it,
+    # and which this store had not taken before (#1044). Every such
+    # even-group tag, not only dates: the floor marks many empty Type 2
+    # elements. Its one reader is `(0028,0303)`: a date the source left
+    # empty is not a date this store took
+    # (`session._a_date_this_store_took`). Even-group tags only,
+    # so the word `private` is never in it. Space-separated, reassigned and
+    # never mutated, as `_remediated_blank` is. Set only when the tag is
+    # not already taken (a pass that empties a date and a later pass that
+    # removes the `''` left is still a date taken); cleared by every other
+    # record at the tag, so a value written back by hand and removed again
+    # is a date taken. The #594 lock does not read it: a removed empty
+    # element is blank either way.
+    _remediated_held_nothing: Optional[str] = field(
+        default=None, init=False, repr=False)
 
     # The sha256 hex digest of the identity token this store embedded
     # here, or None. The record's sibling for the lock: the two
@@ -1656,7 +1672,8 @@ class Instance(DicomItem):
         except ValueError:
             return tag
 
-    def record_remediation(self, tag: str, value) -> None:
+    def record_remediation(self, tag: str, value, *,
+                           held_a_value: bool = True) -> None:
         """Records that a remediation is about to leave `value` at `tag`.
 
         Call it **immediately before** the write. It does not call
@@ -1667,6 +1684,10 @@ class Instance(DicomItem):
             tag (str): The DICOM tag string. Case-insensitive.
             value (Any): The value that the remediation is about to write,
                 or None when it is about to remove the tag.
+            held_a_value (bool): Whether the element held a value just
+                before this write. False only for a blank or None `value`
+                written over an element that held nothing; read only for
+                an even-group tag this store has not already taken.
         """
         # Before the write, not after: a record stored without its value is
         # harmless (it is keyed on the value), while a value stored without
@@ -1674,6 +1695,7 @@ class Instance(DicomItem):
         tag = _canonical_tag(tag)
         recorded = self._as_recorded(value)
         words = self._remediated_blank.split() if self._remediated_blank else []
+        self._note_held_nothing(tag, recorded, words, held_a_value)
         if recorded is not None and recorded.strip():
             if self._remediated_values is None:
                 self._remediated_values = {}
@@ -1688,6 +1710,28 @@ class Instance(DicomItem):
         if word not in words:
             # Reassigned, never mutated: a background save reads it whole.
             self._remediated_blank = " ".join(words + [word])
+
+    def _note_held_nothing(self, tag: str, recorded, words, held_a_value) -> None:
+        """`record_remediation`'s half for `_remediated_held_nothing`
+        (#1044), read before the blank record changes."""
+        noted = (self._remediated_held_nothing.split()
+                 if self._remediated_held_nothing else [])
+        blank = recorded is None or not recorded.strip()
+        if blank and not held_a_value and self._blank_word(tag) == tag:
+            # Already taken: a value this store wrote, or a blank it left
+            # over a value. A pass that empties a date and a later one
+            # that removes the `''` left took the date in the first.
+            taken = (tag in (self._remediated_values or {})
+                     or (tag in words and tag not in noted))
+            if not taken and tag not in noted:
+                self._remediated_held_nothing = " ".join(noted + [tag])
+            return
+        if tag in noted:
+            # Any other write at the tag: a value, or a blank over a value.
+            # Left set, a value written back by hand and removed by a later
+            # pass would read as never taken.
+            noted.remove(tag)
+            self._remediated_held_nothing = " ".join(noted) or None
 
     @staticmethod
     def _token_digest(token) -> str:

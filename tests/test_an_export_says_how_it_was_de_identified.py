@@ -758,6 +758,23 @@ def _an_empty_content_date(ds):
     ds.ContentDate = ""
 
 
+def _an_empty_study_date(ds):
+    ds.StudyDate = ""
+
+
+def _an_empty_birth_date(ds):
+    ds.PatientBirthDate = ""
+
+
+def _an_empty_datetime(ds):
+    ds.add_new(0x0008002A, "DT", "")
+
+
+def _an_empty_content_date_and_a_birth_date(ds):
+    _an_empty_content_date(ds)
+    _a_birth_date(ds)
+
+
 #: What a value-less REPLACE writes to a DT (`config_manager.VR_DUMMY`).
 DT_DUMMY = "19000101"
 
@@ -831,9 +848,28 @@ def _source_says(tmp_path, value, then=None):
      ("0008,002a", "")),
     (_rules(t0008_0020="KEEP", t0008_002a="REPLACE"), _an_acquisition_datetime,
      ("0008,002a", DT_DUMMY)),
+    # #1044(a): a value of the configuration's that is not the dummy.
+    (_rules(t0008_0020="KEEP",
+            t0008_0023={"action": "REPLACE", "value": "20000101"}), None,
+     ("0008,0023", "20000101")),
+    (_rules(t0008_0020={"action": "REPLACE", "value": "20000101"}), None,
+     ("0008,0020", "20000101")),
+    (_rules(t0008_0020="KEEP",
+            t0010_0030={"action": "REPLACE", "value": "20000101"}),
+     _a_birth_date, ("0010,0030", "20000101")),
+    (_rules(t0008_0020="KEEP",
+            t0008_002a={"action": "REPLACE", "value": "20000101120000"}),
+     _an_acquisition_datetime, ("0008,002a", "20000101120000")),
+    # #1044(c): a date that held nothing, removed, does not hide one that
+    # held a value.
+    (_rules(t0008_0020="KEEP", t0008_0023="REMOVE", t0010_0030="REMOVE"),
+     _an_empty_content_date_and_a_birth_date, ("0010,0030", None)),
 ], ids=["study_date_removed", "study_date_emptied", "content_date_removed",
         "content_date_emptied", "content_date_dummied", "birth_date_removed",
-        "datetime_removed", "datetime_emptied", "datetime_dummied"])
+        "datetime_removed", "datetime_emptied", "datetime_dummied",
+        "content_date_replaced_by_a_date", "study_date_replaced_by_a_date",
+        "birth_date_replaced_by_a_date", "datetime_replaced_by_a_datetime",
+        "an_empty_date_removed_beside_a_birth_date_removed"])
 def test_a_sources_unmodified_is_withdrawn_beside_a_date_this_store_took(
         tmp_path, extra, edit, taken):
     """#1011 (owner ruling Q4 A, 2026-10-09). The source says `(0028,0303)
@@ -847,11 +883,21 @@ def test_a_sources_unmodified_is_withdrawn_beside_a_date_this_store_took(
     Asserted live **and** from a reopened store: the evidence is the
     instance's stored record (`__remediated__`), not session state.
 
+    Since #1044 (owner ruling Q2 A, 2026-12-15) a date this store replaced
+    with a value of the configuration's that is not the dummy is a date
+    taken too: the record vouches for the value the file carries, so the
+    source's claim about that date is false. Nothing is written in its
+    place either; a replacement is not a longitudinal shift. And a date
+    whose element held nothing, removed beside one that held a value
+    (the last case), does not hide the one that did.
+
     Kills: the source's value left; `REMOVED` or `MODIFIED` written in its
     place; the record read from the live session only; the dummy arm
     (`_remediated_values`) not read; the owner-stamped Study Date not
     read; a DT not counted (Q5 A names DA **and** DT: the three
-    `datetime_` cases take `(0008,002a)` by each action)."""
+    `datetime_` cases take `(0008,002a)` by each action); the vouch arm
+    for a non-dummy replacement deleted (`*_replaced_by_a_date*`); the
+    held-nothing skip ending the walk rather than skipping one tag."""
     source = _source_says(tmp_path, "UNMODIFIED", edit)
     live, reopened, rows, grade = _two_exports(tmp_path, source, extra)
     tag, expected = taken
@@ -871,8 +917,19 @@ def test_a_sources_unmodified_is_withdrawn_beside_a_date_this_store_took(
     (_rules(t0008_0020="KEEP"), _an_empty_content_date),
     (_rules(t0008_0020="KEEP", t0010_0010="REMOVE", t0008_0080="EMPTY",
             t0008_0090="REPLACE"), None),
+    # #1044(c): a REMOVE on a date whose element the source left
+    # zero-length, by each arm that reaches one.
+    (_rules(t0008_0020="REMOVE"), _an_empty_study_date),
+    (_rules(t0008_0020="KEEP", t0008_0023="REMOVE"), _an_empty_content_date),
+    (_rules(t0008_0020="KEEP", t0010_0030="REMOVE"), _an_empty_birth_date),
+    (_rules(t0008_0020="KEEP", t0008_002a="REMOVE"), _an_empty_datetime),
+    (_rules(t0008_0020="KEEP", t0008_0023="EMPTY"), _an_empty_content_date),
+    (_rules(t0008_0020="KEEP", t0008_0023="REPLACE"), _an_empty_content_date),
 ], ids=["no_date_touched", "a_date_the_source_left_empty",
-        "only_elements_that_are_not_dates_taken"])
+        "only_elements_that_are_not_dates_taken",
+        "an_empty_study_date_removed", "an_empty_content_date_removed",
+        "an_empty_birth_date_removed", "an_empty_datetime_removed",
+        "an_empty_content_date_emptied", "an_empty_content_date_replaced"])
 def test_a_sources_unmodified_stays_where_this_store_took_no_date(
         tmp_path, extra, edit):
     """The other side of Q4 A (B would have dropped these): with no date
@@ -881,13 +938,24 @@ def test_a_sources_unmodified_stays_where_this_store_took_no_date(
     took. A name removed, an institution emptied and a physician replaced
     are in the record and are not dates.
 
+    A `REMOVE` on a date the source left zero-length takes no date either
+    (#1044, owner ruling Q4 A, 2026-12-15). Until then the record named
+    the tag and could not say the element held nothing, so the source's
+    `UNMODIFIED` was withdrawn from a file none of whose date values
+    changed, while `EMPTY` and a value-less `REPLACE` on the same element
+    found nothing to write and left it. The record now notes "held
+    nothing" (`_remediated_held_nothing`), stored, so the reopened export
+    says the same.
+
     Kills: a blanket withdrawal whenever nothing is determined; the
     record read without its VR filter (any removal withdrawing it); an
-    empty date read as taken on no record."""
+    empty date read as taken on no record; the held-nothing skip deleted
+    (`an_empty_*_removed`), or the mark not stored (the reopened side)."""
     source = _source_says(tmp_path, "UNMODIFIED", edit)
     live, reopened, rows, grade = _two_exports(tmp_path, source, extra)
     for ds in (live, reopened):
         assert _markers(ds)["removed"] == "YES"
+        assert ds.SeriesDate == "19970430", "setup: a date as ingested"
         assert _markers(ds)["temporal"] == "UNMODIFIED"
     assert rows == [] and grade == ["PASS"]
 
@@ -1063,11 +1131,7 @@ def _a_private_date(ds):
      lambda ds: 0x00400244 not in ds[0x00400275][0]),
     (_rules(t0008_0020="KEEP"), _a_private_date,
      lambda ds: 0x00331001 not in ds),
-    (_rules(t0008_0020="KEEP",
-            t0008_0023={"action": "REPLACE", "value": "20000101"}), None,
-     lambda ds: ds.ContentDate == "20000101"),
-], ids=["a_time", "a_nested_date", "a_private_date",
-        "a_date_replaced_by_a_value_that_is_not_the_dummy"])
+], ids=["a_time", "a_nested_date", "a_private_date"])
 def test_the_limits_of_what_withdraws_a_sources_unmodified(
         tmp_path, extra, edit, gone):
     """Pinned limits of #1011, not behaviour to rely on: each of these
@@ -1079,13 +1143,11 @@ def test_the_limits_of_what_withdraws_a_sources_unmodified(
       what a pass left in it, so there is nothing to read.
     - **A private date** removed by `remove_private_tags`: the record
       holds the one word `private` for every odd-group tag, which names
-      no element and no VR.
-    - **A date replaced by a value of the configuration's that is not the
-      VR's dummy**: the ruling names emptied, removed and dummied; the
-      stamp reads such a value as a date in the file.
+      no element and no VR. Accepted as stated (owner ruling Q2 A on the
+      review of #1043, and again Q3 A on #1044, 2026-12-15).
 
-    The private date (accepted as stated, owner ruling Q2 A on the review
-    of #1043) and the non-dummy `REPLACE` are in the follow-up, #1044.
+    A date replaced by a value that is not the VR's dummy was the fourth
+    limit here until #1044; it is a date taken now, in the test above.
 
     A test here going red means one of them changed: move it to the test
     above, with an `**Output:**` line."""
@@ -1097,62 +1159,20 @@ def test_the_limits_of_what_withdraws_a_sources_unmodified(
         assert _markers(ds)["temporal"] == "UNMODIFIED"
 
 
-def _an_empty_study_date(ds):
-    ds.StudyDate = ""
-
-
-def _an_empty_datetime(ds):
-    ds.add_new(0x0008002A, "DT", "")
-
-
 def _no_study_date(ds):
     del ds.StudyDate
 
 
-@pytest.mark.parametrize("extra, edit, expected", [
-    (_rules(t0008_0020="REMOVE"), _an_empty_study_date, None),
-    (_rules(t0008_0020="KEEP", t0008_0023="REMOVE"), _an_empty_content_date,
-     None),
-    (_rules(t0008_0020="KEEP", t0008_002a="REMOVE"), _an_empty_datetime, None),
-    (_rules(t0008_0020="KEEP", t0008_0023="EMPTY"), _an_empty_content_date,
-     "UNMODIFIED"),
-    (_rules(t0008_0020="KEEP", t0008_0023="REPLACE"), _an_empty_content_date,
-     "UNMODIFIED"),
-], ids=["empty_study_date_removed", "empty_content_date_removed",
-        "empty_datetime_removed", "empty_content_date_emptied",
-        "empty_content_date_replaced"])
-def test_a_remove_on_a_date_the_source_left_empty_is_read_as_a_date_taken(
-        tmp_path, extra, edit, expected):
-    """A pinned limit of #1011 (owner ruling Q1 A on the review of #1043,
-    2026-10-10; follow-up #1044), not behaviour to rely on. The record
-    names a tag a `REMOVE` wrote at; it does not say whether the element
-    held a value. So a `REMOVE` rule on a date the **source** left
-    zero-length is read as a date this store took, and the source's
-    `UNMODIFIED` is withdrawn from a file none of whose date values
-    changed. `EMPTY` and a value-less `REPLACE` find nothing to write on
-    an empty element, record nothing, and the claim stays.
-
-    A `None` case here going red means the record learned to tell the two
-    apart (#1044): move it to the "stays" test, with an `**Output:**`
-    line."""
-    source = _source_says(tmp_path, "UNMODIFIED", edit)
-    live, reopened, rows, grade = _two_exports(tmp_path, source, extra)
-    for ds in (live, reopened):
-        assert _markers(ds)["removed"] == "YES"
-        assert ds.SeriesDate == "19970430", "setup: a date as ingested"
-        assert _markers(ds)["temporal"] == expected
-    assert rows == [] and grade == ["PASS"]
-
-
-def test_an_absent_study_date_under_remove_differs_in_the_second_generation(
+def test_an_absent_study_date_under_remove_is_the_same_in_both_generations(
         tmp_path):
-    """The same limit met across two exports (#1044). The source has no
-    Study Date and the rule is `0008,0020: REMOVE`: nothing is removed,
-    nothing recorded, and the first export keeps the source's `UNMODIFIED`
-    while stamping the Type 2 Study Date empty. Re-ingested, that empty
-    element is one the second pass removes and records, and the second
-    export withdraws the `UNMODIFIED` from a file with the same dates.
-    Pinned so that the difference is known, not relied on."""
+    """The source has no Study Date and the rule is `0008,0020: REMOVE`:
+    nothing is removed, nothing recorded, and the first export keeps the
+    source's `UNMODIFIED` while stamping the Type 2 Study Date empty.
+    Re-ingested, that empty element is one the second pass removes. Until
+    #1044 that removal read as a date taken and the second export withdrew
+    the `UNMODIFIED` from a file with the same dates; now the record notes
+    the element held nothing, and both generations say the same. Kills:
+    the held-nothing mark not set on the owner (Study Date) arm."""
     source = _source_says(tmp_path, "UNMODIFIED", _no_study_date)
     extra = _rules(t0008_0020="REMOVE")
     first = _pipeline(tmp_path, "none", source=source, name="one", **extra)
@@ -1161,14 +1181,151 @@ def test_an_absent_study_date_under_remove_differs_in_the_second_generation(
     second = _pipeline(tmp_path, "none", source=str(tmp_path / "one_out"),
                        name="two", **extra)
     assert second.StudyDate == "" and second.SeriesDate == first.SeriesDate
-    assert _markers(second)["temporal"] is None
+    assert _markers(second)["temporal"] == "UNMODIFIED"
+
+
+def _two_passes(tmp_path, source, first, second, between=None):
+    """ingest, pass under `first`, `between(session)`, pass under `second`,
+    export live, then reopen and export again. Returns `(live, reopened)`."""
+    db = str(tmp_path / "s.db")
+    with DicomSession(db) as session:
+        session.ingest(source)
+        session.load_config(_config(tmp_path, "first.yaml",
+                                    privacy_profile="none", **first))
+        session.anonymize(session.audit())
+        if between is not None:
+            between(session)
+        session.load_config(_config(tmp_path, "second.yaml",
+                                    privacy_profile="none", **second))
+        session.anonymize(session.audit())
+        session.export(str(tmp_path / "live"), use_compression=False,
+                       show_progress=False)
+        session.save(sync=True)
+    with DicomSession(db) as session:
+        session.load_config(str(tmp_path / "second.yaml"))
+        session.export(str(tmp_path / "reopened"), use_compression=False,
+                       show_progress=False)
+    return _written(tmp_path / "live"), _written(tmp_path / "reopened")
+
+
+def test_a_held_nothing_mark_is_cleared_by_a_later_removal_of_a_value(
+        tmp_path):
+    """The P5 shape of #1044's brief. Pass 1 removes a Content Date the
+    source left empty: held nothing, no date taken. A caller then writes a
+    date there, and pass 2 removes that value: a date this store took, so
+    the source's `UNMODIFIED` is withdrawn. Kills: a mark that, once set,
+    is never cleared by a later write that takes a value."""
+    source = _source_says(tmp_path, "UNMODIFIED", _an_empty_content_date)
+    rules = _rules(t0008_0020="KEEP", t0008_0023="REMOVE")
+
+    def write_a_date_back(session):
+        [inst] = _instances(session)
+        assert (inst._remediated_held_nothing or "").split() == ["0008,0023"], \
+            "setup: pass 1 removed an element that held nothing"
+        inst.set_attr("0008,0023", "20010101")
+
+    live, reopened = _two_passes(tmp_path, source, rules, rules,
+                                 write_a_date_back)
+    for ds in (live, reopened):
+        assert "ContentDate" not in ds, "setup: pass 2 removed the value"
+        assert _markers(ds)["removed"] == "YES"
+        assert _markers(ds)["temporal"] is None
+
+
+@pytest.mark.parametrize("tag, keep", [
+    ("0008,0023", {"0008,0020": {"action": "KEEP"}}),
+    ("0008,0020", {}),
+], ids=["content_date_item_arm", "study_date_owner_arm"])
+def test_a_date_emptied_then_removed_still_withdraws(tmp_path, tag, keep):
+    """The P8 shape of #1044's brief. Pass 1 empties a date that held a
+    value: a date taken. Pass 2 removes the `''` pass 1 left. The element
+    held nothing just before pass 2's write, but this store had already
+    taken the date, so the mark is not set and the source's `UNMODIFIED`
+    stays withdrawn, live and after a reopen. Kills: a rule that sets the
+    mark from the element alone, on the item arm and on the owner arm."""
+    source = _source_says(tmp_path, "UNMODIFIED")
+    first = {"phi_tags": {**keep, tag: {"action": "EMPTY"}}}
+    second = {"phi_tags": {**keep, tag: {"action": "REMOVE"}}}
+
+    def emptied(session):
+        [inst] = _instances(session)
+        assert inst.attributes.get(tag) == "", "setup: pass 1 emptied it"
+
+    live, reopened = _two_passes(tmp_path, source, first, second, emptied)
+    key = int(tag.replace(",", ""), 16)
+    for ds in (live, reopened):
+        assert key not in ds or ds[key].value in ("", None), \
+            "setup: the date is gone"
+        assert _markers(ds)["removed"] == "YES"
+        assert _markers(ds)["temporal"] is None
+
+
+def test_the_record_notes_an_element_that_held_nothing():
+    """The writer, at the remediation's one recording site
+    (`RemediationService._record_what_is_left`). A removal of an even-group
+    element holding `''` is noted; the blank record is the same as it was
+    before #1044, so the #594 lock reads the same. A later write of a
+    value at the tag clears the note, and a removal after that one is a
+    date taken, so it is not noted again. A dummy is a value. Kills: the
+    note written for an element that held a value; the note left over
+    after a value is written; the blank record changed by the note."""
+    from isocenter.entities import Instance
+    record = remediation.RemediationService._record_what_is_left
+    inst = Instance(sop_instance_uid="1.2.3")
+    inst.attributes["0008,0023"] = ""
+    record(inst, "0008,0023", None)
+    assert inst._remediated_held_nothing == "0008,0023"
+    assert inst._remediated_blank == "0008,0023"
+    assert inst.remediation_vouches_for("0008,0023", None)
+
+    inst.attributes["0008,0023"] = "20010101"
+    record(inst, "0008,0023", None)
+    assert inst._remediated_held_nothing is None
+    assert inst._remediated_blank == "0008,0023"
+
+    inst.attributes["0008,0023"] = ""
+    record(inst, "0008,0023", None)
+    assert inst._remediated_held_nothing is None, \
+        "a date this store took is not noted again"
+
+    other = Instance(sop_instance_uid="1.2.4")
+    other.attributes["0008,0021"] = "19000101"
+    record(other, "0008,0021", None)
+    assert other._remediated_held_nothing is None, "a dummy is a value"
+
+    for held in (None, " ", b"", ["", " "]):
+        item = Instance(sop_instance_uid="1.2.5")
+        if held is not None:
+            item.attributes["0008,0022"] = held
+        record(item, "0008,0022", "")
+        assert item._remediated_held_nothing == "0008,0022", held
+        record(item, "0008,0022", "20010101")
+        assert item._remediated_held_nothing is None, held
+
+
+def test_a_removed_empty_private_element_records_no_held_nothing_word():
+    """The note holds even-group tags only: the word `private` stands for
+    every odd-group tag in the blank record and never in the note, so a
+    reader of the note never meets it. Kills: the even-group rule
+    dropped."""
+    from isocenter.entities import Instance
+    inst = Instance(sop_instance_uid="1.2.3")
+    inst.attributes["0033,1001"] = ""
+    remediation.RemediationService._record_what_is_left(inst, "0033,1001", None)
+    assert inst._remediated_blank == "private"
+    assert inst._remediated_held_nothing is None
 
 
 def test_write_tree_writes_a_sources_unmodified_as_the_graph_holds_it(tmp_path):
     """`write_tree()` is the serializer without the pipeline: it stamps
     nothing and withdraws nothing, so the graph's `(0028,0303)` is written
     beside the removed Study Date. Kills: the withdrawal placed where both
-    doors pass (`_create_ds`, `export_stamp_attributes`)."""
+    doors pass (`_create_ds`, `export_stamp_attributes`).
+
+    The same holds beside a Study Date this store shifted (#1040, owner
+    ruling Q1 A, 2026-12-15): `write_tree()` writes no marker and keeps a
+    source `(0028,0303)` as written, and `session.export()` is the door
+    whose file says how it was de-identified."""
     source = _source_says(tmp_path, "UNMODIFIED")
     with DicomSession(str(tmp_path / "s.db")) as session:
         session.ingest(source)
@@ -1185,6 +1342,29 @@ def test_write_tree_writes_a_sources_unmodified_as_the_graph_holds_it(tmp_path):
             "the withdrawal never enters the graph"
     assert _markers(_written(tmp_path / "session"))["temporal"] is None
     assert _markers(_written(tmp_path / "tree"))["temporal"] == "UNMODIFIED"
+
+
+def test_write_tree_keeps_a_sources_unmodified_beside_a_shifted_date(tmp_path):
+    """#1040, owner ruling Q1 A (2026-12-15): `write_tree()` applies no
+    de-identification, the markers included, so a source's `UNMODIFIED`
+    is written as the graph holds it even beside a Study Date this store
+    shifted. The pipeline's file says `MODIFIED`. Pinned so that a change
+    to the serializer is a decision, not a side effect."""
+    source = _source_says(tmp_path, "UNMODIFIED")
+    with DicomSession(str(tmp_path / "s.db")) as session:
+        session.ingest(source)
+        session.anonymize(session.audit())
+        session.export(str(tmp_path / "session"), use_compression=False,
+                       show_progress=False)
+        for patient in session.store.patients:
+            DicomExporter.write_tree(patient, str(tmp_path / "tree"),
+                                     show_progress=False)
+    live, tree = _written(tmp_path / "session"), _written(tmp_path / "tree")
+    assert tree.StudyDate == live.StudyDate != "20040119", \
+        "setup: the Study Date is shifted in both files"
+    assert _markers(live)["temporal"] == "MODIFIED"
+    assert _markers(tree) == {"removed": None, "method": None, "codes": None,
+                              "temporal": "UNMODIFIED"}
 
 
 # --- M13: a declared burned-in annotation (review of L12, F1) ---------------
