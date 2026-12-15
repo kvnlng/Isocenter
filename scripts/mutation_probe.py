@@ -239,7 +239,8 @@ TARGETS = {
     # default is False now, and the mutant flipping it back to True dies
     # on test_manifest_says_what_was_done.py::
     # test_a_manifest_item_nobody_described_is_not_anonymized. Two files.
-    "isocenter/manifest.py": (["tests/test_manifest.py",
+    "isocenter/manifest.py": (["tests/test_the_report_and_manifest_name_each_status_policy.py",  # X14 #724: the manifest's phi_policy keys and HTML columns
+                               "tests/test_manifest.py",
                                "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the HTML manifest escapes every value
                                "tests/test_manifest_says_what_was_done.py",
                                "tests/test_a_manifest_names_the_source_file.py"], 30),
@@ -373,7 +374,8 @@ TARGETS = {
     # The survivor, the dataclass default `export_recorded: bool = False`
     # flipped to True, is equivalent: the one construction, in
     # `Session.generate_report`, passes `export_recorded=` explicitly.
-    "isocenter/reporting.py": (["tests/test_a_declared_planar_configuration_under_compression_is_read_as_0.py", "tests/test_a_colour_image_with_no_planar_configuration_is_read_interleaved.py", "tests/test_burned_in_text_with_a_text_detector.py", "tests/test_burned_in_text_reads_its_scope.py", "tests/test_burned_in_text_redacts_kinds_of_text.py", "tests/test_check_burned_in_reads_burned_in_text.py", "tests/test_redact_blanks_burned_in_text.py", "tests/test_tutorials_run.py", "tests/test_data_loss_reporting.py",
+    "isocenter/reporting.py": (["tests/test_the_report_and_manifest_name_each_status_policy.py",  # X14 #724: the PHI Status Policies line
+                                "tests/test_a_declared_planar_configuration_under_compression_is_read_as_0.py", "tests/test_a_colour_image_with_no_planar_configuration_is_read_interleaved.py", "tests/test_burned_in_text_with_a_text_detector.py", "tests/test_burned_in_text_reads_its_scope.py", "tests/test_burned_in_text_redacts_kinds_of_text.py", "tests/test_check_burned_in_reads_burned_in_text.py", "tests/test_redact_blanks_burned_in_text.py", "tests/test_tutorials_run.py", "tests/test_data_loss_reporting.py",
                                 "tests/test_private_sequence_implicit_vr.py",
                                 "tests/test_reporting.py",
                                 "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: _cell
@@ -473,7 +475,11 @@ TARGETS = {
                                   "tests/test_a_report_acts_on_the_live_graph.py",
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
-    "isocenter/io_handlers.py": (["tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/io_handlers.py": (["tests/test_an_export_summary_names_what_it_withheld.py",  # X14 #572: ExportSummary.withheld
+                                  "tests/test_a_cohort_frame_reads_the_same_after_a_reopen.py",  # X14 #737: a reopened private DS exports the same bytes
+                                  "tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: _merge builds a CS element quietly
+                                  "tests/test_an_encapsulated_document_written_without_its_document_is_said.py",  # X14 #946: ENCAPSULATED_DOCUMENT_CLASSES
+                                  "tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_worker_that_dies_names_its_task.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                                   "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056: the worker's pixel-description refusal
                                   "tests/test_a_refusal_row_holds_printable_text.py",  # #1076: _record_failure's printable reason
                                   "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: ExportError's and write_tree()'s first failure, printable
@@ -675,7 +681,8 @@ TARGETS = {
     # `isocenter\.persistence\b` (the `\b` correctly excludes
     # persistence_manager). #383 named eight; all eight are here and so
     # are 34 others, each of which the guard demands.
-    "isocenter/persistence.py": (["tests/test_a_uid_root.py", "tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_the_store_carries_its_format.py", "tests/test_what_a_vr_cannot_hold_costs_its_element.py","tests/test_a_status_and_its_policy_are_read_as_one_pair.py", "tests/test_the_store_location_advice.py","tests/test_an_edit_after_the_scan_survives_a_reopen.py", "tests/test_a_redacted_uid_is_derived_not_drawn.py", "tests/test_ingest_finds_what_anonymize_renamed.py", "tests/test_every_door_selects_patients_one_way.py", "tests/test_an_unmatched_patient_id_is_counted.py", "tests/test_a_project_secret_stays_in_its_store.py", "tests/test_a_kept_private_binary_value_keeps_its_vr.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
+    "isocenter/persistence.py": (["tests/test_a_cohort_frame_reads_the_same_after_a_reopen.py",  # X14 #737: a private DS/IS reloads as its number, or its text
+                                  "tests/test_a_uid_root.py", "tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_the_store_carries_its_format.py", "tests/test_what_a_vr_cannot_hold_costs_its_element.py","tests/test_a_status_and_its_policy_are_read_as_one_pair.py", "tests/test_the_store_location_advice.py","tests/test_an_edit_after_the_scan_survives_a_reopen.py", "tests/test_a_redacted_uid_is_derived_not_drawn.py", "tests/test_ingest_finds_what_anonymize_renamed.py", "tests/test_every_door_selects_patients_one_way.py", "tests/test_an_unmatched_patient_id_is_counted.py", "tests/test_a_project_secret_stays_in_its_store.py", "tests/test_a_kept_private_binary_value_keeps_its_vr.py", "tests/test_an_id_less_subjects_dates_are_shifted.py",
                                   "tests/test_a_nested_item_status_survives_a_reopen.py",
                                   "tests/test_a_store_keeps_its_place_when_the_process_moves.py",
                                   "tests/test_an_instance_with_no_uid_is_refused_before_the_save.py",
@@ -811,7 +818,12 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_record_the_volume_treats_as_written_is_renamed.py", "tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_an_unopenable_token_can_be_discarded.py","tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
+    "isocenter/session.py": (["tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: a Code String through export()
+                              "tests/test_an_export_summary_names_what_it_withheld.py",  # X14 #572: the withheld list in plan order
+                              "tests/test_the_report_and_manifest_name_each_status_policy.py",  # X14 #724: the manifest and report policies
+                              "tests/test_a_cohort_frame_reads_the_same_after_a_reopen.py",  # X14 #737: a MultiValue cell is a list
+                              "tests/test_an_encapsulated_document_written_without_its_document_is_said.py",  # X14 #946: the Encapsulated Document row
+                              "tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_record_the_volume_treats_as_written_is_renamed.py", "tests/test_write_tree_and_discovery_have_a_bound.py", "tests/test_a_store_row_of_the_wrong_shape_is_refused_at_open.py", "tests/test_an_unopenable_token_can_be_discarded.py","tests/test_a_late_series_of_a_passed_study_makes_no_empty_patient.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_a_scan_past_the_bound_stops_the_call.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_a_task_that_never_finishes_is_stopped.py",
                               "tests/test_a_pixel_description_that_does_not_read_is_refused_by_name.py",  # #942, #1056
                               "tests/test_a_refusal_row_holds_printable_text.py",  # #1076
                               "tests/test_the_report_and_manifest_escape_what_they_render.py",  # #1021: the export row through the session
@@ -1127,7 +1139,9 @@ TARGETS = {
     # survives: no reader, no contract -- equivalent.
     #
     # Cost: ~1.8 h of a default run as an upper bound.
-    "isocenter/entities.py": (["tests/test_an_unopenable_token_can_be_discarded.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
+    "isocenter/entities.py": (["tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: a nested item's Code String
+                               "tests/test_the_report_and_manifest_name_each_status_policy.py",  # X14 #724: the statuses' policies read for the manifest
+                               "tests/test_an_unopenable_token_can_be_discarded.py", "tests/test_a_merge_keeps_the_status_a_pass_left.py", "tests/test_the_replacement_refusal_counts_a_mixed_patient.py", "tests/test_an_export_failure_is_spelled_in_this_librarys_words.py", "tests/test_redact_skips_the_instance_that_kills_its_worker.py", "tests/test_whole_codestreams_under_one_frame_keep_frame_0.py",  # #1088: the read door
                                "tests/test_pixels_held_elsewhere_are_refused_at_ingest.py",  # #1097
                                "tests/test_a_pass_refuses_a_sop_uid_that_is_not_text.py",  # #1038: the slot a caller assigns
                                "tests/test_a_one_bit_file_keeps_its_declared_frames.py",  # #1094: a 1-bit excess keeps the declared frames

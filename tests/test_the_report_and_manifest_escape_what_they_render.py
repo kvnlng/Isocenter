@@ -240,7 +240,9 @@ def test_the_json_manifest_is_unchanged(tmp_path):
         '      "modality": "CT",\n'
         '      "manufacturer": "Acme",\n'
         '      "model_name": "M",\n'
-        '      "anonymized": false\n'
+        '      "anonymized": false,\n'
+        '      "phi_policy": null,\n'
+        '      "phi_policy_base": null\n'
         '    }\n'
         '  ]\n'
         '}')
@@ -305,6 +307,8 @@ def test_every_report_cell_is_escaped_column_by_column(tmp_path):
 MANIFEST_COLUMNS = ["patient_id", "study_instance_uid", "series_instance_uid",
                     "modality", "manufacturer", "model_name",
                     "sop_instance_uid", "file_path"]
+#: After File Path, since #724.
+POLICY_COLUMNS = ["phi_policy_base", "phi_policy"]
 
 
 def test_the_html_manifest_escapes_each_column_in_its_cell(tmp_path):
@@ -313,7 +317,8 @@ def test_the_html_manifest_escapes_each_column_in_its_cell(tmp_path):
     must reach its own cell escaped. Red if any one `esc` is dropped."""
     manifest = Manifest(
         generated_at=_hostile("generated_at"),
-        items=[ManifestItem(**{c: _hostile(c) for c in MANIFEST_COLUMNS})],
+        items=[ManifestItem(**{c: _hostile(c)
+                               for c in MANIFEST_COLUMNS + POLICY_COLUMNS})],
         project_name=_hostile("project"))
     out = tmp_path / "manifest.html"
     HTMLManifestRenderer().render(manifest, str(out))
@@ -323,12 +328,13 @@ def test_the_html_manifest_escapes_each_column_in_its_cell(tmp_path):
     def escaped(name):
         return f"&lt;{name}&gt;|\\x1b"
 
-    for name in MANIFEST_COLUMNS + ["generated_at", "project"]:
+    for name in MANIFEST_COLUMNS + POLICY_COLUMNS + ["generated_at", "project"]:
         assert f"<{name}>" not in html, name
     row = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
     cells = re.findall(r"<td>(.*?)</td>", row)
     assert cells == [escaped(c) for c in MANIFEST_COLUMNS[:-1]] + [
-        f"<code>{escaped('file_path')}</code>"], cells
+        f"<code>{escaped('file_path')}</code>"] + [
+            escaped(c) for c in POLICY_COLUMNS], cells
     assert f"<strong>Generated:</strong> {escaped('generated_at')} &bull;" in html
 
 

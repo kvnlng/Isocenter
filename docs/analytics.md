@@ -55,9 +55,12 @@ The report includes:
             - no LUT Descriptor in a LUT
             - a value the Pixel Representation names cannot hold
             - a value the unsigned default cannot hold where no Pixel Representation is declared
+        - an Encapsulated Document instance (PDF, CDA, STL, OBJ or MTL) written without its Encapsulated Document `(0042,0011)`, which is Type 1 for those classes: one row per file, from `session.export()` ([#946](https://github.com/kvnlng/Isocenter/issues/946)). Ingest does not hold a document over 65534 bytes, a rule can remove or empty it, and a source can carry none. A value-less REPLACE, as in `basic@2026c`, writes its two-byte dummy only over a document the graph holds, so a document over that size is absent under every configuration.
         - a WFDB record in which two signals would share a lead name. Each of those signals that got its name from the lead table is then written as its Code Value ([Lead names](waveforms.md#lead-names)).
 5. **Validation & Verification**: the **Grade Basis** comes first. It lists every reason this run is not `PASS`, one line each, or it states that nothing costs the run its `PASS`. Then the section gives:
     - how many `REMEDIATION_*` rows the audit trail holds
+    - how many instances have no PHI scan at their current revision
+    - **PHI Status Policies**: each policy that a current PHI status in the store was recorded under, with how many patients, studies and instances hold one, most instances first; then the policy in force. A store reopened under another configuration names the policy its statuses were recorded under, not the one in force ([#724](https://github.com/kvnlng/Isocenter/issues/724)).
     - what each `scan_pixel_content()` call in this session read and could not read
     - what each [`burned_in_text`](configuration.md#burned-in-text) pass of `redact()` in this session read under its scope, left out of scope, found and redacted, reported or left to be withheld
     - what each `export(check_burned_in=True)` under that policy read, left out of scope, found and withheld or wrote with a row
@@ -129,6 +132,8 @@ The conditions are read from the store's audit log and from the store itself. Th
 - **Unscanned data does not grade in a store that holds no PHI status.** This applies while no patient, study or instance in the store holds a recorded PHI status -- `ingest()` then `export()` with no `audit()`, a format conversion for example. In that case, the run grades `PASS` if nothing else is recorded. An unscanned instance is the absence of a measurement, not a finding. That stops once the store holds a recorded status anywhere. From then on, each patient, study or instance that holds none costs the `PASS` (condition 9). So a file ingested after a pass grades `REVIEW_REQUIRED` until `audit()` reads it, and the same file in a store nobody audited does not.
 
   Either way, section 5 says how many instances have no PHI scan at their current revision, and whether the Grade Basis counts them. So a `PASS` over data that no scan has read does not pass for a `PASS` over data that a scan cleared. The per-entity answer is `session.phi_status_summary()` and the manifest's `anonymized`.
+
+  An instance's status speaks for the elements the instance holds. A tag the export writes from the patient, study or series (Patient's Name and ID, Study Date, the Study and Series Instance UIDs) is spoken for by that owner's status. An instance can read `REMEDIATED` beside a patient that reads `IDENTIFIED`, and its file then carries the patient's value. A file is marked, and a run grades `PASS`, only when the patient's, the study's and the instance's statuses all read `REMEDIATED` or `CLEARED` (under one policy for the marker). So read an instance's status with its owners', as `anonymized` does.
 - **The scan finds what your policy names, plus Patient's Name, Patient ID and Study Date, which it always checks.** With `remove_private_tags` on, it also finds every private tag. An identifier anywhere else is not a finding, and the grade does not see it.
 - **An edit made between `audit()` and `anonymize()`** can be stamped `REMEDIATED` by the pass without any scan having read it. Such an edit then does not grade ([#752](https://github.com/kvnlng/Isocenter/issues/752)).
 - **Burned-in pixel text is not graded.** Text that `scan_pixel_content()` finds is counted in section 5 and costs no `PASS`. An instance that `scan_pixel_content()` could not read does cost the `PASS` (condition 2). So does a stored Burned In Annotation `YES`, in any letter case (a `COMPLIANCE_CHECK` row). A zone that `redact()` applied writes Burned In Annotation `NO`, so a zone-redacted image no longer costs the `PASS`. A zone applied only by `export()` leaves the attribute as the source had it, so the image still costs it. The check reads the store, not the files written, so it also counts a `YES` instance that an export's `subset` left out.
@@ -248,7 +253,7 @@ The values are the session's, as they stand when the manifest is written:
 - **A subject whose files carried no Patient ID** is listed under its key. That key is the value that `get_cohort_report()` shows in its `PatientID` column: `\no-patient-id\` followed by the subject's *source* Study Instance UID. No export writes that key.
 - **The file path** is the path as `ingest()` walked it, so it is relative when the directory you passed was relative. It is still that path after `redact()` changes an instance's pixels. The instance then no longer matches its source file, but the manifest names the file that the instance was read from. The store keeps that path, so it survives a reopen. An instance with no source file (one built in code) has `null` in JSON and an empty cell in HTML.
 
-The **HTML** manifest is one page. It holds the store file's name, when the manifest was generated, the number of instances, and a table. The table has the columns Patient ID, Study UID, Series UID, Modality, Manufacturer, Model, SOP Instance UID and File Path. It has no column for `anonymized`. Every value is written with each character that is not printable as its escape (`\x1b` for ESC), and then HTML-escaped: `<` is `&lt;`, `>` is `&gt;` and `&` is `&amp;`. So a Patient ID of `<i>PAT</i>` shows as that text, not in italics ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)). The JSON manifest writes each value as JSON does.
+The **HTML** manifest is one page. It holds the store file's name, when the manifest was generated, the number of instances, and a table. The table has the columns Patient ID, Study UID, Series UID, Modality, Manufacturer, Model, SOP Instance UID, File Path, PHI Policy Base and PHI Policy. It has no column for `anonymized`. Every value is written with each character that is not printable as its escape (`\x1b` for ESC), and then HTML-escaped: `<` is `&lt;`, `>` is `&gt;` and `&` is `&amp;`. So a Patient ID of `<i>PAT</i>` shows as that text, not in italics ([#1021](https://github.com/kvnlng/Isocenter/issues/1021)). The JSON manifest writes each value as JSON does.
 
 The **JSON** manifest is one object. The example below was written into a store named `my_project.db`, after `ingest()`, `audit()`, `anonymize()` and `export()`. Its input was pydicom's `CT_small.dcm`, and a copy of its `MR_small.dcm` with the Patient ID deleted:
 
@@ -267,7 +272,9 @@ The **JSON** manifest is one object. The example below was written into a store 
       "modality": "CT",
       "manufacturer": "GE MEDICAL SYSTEMS",
       "model_name": "RHAPSODE",
-      "anonymized": true
+      "anonymized": true,
+      "phi_policy": "v1:06c81b4c10c4d469ec7de09a430f89bb0a63f2d72dcedbd25b3cfb82f9d16a90",
+      "phi_policy_base": "floor over basic@2026c"
     },
     {
       "patient_id": "\\no-patient-id\\1.3.6.1.4.1.5962.1.2.4.20040826185059.5457",
@@ -278,7 +285,9 @@ The **JSON** manifest is one object. The example below was written into a store 
       "modality": "MR",
       "manufacturer": "TOSHIBA_MEC",
       "model_name": "MRT50H1",
-      "anonymized": true
+      "anonymized": true,
+      "phi_policy": "v1:06c81b4c10c4d469ec7de09a430f89bb0a63f2d72dcedbd25b3cfb82f9d16a90",
+      "phi_policy_base": "floor over basic@2026c"
     }
   ]
 }
@@ -295,6 +304,8 @@ An item's **`anonymized`** is `true` when two things are true. First, the last t
 - a remediation on one of them was declined in its last pass
 
 `anonymized` does not mean "`anonymize()` ran": a file the scan found clean reads `true` after `audit()` alone. It says nothing about burned-in text in the pixels, which the tag scan does not read. The series is not consulted, because the scan records no status on a series. `session.phi_status_summary()` gives the same statuses as counts.
+
+An item's **`phi_policy`** and **`phi_policy_base`** name the policy that the current PHI statuses of the instance's patient, its study and the instance itself were all recorded under: the fingerprint (`"v1:"` and 64 hex digits) and the base a person reads (`basic@2026c`, `floor over basic@2026c`, `none`, or an external profile's path). This is the policy the last scan ran under, which is not always the policy in force: a store scanned under one configuration and reopened under another names the first. Both are `null` (empty cells in HTML) when any of the three holds no current status, or the three were recorded under different policies ([#724](https://github.com/kvnlng/Isocenter/issues/724)). Since 1.1.
 
 `generate_manifest()` and its two formats are frozen at 1.0. The JSON keys, the meaning of `anonymized` and the HTML layout are documented but internal. They may change in a minor 1.x release, never in a patch release. The minor release says so in a `Breaking` CHANGELOG entry ([API stability](api/stability.md#renames-and-removals-after-10)).
 

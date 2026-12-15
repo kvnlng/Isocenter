@@ -172,7 +172,9 @@ TIER_ONE_NAMES = {
     "PhiFinding": {"entity_uid", "entity_type", "field_name", "value", "reason",
                    "tag", "patient_id", "entity", "remediation_proposal",
                    "metadata", "entity_path"},
-    "ExportSummary": {"written_uids", "failures", "written", "failed"},
+    # `withheld` since 1.1 (#572).
+    "ExportSummary": {"written_uids", "failures", "withheld", "written",
+                      "failed"},
     "IngestSummary": {"ingested", "failures", "declined", "skipped", "hidden", "failed"},
     "DiscoveryResult": {"filter", "to_zones", "to_dataframe"},
     "DicomBuilder": {"start_patient"},
@@ -995,7 +997,8 @@ def test_the_frozen_shapes_have_these_fields(tmp_path):
     assert _public_fields(type(summary)) == ["ingested", "failures", "declined", "skipped", "hidden"]
     assert hasattr(summary, "failed")
 
-    assert _public_fields(session_module.ExportSummary) == ["written_uids", "failures"]
+    assert _public_fields(session_module.ExportSummary) == [
+        "written_uids", "failures", "withheld"]
     for prop in ("written", "failed"):
         assert isinstance(getattr(session_module.ExportSummary, prop), property)
 

@@ -1382,6 +1382,20 @@ _DERIVED_PIXEL_INDEX_TAGS = frozenset({
 #: way: they are routed to the sidecar before this rule is consulted.
 BINARY_RETENTION_MAX_BYTES = 65534
 
+#: The SOP Classes of the Encapsulated Document IODs, whose module makes
+#: Encapsulated Document (0042,0011) Type 1 (PS3.3 C.24.2): PDF, CDA, STL,
+#: OBJ and MTL. A document over `BINARY_RETENTION_MAX_BYTES` is not held by
+#: ingest, so such an instance is written without it;
+#: `Session._report_documents_not_written` says so with one `WARNING` row
+#: per written instance (#946). Keeping the document is #1252.
+ENCAPSULATED_DOCUMENT_CLASSES = frozenset({
+    "1.2.840.10008.5.1.4.1.1.104.1",
+    "1.2.840.10008.5.1.4.1.1.104.2",
+    "1.2.840.10008.5.1.4.1.1.104.3",
+    "1.2.840.10008.5.1.4.1.1.104.4",
+    "1.2.840.10008.5.1.4.1.1.104.5",
+})
+
 
 #: The pixel-interpretation lookup tables, which `_retention_limit_for`
 #: keeps up to `LUT_RETENTION_MAX_BYTES` rather than
@@ -7801,7 +7815,7 @@ class ExportOutcome:
 class ExportSummary:
     """What `export(format="dicom")` wrote, and what it did not.
 
-    Both lists are in plan order (#999): the store's patient, study,
+    The three lists are in plan order (#999): the store's patient, study,
     series and instance order, which is the order of the output tree. A
     failure from a worker that died before it named its instance (keyed
     `UNKNOWN`) comes after every named one.
@@ -7819,6 +7833,14 @@ class ExportSummary:
             instance that did not reach disk, each with an audit row, in
             plan order. The instances of one replaced file share one row,
             which names them all; each is listed at its own place.
+        withheld (List[str]): The SOP Instance UID of each instance that
+            the export withheld on purpose, as held, in plan order (since
+            1.1, #572): by the pre-export scan (`check_burned_in=True`), by
+            the `burned_in_text` policy, or because `redact()` could not
+            redact it while a configured zone covers it. Each has its own
+            `WARNING` row, which says why. An instance outside `subset` or
+            `patient_ids` was not asked for and is not here. No UID here is
+            in `written_uids` or `failures`.
         written (int): Files that reached disk, counted over distinct
             UIDs. Two instances that share a UID write one file.
         failed (int): `len(failures)`.
@@ -7834,6 +7856,10 @@ class ExportSummary:
     #: `(entity_uid, details)` per instance that did not reach disk, in plan
     #: order, already audited by `_report_export_failures`.
     failures: List[Tuple[str, str]] = field(default_factory=list)
+    #: SOP Instance UID of each instance the export withheld on purpose, in
+    #: plan order, from all three gates (#572). Last, so a summary built
+    #: with two positional arguments keeps its meaning.
+    withheld: List[str] = field(default_factory=list)
     # The plan position of each entry of `failures`, kept beside it so
     # that `Session._report_export_collisions` can insert a loser at its
     # own place rather than append it (#999). None for a worker that died
@@ -8671,6 +8697,12 @@ def _verify_readback(path: str, ds, written_pixels=None,
     `None` for either means no such element was written, and that
     comparison is skipped. Nested pixel payloads such as icons are not
     compared.
+
+    It compares values, not value representations: an element is not
+    checked for the VR it was written under (#694). A long value that the
+    export writes as `UN` or `UC` (#692, #901) passes, and so does a
+    relabel by pydicom's writer; none was found over 71 of pydicom's
+    bundled test files that export.
 
     Called against the temporary file, before the rename that publishes
     it, so a raise here means the file is never delivered: the caller
@@ -15685,7 +15717,24 @@ class DicomExporter:
                                       recorded=recorded, written=encoded[0],
                                       values=len(v) if collapsed else None)
                     vr, v = encoded
-                ds.add_new(Tag(g, e), vr, v)
+                if vr == "CS":
+                    # Built with validation off (#603): a Code String is
+                    # written as the source held it (owner ruling of
+                    # 2026-10-10, kept by Q6 on #603), and `add_new` ran
+                    # pydicom's check under `reading_validation_mode` (its
+                    # `DataElement` default; `writing_validation_mode` is
+                    # never read on this path), whose
+                    # `UserWarning` for `ct` or `m` reached the terminal from
+                    # a worker process and the caller's stream from
+                    # `write_tree()` under threads, for a value nothing
+                    # changes. Not `catch_warnings`: it edits process-wide
+                    # filters and `_merge` runs on threads. CS only, so
+                    # every other VR's warning still speaks.
+                    ds.add(pydicom.DataElement(
+                        Tag(g, e), vr, v,
+                        validation_mode=pydicom.config.IGNORE))
+                else:
+                    ds.add_new(Tag(g, e), vr, v)
                 if re_vr is not None and revrs is not None:
                     revrs.append(re_vr)
                 if ds_note is not None:

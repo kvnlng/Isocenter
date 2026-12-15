@@ -288,8 +288,10 @@ runs inside `export(check_burned_in=True)`, so that call merges too.
 
 - `IngestSummary(ingested, failures, declined, skipped, hidden)` plus
   `failed`.
-- `ExportSummary(written_uids, failures)` plus `written` and `failed`.
-  `written_uids` and `failures` list instances in plan order: the
+- `ExportSummary(written_uids, failures, withheld)` plus `written` and
+  `failed`. `withheld` (since 1.1) lists the instances the export
+  withheld, in plan order (#572).
+  `written_uids`, `failures` and `withheld` list instances in plan order: the
   store's patient, study, series and instance order, which is the order
   of the output tree (#999).
   `written_uids` holds the SOP Instance UID of each written instance and

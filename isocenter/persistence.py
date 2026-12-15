@@ -666,6 +666,22 @@ _VERTICAL_VR_PARSERS = {
     'AT': int, 'FL': float, 'FD': float,
 }
 
+#: How to read back a `value_text` stored under `DS` or `IS` (#737): as
+#: the number pydicom builds from that text, holding the text as its
+#: `original_string`, which is what a live session holds for the same
+#: element. Not in `_VERTICAL_VR_PARSERS`, whose types are what the wire
+#: requires: these two are text on the wire, and the reason here is only
+#: that a reopened store reads like a live one (before #737 a private DS
+#: was a number live and text after a reopen, #662's split in the private
+#: tier). The builders are the JSON tier's own (`_json_tagged_value`), with
+#: validation off, so a source's non-conformant text still builds. Text
+#: that builds no number (a REPLACE's `ANONYMIZED` over a DS whose VR is
+#: still recorded) is kept as text, as `''` and non-ASCII text are.
+_VERTICAL_TEXT_NUMBERS = {
+    'DS': lambda text: DSfloat(text, validation_mode=pydicom_config.IGNORE),
+    'IS': lambda text: IS(text, validation_mode=pydicom_config.IGNORE),
+}
+
 
 #: What the store's JSON tier holds as one value (#775). `bool`, `IS`,
 #: `DSfloat` and `ISfloat` are `int` and `float` subclasses. A `dict` is
@@ -831,7 +847,9 @@ def _vertical_atom_value(vr: str, text: Optional[str]) -> Any:
 
     Returns:
         None for NULL; an `int` or `float` for the VRs in
-        `_VERTICAL_VR_PARSERS` when the text parses; the text otherwise.
+        `_VERTICAL_VR_PARSERS` when the text parses; a `DSfloat` or `IS`
+        holding the text for `DS` and `IS` when the text is ASCII and
+        builds one (`_VERTICAL_TEXT_NUMBERS`, #737); the text otherwise.
     """
     if text is None:
         # Behaviour-equivalent to falling through, and written anyway.
@@ -843,6 +861,23 @@ def _vertical_atom_value(vr: str, text: Optional[str]) -> Any:
         # exception handler documented for something else would make
         # the arm's own comment false.
         return None
+    builder = _VERTICAL_TEXT_NUMBERS.get(vr)
+    if builder is not None:
+        # `''` is a zero-length value, not a number: kept as the text,
+        # which is how the source's empty element reads live too.
+        if text == '':
+            return text
+        # Non-ASCII text is no DS or IS (PS3.5 6.2 allows digits, signs,
+        # `.`, `E`/`e` and space), but `float()` reads a fullwidth or
+        # Arabic-Indic digit and `DSfloat` strips a trailing NBSP, so a
+        # number would be built of it and the text lost on the way out.
+        # Kept as the text, as the live session held it (review of X14).
+        if not text.isascii():
+            return text
+        try:
+            return builder(text)
+        except (TypeError, ValueError, OverflowError):
+            return text
     parser = _VERTICAL_VR_PARSERS.get(vr)
     if parser is None:
         return text
@@ -3823,9 +3858,12 @@ class SqliteStore:
         VM > 1) **except** where `value_rep` names a VR whose values are not text
         on the wire: `US`, `UL`, `FL` and their siblings come back as numbers,
         because pydicom refuses a `str` for them at write time
-        (`_VERTICAL_VR_PARSERS`). Nothing is inferred from the text: the VR the
-        source file gave decides, and a tag stored under `"UN"` (every private
-        element of an Implicit VR source) reloads as text.
+        (`_VERTICAL_VR_PARSERS`). `DS` and `IS` come back as the `DSfloat` or
+        `IS` their text builds, holding that text, as a live session holds
+        them (#737); text that builds none, and `''`, stays text. Nothing is
+        inferred from the text: the VR the source file gave decides, and a tag
+        stored under `"UN"` (every private element of an Implicit VR source)
+        reloads as text.
 
         An element's VR and count are read off its first row. A count of `0`
         over the placeholder row is an empty list; `n >= 1` is a list even at

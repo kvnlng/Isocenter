@@ -30,6 +30,8 @@ ITEM_KEYS = {
     "patient_id", "study_instance_uid", "series_instance_uid",
     "sop_instance_uid", "file_path", "modality", "manufacturer",
     "model_name", "anonymized",
+    # Since 1.1 (#724).
+    "phi_policy", "phi_policy_base",
 }
 ROOT_KEYS = {"generated_at", "project_name", "total_files", "items"}
 
