@@ -90,9 +90,10 @@ def scan_worker(args):
 
     Args:
         args (tuple): Exactly `(patient, config_source, remove_private,
-            project_secret)`: the `Patient` to scan, the PHI policy as a
-            mapping of tag to rule, whether private tags are swept, and
-            the store's project secret, which has no default.
+            project_secret, uid_root)`: the `Patient` to scan, the PHI
+            policy as a mapping of tag to rule, whether private tags are
+            swept, the store's project secret, which has no default, and
+            the configuration's `uid_root` (#858), None when absent.
 
     Returns:
         List[PhiFinding]: The findings, each with `entity` set to None so
@@ -109,11 +110,14 @@ def scan_worker(args):
     # patient". There is no default for the same reason -- a worker handed
     # no secret raises at the first pseudonym it has to mint rather than
     # falling back to an unkeyed one.
-    patient, config_source, remove_private, project_secret = args
+    # The root (#858) is the fifth element, None for `2.25.`. It is no
+    # secret, so it rides the task; exactly five, so a caller that forgot
+    # it fails here rather than scanning under another root.
+    patient, config_source, remove_private, project_secret, uid_root = args
     if not isinstance(patient, Patient):
         raise TypeError(
             f"scan_worker expects (Patient, config_source, remove_private, "
-            f"project_secret); got a {type(patient).__name__} first")
+            f"project_secret, uid_root); got a {type(patient).__name__} first")
 
     # The policy itself, never a path: `audit()` resolves it in the
     # parent, and a worker reading a file would read it a second, weaker
@@ -123,7 +127,8 @@ def scan_worker(args):
                         f"to rule; got a {type(config_source).__name__}")
     inspector = PhiInspector(config_tags=config_source,
                              remove_private_tags=remove_private,
-                             project_secret=project_secret)
+                             project_secret=project_secret,
+                             uid_root=uid_root)
 
     findings = inspector.scan_patient(patient)
 
@@ -3855,7 +3860,8 @@ class DicomSession:
                         sidecar_manager=self.store_backend.sidecar,
                         store_backend=self.store_backend,
                         on_executor_broken=broken.append,
-                        on_linked=lambda: linked.append(1))
+                        on_linked=lambda: linked.append(1),
+                        uid_root=self._uid_root())
         except BaseException as exc:
             # After both blocks have exited, where the save of a
             # completed ingest runs: never inside the pass-lock. The
@@ -3924,6 +3930,40 @@ class DicomSession:
     # CONFIGURATION
     # =========================================================================
 
+    def _uid_root(self) -> Optional[str]:
+        """The root replacement UIDs are minted under (#858), or None.
+
+        Judged at every use by the loader's rule
+        (`config_manager.uid_root_in_force`), so a root assigned by hand
+        that the loader would refuse is refused before anything is minted
+        under it.
+
+        Returns:
+            Optional[str]: The root without a trailing period.
+
+        Raises:
+            ValueError: For a root the loader refuses.
+        """
+        return config_manager.uid_root_in_force(
+            self.configuration.uid_root, "session.configuration")
+
+
+    def _uid_roots(self, secret, *keyed) -> tuple:
+        """The roots a replaced UID may be held under (#858, owner ruling
+        R2 on X13a): the configuration's `uid_root`, None for `2.25.`, and
+        every root this store already minted some of `keyed`'s UIDs under.
+
+        Args:
+            secret: The project secret, or falsy.
+            *keyed: Collections (mappings or sets) whose keys are UIDs the
+                graph holds.
+
+        Returns:
+            tuple: The roots, the one in force first.
+        """
+        from .privacy import _minted_roots  # pylint: disable=import-outside-toplevel
+        uids = [uid for collection in keyed for uid in collection]
+        return (self._uid_root(), None, *_minted_roots(uids, secret))
     def load_config(self, config_file: str):
         """
         Load a configuration file as the session's configuration.
@@ -3956,8 +3996,8 @@ class DicomSession:
         # session already had. The loader validates every shape it
         # returns, so the prints below cannot fail after the assignments
         # either and leave half of a failed file in the session.
-        (tags, rules, jitter, remove_private,
-         base, burned_in_text) = ConfigLoader.load_unified_config(config_file)
+        ((tags, rules, jitter, remove_private, base, burned_in_text),
+         uid_root) = ConfigLoader._load_parts(config_file)
 
         self.configuration.phi_tags = tags
         self.configuration.rules = rules
@@ -3966,6 +4006,9 @@ class DicomSession:
         # On every load, None included: a policy left from an earlier file
         # would OCR a store whose file never asked for it (#1108).
         self.configuration.burned_in_text = burned_in_text
+        # On every load, None included: a root left from an earlier file
+        # would mint under a root this file never named (#858).
+        self.configuration.uid_root = uid_root
         self.configuration.config_path = config_file
         # Both, on every load: the floor and `none` both leave
         # `privacy_profile` at None, and a flag set only when true would
@@ -4355,12 +4398,14 @@ class DicomSession:
         # store changed by a call that did nothing. Read from the
         # store rather than held on the session, so no session can hold a
         # stale one. Workers get it by value in their tuple.
+        uid_root = self._uid_root()
         project_secret = self.store_backend._project_secret_for_use()
 
         # Uses IsocenterConfiguration derived tags
         inspector = PhiInspector(config_tags=tags_to_use,
                                  remove_private_tags=self.configuration.remove_private_tags,
-                                 project_secret=project_secret)
+                                 project_secret=project_secret,
+                                 uid_root=uid_root)
         if not inspector.phi_tags:
             # Reachable only when a config said `privacy_profile: none`
             # and listed no tags: a session with no config applies the
@@ -4382,7 +4427,7 @@ class DicomSession:
             light_p = self._make_lightweight_copy(p)
             worker_args.append((light_p, tags_to_use,
                                 self.configuration.remove_private_tags,
-                                project_secret))
+                                project_secret, uid_root))
 
         # The time bound (#673, stage 2; owner ruling Q3 on X4). One task is
         # one patient, on `run_parallel`'s own process pool, where one
@@ -7954,9 +7999,12 @@ class DicomSession:
         # store that lost the one its dates or UIDs were derived under.
         # After the refusal above, which changes nothing, and before the
         # pass-lock and any task.
-        project_secret = self.store_backend._project_secret_for_use(diagnose=False)
+        uid_root = self._uid_root()
+        project_secret = self.store_backend._project_secret_for_use(
+            diagnose=False)
 
         service = RedactionService(self.store, self.store_backend)
+        service.uid_root = uid_root
         try:
             # The pass-lock, shared, held from before the first
             # worker can call `regenerate_uid()` until after
@@ -8552,7 +8600,8 @@ class DicomSession:
                 task["pass_keys"] = list(task["pass_keys"]) + [_BURNED_IN_TEXT_PASS]
             task["frame_boxes"] = boxes
             task["config_hash"] = config_hash
-            task["new_sop_uid"] = _redacted_uid_for(inst, config_hash, secret)
+            task["new_sop_uid"] = _redacted_uid_for(inst, config_hash, secret,
+                                                    self._uid_root())
             entry["task_hash"] = config_hash
             entry["hash_before"] = inst.attributes.get("_ISOCENTER_REDACTION_HASH")
         return tasks
@@ -9144,12 +9193,14 @@ class DicomSession:
         # lost its secret has to refuse before anything is shifted.
         # `diagnose=False` because the audit that produced these findings
         # already wrote its notices.
+        uid_root = self._uid_root()
         project_secret = self.store_backend._project_secret_for_use(
             diagnose=False)
         remediator = RemediationService(
             store_backend=self.persistence_manager.store_backend,
             date_jitter_config=self.configuration.date_jitter,
             project_secret=project_secret,
+            uid_root=uid_root,
         )
 
         # What `audit()` put on this report: the policy it scanned
@@ -10340,13 +10391,12 @@ class DicomSession:
         # and a `force=True` second one still names nothing, and is counted.
         # The source map widens what a value names, never `held`: a UID no
         # instance here was ever ingested under stays unknown.
+        #
+        # Every root the store minted under, not only the one in force
+        # (owner ruling R2 on X13a): a subset taken under one root names
+        # the same instances after the configuration names another.
         secret = self.store_backend._project_secret_if_present()
-        if secret:
-            from .privacy import _replacement_uid_for  # pylint: disable=import-outside-toplevel
-            replacement = lambda uid: _replacement_uid_for(uid, secret)  # noqa: E731
-        else:
-            replacement = None
-        held, moved = set(), {}
+        held, sources = set(), []
         for patient in self.store.patients:
             held.add(patient.patient_id)
             for study in patient.studies:
@@ -10357,14 +10407,22 @@ class DicomSession:
                         current = instance.sop_instance_uid
                         held.add(current)
                         source = instance.attributes.get(SOURCE_SOP_UID_ATTR)
-                        if not source or source == current:
-                            continue
-                        # A set per key: a hand-built graph can give two
-                        # instances one source, and both are named.
-                        moved.setdefault(source, set()).add(current)
-                        if replacement is not None:
-                            moved.setdefault(replacement(source),
-                                             set()).add(current)
+                        if source and source != current:
+                            sources.append((source, current))
+        if secret:
+            from .privacy import _replacement_uids_for  # pylint: disable=import-outside-toplevel
+            roots = self._uid_roots(secret, held)
+            replacements = lambda uid: _replacement_uids_for(uid, secret, roots)  # noqa: E731
+        else:
+            replacements = None
+        moved = {}
+        for source, current in sources:
+            # A set per key: a hand-built graph can give two instances one
+            # source, and both are named.
+            moved.setdefault(source, set()).add(current)
+            if replacements is not None:
+                for replaced in replacements(source):
+                    moved.setdefault(replaced, set()).add(current)
 
         def names_of(value):
             """The UIDs one subset value may stand for.
@@ -10377,8 +10435,8 @@ class DicomSession:
                 Instance UID of each instance moved off either.
             """
             names = {value}
-            if replacement is not None and value:
-                names.add(replacement(value))
+            if replacements is not None and value:
+                names.update(replacements(value))
             for name in tuple(names):
                 names |= moved.get(name, set())
             return names
@@ -11247,6 +11305,7 @@ class DicomSession:
                         top.add(id(inst))
                         instances.append(inst)
         items = None
+        uid_roots = None  # read on the first owner finding (#858, R2)
         resolved, gone = [], set()
         for finding in findings:
             proposal, entity = finding.remediation_proposal, finding.entity
@@ -11261,8 +11320,11 @@ class DicomSession:
                     resolved.append(finding)
                     continue
             else:
+                if uid_roots is None:
+                    uid_roots = self._uid_roots(secret, by_study, by_series)
                 candidates = self._owner_candidates(finding, by_pid, by_study,
-                                                    secret, by_series)
+                                                    secret, by_series,
+                                                    uid_roots)
             unique = {id(c): c for c in candidates}
             if id(entity) in unique:
                 resolved.append(finding)
@@ -11291,7 +11353,8 @@ class DicomSession:
         return resolved, frozenset(gone)
 
     @staticmethod
-    def _owner_candidates(finding, by_pid, by_study, secret, by_series=None) -> list:
+    def _owner_candidates(finding, by_pid, by_study, secret, by_series=None,
+                          uid_roots=(None,)) -> list:
         """The live `Patient`, `Study` or `Series` objects a finding's address names.
 
         A patient under its `entity_uid`, under this store's keyed pseudonym
@@ -11306,6 +11369,10 @@ class DicomSession:
             secret (bytes): This store's project secret, for the pseudonym and
                 UID lookups.
             by_series (dict, optional): Series Instance UID to series.
+            uid_roots (tuple, optional): The roots to look a replaced UID
+                up under (#858): None for `2.25.`, the configuration's
+                `uid_root`, and every root the store minted under
+                (`Session._uid_roots`).
 
         Returns:
             list: The candidates; empty for any other entity type.
@@ -11319,7 +11386,7 @@ class DicomSession:
         # (`tests/test_packaging_contract.py` cites one by number).
         from .entities import JITTER_SCHEME_UNKEYED  # pylint: disable=import-outside-toplevel
         from .privacy import (  # pylint: disable=import-outside-toplevel
-            _replacement_id_for, _replacement_uid_for, _unkeyed_replacement_id_for)
+            _replacement_id_for, _replacement_uids_for, _unkeyed_replacement_id_for)
 
         uid = finding.entity_uid
         if finding.entity_type == "Patient":
@@ -11338,7 +11405,8 @@ class DicomSession:
             return []
         candidates = list(owners.get(uid, ()))
         if uid and secret:
-            candidates += owners.get(_replacement_uid_for(uid, secret), ())
+            for replaced in _replacement_uids_for(uid, secret, uid_roots):
+                candidates += owners.get(replaced, ())
         return candidates
 
     def _status_bearers(self):
@@ -11558,11 +11626,14 @@ class DicomSession:
                 for study in patient.studies:
                     by_study.setdefault(study.study_instance_uid, []).append(study)
         targets = {}
+        uid_roots = (self._uid_roots(secret, by_study) if by_study
+                     else (self._uid_root(), None))
         for f in removes:
             target = None
             if f.entity_type in ("Patient", "Study"):
                 unique = {id(c): c for c in
-                          self._owner_candidates(f, by_pid, by_study, secret)}
+                          self._owner_candidates(f, by_pid, by_study, secret,
+                                                 uid_roots=uid_roots)}
                 if id(f.entity) in unique:
                     target = f.entity
                 elif len(unique) == 1:

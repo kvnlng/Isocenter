@@ -5159,7 +5159,7 @@ def _linkage_rows(uid, meta, linked_under_id_less) -> List[Dict[str, Any]]:
     return rows
 
 
-def _held_under(held, uid, secret):
+def _held_under(held, uid, secret, roots=(None,)):
     """The key `held` files `uid`'s entity under.
 
     A Study or Series `anonymize()` renamed is keyed on its replacement,
@@ -5170,11 +5170,14 @@ def _held_under(held, uid, secret):
         held: The keys already held (a mapping or set).
         uid (str): The UID the file carries.
         secret: The project secret, or falsy when there is none.
+        roots: The roots to try (#858): the configuration's `uid_root`,
+            None for `2.25.`, and every root the store already minted
+            under (`privacy._minted_roots`).
 
     Returns:
-        str: `uid` itself when held; its replacement under `secret` when
-        that is held; otherwise `uid`, so a new entity is created under
-        the UID the file carries.
+        str: `uid` itself when held; its first replacement under `secret`
+        and one of `roots` that is held; otherwise `uid`, so a new entity
+        is created under the UID the file carries.
     """
     # Without this the file would make a second Study under the source UID,
     # and the next `anonymize()` would give it the first's UID, which the
@@ -5183,9 +5186,15 @@ def _held_under(held, uid, secret):
     # (`NO_PATIENT_ID_PREFIX`), so it is found by the file's own UID.
     if uid in held or not secret:
         return uid
-    from .privacy import _replacement_uid_for  # pylint: disable=import-outside-toplevel
-    replaced = _replacement_uid_for(uid, secret)
-    return replaced if replaced in held else uid
+    #
+    # Every root, not only the one in force (owner ruling R2 on X13a): a
+    # study renamed under one root and joined by a file ingested after the
+    # configuration named another would otherwise split in two.
+    from .privacy import _replacement_uids_for  # pylint: disable=import-outside-toplevel
+    for replaced in _replacement_uids_for(uid, secret, roots):
+        if replaced in held:
+            return replaced
+    return uid
 
 
 def _held_by_another_patient(owner, meta, secret) -> bool:
@@ -6273,7 +6282,7 @@ class DicomImporter:
     @staticmethod
     def import_files(file_paths: List[str], store: DicomStore, executor=None,
                      sidecar_manager=None, store_backend=None,
-                     on_executor_broken=None, on_linked=None):
+                     on_executor_broken=None, on_linked=None, uid_root=None):
         """
         Parses a list of files or directories. Recurses into directories to find all files.
 
@@ -6299,6 +6308,9 @@ class DicomImporter:
                 counts with it, so that an ingest that raises can tell
                 whether it linked anything to save (#666). It should only
                 record.
+            uid_root (optional): The configuration's `uid_root` (#858): a
+                study or series this store renamed is found again under
+                the replacement minted under it.
 
         Returns:
             IngestSummary: what reached the graph and what did not. A
@@ -6499,6 +6511,12 @@ class DicomImporter:
         uid_secret = (store_backend._project_secret_if_present()
                       if hasattr(store_backend, "_project_secret_if_present")
                       else None)
+        # The roots a renamed study or series may be held under: the one
+        # in force, `2.25.`, and each the store already minted under
+        # (#858, owner ruling R2). Read once; ingest mints nothing.
+        from .privacy import _minted_roots  # pylint: disable=import-outside-toplevel
+        uid_roots = (uid_root, None, *_minted_roots(
+            [*study_map, *series_map], uid_secret))
 
         # The sidecar gate for sites 1-3 below. Every frame this loop
         # appends is written under it, per result, so no append can land
@@ -6814,7 +6832,8 @@ class DicomImporter:
                     # the linkage block's below, read early; `held` is not
                     # touched. The row names the file and the instance,
                     # never a Patient ID, as no linkage row does.
-                    shared_sid = _held_under(study_map, meta['sid'], uid_secret)
+                    shared_sid = _held_under(study_map, meta['sid'], uid_secret,
+                                             uid_roots)
                     if (shared_sid in study_map and _held_by_another_patient(
                             study_owner.get(shared_sid), meta, uid_secret)):
                         detail = (
@@ -7348,8 +7367,10 @@ class DicomImporter:
                     #
                     # Step 1: prepare.
                     pid = meta['pid']
-                    sid = _held_under(study_map, meta['sid'], uid_secret)
-                    ser_id = _held_under(series_map, meta['ser_id'], uid_secret)
+                    sid = _held_under(study_map, meta['sid'], uid_secret,
+                                      uid_roots)
+                    ser_id = _held_under(series_map, meta['ser_id'],
+                                         uid_secret, uid_roots)
 
                     # Patient, after the study is looked up: a file
                     # with no Patient ID joins the patient holding its
@@ -13787,15 +13808,18 @@ def _refuse_a_number_as_text(vr, value):
 #: above U+00FF fails the whole write under each of these. Not `_TEXT_VRS`:
 #: under LO, LT, PN, SH, ST, UC and UT pydicom encodes by the character set
 #: and writes `?` for what it cannot encode (#1212, not this gate's).
-#: Not DS and IS either, though pydicom writes them in ISO 8859-1 too: a
-#: `str` of non-ASCII Unicode digits (fullwidth U+FF11, Arabic-Indic
-#: U+0661) is a number to Python's `Decimal` and `int`, so neither
-#: configuration door refuses it, and it still fails the whole file, now
-#: in the backstop's words (`pydicom's writer refused 0018,0050`; review
-#: of X6, round 1). Whether it should cost only its element is an owner
-#: call, not made here; adding DS or IS to this table is that call.
-_ENCODED_AS_LATIN_1_VRS = frozenset({"AE", "AS", "CS", "DA", "DT", "TM",
-                                     "UI", "UR"})
+#: DS and IS joined by owner ruling of 2026-11-30 (#1217 (b)): a `str` of
+#: non-ASCII Unicode digits (fullwidth U+FF11, Arabic-Indic U+0661) is a
+#: number to Python's `Decimal` and `int`, and failed the whole file in
+#: the backstop's words (`pydicom's writer refused 0018,0050`); it now
+#: costs its element. Both configuration doors refuse such a value at load
+#: since 2.1 (`config_manager._refused_number_text`), so this is reached by
+#: `set_attr`, a pass writing a caller's value, and a private element
+#: recorded under DS or IS. Text at or below U+00FF that is not ASCII is
+#: the fit gates' (`_ds_text_that_fits`, `_is_value_that_fits`), which run
+#: after this one.
+_ENCODED_AS_LATIN_1_VRS = frozenset({"AE", "AS", "CS", "DA", "DS", "DT",
+                                     "IS", "TM", "UI", "UR"})
 
 
 def _holds_only_latin_1(text: str) -> bool:
@@ -13841,8 +13865,8 @@ def _refuse_text_the_file_cannot_encode(vr, value):
     #   tags (the store then holds `bytes`, X5's ruling Q2), and by a
     #   configuration's REPLACE value on a private element recorded under
     #   one of these VRs (Q8). Not by a configuration on a standard tag
-    #   under these eight: both loaders refuse such a value (they do not
-    #   under DS and IS, which are not in the table; see its comment).
+    #   under these ten: both loaders refuse such a value (under DS and IS
+    #   since 2.1, #1217; see the table's comment).
     #   Not by a source file that states the dictionary's VR: pydicom
     #   reads these VRs as ISO 8859-1, so the text it hands back always
     #   re-encodes.
@@ -14060,6 +14084,13 @@ def _refuse_what_names_no_tag(atom):
 _DS_MAX = 16
 
 
+def _not_number_text(vr_words: str) -> ValueError:
+    """The fit gates' refusal of a `str` that is not ASCII (#1217 (c)):
+    the VR in words, never the value."""
+    return ValueError(f"a str holding a character outside ASCII is not "
+                      f"{vr_words} text")
+
+
 def _ds_text_that_fits(value):
     """`value` with every caller's float or text spelled in 16 characters or fewer (#723, #898).
 
@@ -14077,7 +14108,8 @@ def _ds_text_that_fits(value):
       (`'0.30000000000000'`).
 
     A non-finite number has no DS spelling and raises, and so does a long
-    `str` that names no number.
+    `str` that names no number, and a `str` holding a character outside
+    ASCII (#1217): its message names the VR, never the value.
 
     Args:
         value: The value about to be written under DS.
@@ -14088,9 +14120,10 @@ def _ds_text_that_fits(value):
         which case `value` is returned unchanged.
 
     Raises:
-        ValueError: A non-finite float, or a long `str` that is not a finite
-            number. Raised inside `_merge`'s per-element `try`, so it
-            becomes that element's `DATA_LOSS` row.
+        ValueError: A non-finite float, a long `str` that is not a finite
+            number, or a `str` that is not ASCII. Raised inside `_merge`'s
+            per-element `try`, so it becomes that element's `DATA_LOSS`
+            row.
     """
     # `original_string` is the exemption that keeps every source value as
     # the file wrote it: pydicom keeps it on a DS it reads, #662's tagged
@@ -14106,6 +14139,14 @@ def _ds_text_that_fits(value):
     # `'0.10000000000000001'` parses to the float 0.1, which is written
     # `'0.1'`; the floats are equal and the numbers are not, so a float
     # comparison would call the rewrite exact and say nothing.
+    #
+    # Not ASCII (#1217 (c), owner ruling 2026-11-30): the encode gate above
+    # takes a character over U+00FF; one at or below it (`'1.5²'`, `'½'`)
+    # reached pydicom, which lost the element in Python's words, quoting
+    # the value ("could not convert string to float: '1.5²'"), or, for a
+    # trailing NBSP, wrote the number without it. Not "not a number": an
+    # ASCII non-number keeps its path. No `item!r` here, though the raises
+    # below quote theirs: a set value may be an identifier.
     changes = []
 
     def fit(item, number, exact_against):
@@ -14133,6 +14174,8 @@ def _ds_text_that_fits(value):
 
     def one(item):
         if isinstance(item, str):
+            if not item.isascii():
+                raise _not_number_text("Decimal String")
             return one_text(item)
         if not isinstance(item, float) or getattr(item, "original_string", None):
             return item
@@ -14218,14 +14261,17 @@ def _is_value_that_fits(value):
         rounded value, and is empty when nothing was rounded.
 
     Raises:
-        ValueError: A non-finite number, or one outside IS's range after
-            rounding. Raised inside `_merge`'s per-element `try`, so it
+        ValueError: A non-finite number, one outside IS's range after
+            rounding, or a `str` that is not ASCII (#1217). Raised inside `_merge`'s per-element `try`, so it
             becomes that element's `DATA_LOSS` row: clamping would write a
             number with no relation to the one set.
     """
-    # Numbers only, never `str`: a configuration writes strings, and a
-    # range check on one would change what a loaded file exports, a
-    # `CONFIG_VERSION` minor (#762). `original_string` is #723's exemption:
+    # Numbers only, never an ASCII `str`: a range check on text set here
+    # would change what a `set_attr` exports, and #920's range check on a
+    # configuration's text is made at the configuration's doors since 2.1
+    # (`config_manager._refused_number_text`). A `str` that is not ASCII is
+    # refused (#1217 (c)), as `_ds_text_that_fits` refuses it, naming the
+    # VR and never the value. `original_string` is #723's exemption:
     # a source IS is the file's statement, live and across a reopen.
     # `bool` is excluded to say that `True` is not a number set here; it is
     # equivalent today, since `True == 1` passes through unchanged, and no
@@ -14233,6 +14279,8 @@ def _is_value_that_fits(value):
     changes = []
 
     def one(item):
+        if isinstance(item, str) and not item.isascii():
+            raise _not_number_text("Integer String")
         if (not isinstance(item, numbers.Real) or isinstance(item, (bool, str))
                 or getattr(item, "original_string", None)):
             return item

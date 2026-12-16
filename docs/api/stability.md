@@ -934,6 +934,11 @@ names both spellings
   [Configuration](../configuration.md#burned-in-text) page documents the
   file key and what each action does. The attribute's name and shape
   are not frozen.
+- **`IsocenterConfiguration.uid_root`**, the root a configuration file
+  names for this project's replacement UIDs (a string without a trailing
+  period, or `None` for `2.25.`), as `load_config()` sets it. The
+  [Configuration](../configuration.md#uid-root) page documents the file
+  key. The attribute's name is not frozen.
 - **`profiles.FLOOR_POLICY`**, the name the floor policy is held under.
   What the floor *contains* is frozen (above). The name is not.
 - **`entities` helpers** `clone_sequences`, `exported_patient_id`,

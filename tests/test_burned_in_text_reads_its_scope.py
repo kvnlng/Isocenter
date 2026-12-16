@@ -601,7 +601,8 @@ def _md5(key):
 #: Literal hashes of `_burned_in_text_policy_hash`, each md5 over the
 #: sorted-key JSON of `{"boxes": 2, "detector": str, "min_confidence":
 #: float, "target": "any" | sorted kinds, "zones": sorted}`, plus `"kinds":
-#: 1` under a narrowed target (#1121, PR B) and `"crop_read": 1` under
+#: 2` under a narrowed target (#1121, PR B; 2 since #1151's pixel arm for
+#: `ids`, which moved both narrowed rows) and `"crop_read": 1` under
 #: `detector: db` with a narrowed target (PR C), recomputed by hand when
 #: pinned. Red when a key is added, renamed or reordered without a
 #: decision. `names_by`, the detector's model and its OpenCV version are
@@ -618,13 +619,13 @@ _PINNED_POLICY_HASHES = [
      "6557fe509d866a72bfe34dfd36667cc8"),
     (({"action": "redact", "scope": "all", "detector": "tesseract",
        "min_confidence": 80, "target": ["names", "dates"]}, []),
-     "642fd151cacf74f10b0cd9a5b9fd6181"),
+     "2f921ec3f693e42dbd82fe2d20a4eb7f"),
     (({"action": "redact", "scope": "all", "detector": "db",
        "min_confidence": 80, "target": "any"}, []),
      "d3cdd351cecd12282665a5f90daf4ff5"),
     (({"action": "redact", "scope": "all", "detector": "db",
        "min_confidence": 80, "target": ["names", "dates"]}, []),
-     "c5b171a3869a18df021a760b364923ed"),
+     "556387b01050bfe65eb535be275a16a2"),
 ]
 
 

@@ -88,7 +88,7 @@ def test_the_7_line_file_saves_small(tmp_path):
     saved = yaml.safe_load(text)
     assert saved["privacy_profile"] == "basic@2026c"
     assert list(saved["phi_tags"]) == ["0008,0080"]
-    assert saved["version"] == "2.0"
+    assert saved["version"] == "2.1"
     assert len(text.splitlines()) < 40, text
 
 
@@ -193,7 +193,8 @@ def test_a_rule_the_base_supplies_cannot_be_saved_away(tmp_path, text, base):
 @pytest.mark.parametrize("declared", ['version: "2.0"\n', ""])
 def test_save_writes_the_schema_version(tmp_path, declared):
     """Every saved file has a `version` line, and it is the schema's,
-    because what `save()` writes is 2.0 content by construction. The literal, not
+    because what `save()` writes is this library's content by construction
+    (2.1 since X13a, #858). The literal, not
     `CONFIG_VERSION`: `test_config_schema_version.py` covers the writer
     reading the constant. Kills the line dropped, an unquoted float, and
     the declared string copied through."""
@@ -202,7 +203,7 @@ def test_save_writes_the_schema_version(tmp_path, declared):
         session.load_config(str(path))
         session.configuration.save()
     version = _parsed(path)["version"]
-    assert version == "2.0"
+    assert version == "2.1"
     assert isinstance(version, str)
 
 

@@ -68,8 +68,15 @@ from test_config_schema_version import SCHEMA_BY_VERSION
 #: Description cut at 64 inside a name and two TEXT items, and its Text
 #: Value rule every kind that needs no model (the earlier inputs did not
 #: move: the digest held with the new SCRUB alone).
+#: The 2.1 row (X13a, unreleased) was measured with a `uid_root` scenario
+#: added (#858); the earlier scenarios give 2.0's digest unchanged under
+#: 2.1, because #1217 and #920 change what loads and what is exported,
+#: neither of which the digest sees. Re-measured when the review of X13a
+#: moved the scenario's root into the 2.999 example arc (owner ruling R3).
+#: X13b re-measures this row (owner ruling Q16 A: one unreleased 2.1).
 BEHAVIOUR_BY_VERSION = {
     "2.0": "94baafad5460ea40d6926528552c42270aa4fb97ce7a3efea29d1cda169834d1",
+    "2.1": "53d4e232a4fb2c54d836b73306ad5167492aaa3855f091f966a8bef6f712efe8",
 }
 
 #: A literal copy of the rows a release has shipped; never
@@ -260,6 +267,14 @@ def _scratch_repo(root, released_hex, *tags):
     copy = repo / _THIS_FILE
     copy.parent.mkdir(parents=True)
     text = (_ROOT / _THIS_FILE).read_text(encoding="utf-8")
+    # A released copy holds no row its release had not shipped (an
+    # unreleased minor's, such as X13a's 2.1): at a final tag every
+    # working row is in `SHIPPED_BEHAVIOUR` too.
+    for version, hexed in BEHAVIOUR_BY_VERSION.items():
+        if version not in SHIPPED_BEHAVIOUR:
+            line = f'    "{version}": "{hexed}",\n'
+            assert text.count(line) == 1, line
+            text = text.replace(line, "")
     pinned = BEHAVIOUR_BY_VERSION["2.0"]
     assert text.count(f'"2.0": "{pinned}"') == 2
     copy.write_text(text.replace(f'"2.0": "{pinned}"', f'"2.0": "{released_hex}"'),

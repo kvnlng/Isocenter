@@ -190,23 +190,74 @@ def _in_a_decimal(line: str, start: int, end: int) -> bool:
             or (end + 1 < len(line) and line[end] == "." and line[end + 1].isdigit()))
 
 
+#: Inside a `_`-token read from pixels, a part that is all digits once
+#: folded, of this many or more, or a run of `ID_MIN_DIGITS` digits, keeps
+#: the token an identifier (#1151): `ACC_2024_0001`, `SUBJ_A48261`.
+ID_MIN_DIGIT_PART_IN_PIXELS = 4
+_DIGIT_RUN_IN_PIXELS = re.compile(r"[0-9]{%d,}" % ID_MIN_DIGITS)
+_ASCII_DIGITS = frozenset("0123456789")
+
+
+def _pixel_token_released(run: str) -> bool:
+    """Whether the pixel arm releases `run`, a `_`-token the first rule
+    takes (#1151): no part (split on `-` and on `_`), once its OCR
+    confusables are folded, is all digits of `ID_MIN_DIGIT_PART_IN_PIXELS`
+    or more or holds a run of `ID_MIN_DIGITS` digits, and the token holds
+    no SSN shape and no `ID_MIN_RUN_IN_TOKEN` consecutive digits (#1146's
+    exceptions)."""
+    # `_CONFUSABLES` folds upper-case O, I, S, B and lower-case o, l (and
+    # `|`); lower-case b and s are not folded, or `b1000` would read as
+    # `81000`. Folded per part, so `SUBJ_48261S` is `482615`, taken.
+    if "_" not in run or _ID_IN_TOKEN.search(run) is not None:
+        return False
+    # Split on `-` too (owner ruling R4 on X13a): split on `_` alone,
+    # `ACC-2024-0001_1` was one part holding letters and released.
+    for part in re.split(r"[-_]", run):
+        folded = part.translate(_CONFUSABLES)
+        if ((folded.isdigit() and len(folded) >= ID_MIN_DIGIT_PART_IN_PIXELS)
+                or _DIGIT_RUN_IN_PIXELS.search(folded)):
+            return False
+    return True
+
+
+def _in_an_ascii_decimal(line: str, start: int, end: int) -> bool:
+    """The run `line[start:end]` is ASCII digits joined by a `.` to an
+    ASCII digit on either side (#1151): no confusable, so `O.78125O` and
+    `0.78125O` are not decimals."""
+    if not set(line[start:end]) <= _ASCII_DIGITS:
+        return False
+    return ((start >= 2 and line[start - 1] == "."
+             and line[start - 2] in _ASCII_DIGITS)
+            or (end + 1 < len(line) and line[end] == "."
+                and line[end + 1] in _ASCII_DIGITS))
+
+
 def id_spans(line: str, ocr: bool = True) -> List[Span]:
     """Spans of `line` that look like an identifier: a run of at least
     `ID_MIN_CHARACTERS` characters (inner `-`/`_` counted) holding at
     least `ID_MIN_DIGITS` digits.
 
-    With `ocr` (the default, for burned-in text) that is the whole rule.
-    Without it (SCRUB's header text, #1146) two shapes are spared: a
-    run joined by `.` to a digit on either side (a decimal's part, so
-    `0.781250` keeps `781250`), and a protocol token, a run joined by
-    `_` that holds a letter (`t2_tse_tra_320_p2`), which is an
-    identifier only when it holds an SSN shape
-    (`ddd-dd-dddd`) or `ID_MIN_RUN_IN_TOKEN` consecutive digits; then the
-    whole token is the span. Burned-in `ids` keeps the first rule (owner
-    ruling Q7 (a)), so no record is read again.
+    With `ocr` (the default, for burned-in text) two shapes that rule
+    takes are released (#1151, owner ruling Q11 option 3, which reverses
+    rc21's Q7 (a)): an ASCII decimal's part (`0.781250`), and a `_`-token
+    `_pixel_token_released` releases (`t2_tse_tra_320_p2`,
+    `ep2d_diff_b1000`). The arm only releases: nothing the first rule
+    leaves is taken. Without `ocr` (SCRUB's header text, #1146) two
+    shapes are spared: a run joined by `.` to a digit on either side (a
+    decimal's part, so `0.781250` keeps `781250`), and a protocol token,
+    a run joined by `_` that holds a letter (`t2_tse_tra_320_p2`), which
+    is an identifier only when it holds an SSN shape (`ddd-dd-dddd`) or
+    `ID_MIN_RUN_IN_TOKEN` consecutive digits; then the whole token is the
+    span.
     """
     if ocr:
-        return [m.span() for m in _RUN.finditer(line) if _is_an_id(m.group(0))]
+        # Not the header rule: on pixels it would release `SUBJ_482615`
+        # and `ACC_2024_0001` (the X13 brief, 1151-2), and OCR reads digits
+        # as letters, which the header's text does not.
+        return [m.span() for m in _RUN.finditer(line)
+                if _is_an_id(m.group(0))
+                and not _in_an_ascii_decimal(line, *m.span())
+                and not _pixel_token_released(m.group(0))]
     found = []
     # `^` neither joins nor protects (owner ruling R2): a Person Name's
     # separator beside an identifier (`Doe^482615`) must not shelter it,

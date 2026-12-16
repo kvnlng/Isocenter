@@ -258,8 +258,9 @@ BURNED_IN_TEXT_BOX_RULE = 2
 #: The version of the kind detectors a narrowed target reads with
 #: (`text_kinds`, #1121), in the policy hash beside the kinds: a change to
 #: what a date, an ID or a name is moves it, so every record read under a
-#: narrowed target is read again.
-BURNED_IN_TEXT_KINDS_RULE = 1
+#: narrowed target is read again. 2 is #1151's pixel arm for `ids`, which
+#: releases protocol tokens and ASCII decimals.
+BURNED_IN_TEXT_KINDS_RULE = 2
 #: The version of how `detector: db` reads a region under a narrowed
 #: target (`pixel_analysis._read_crop`, #1121): the crop's padding, the
 #: deskew, the upscale, the border and tesseract `--psm 7`. In the hash only
@@ -356,7 +357,7 @@ def write_burned_in_text_record(inst: Instance, record: dict) -> None:
     inst.mark_modified()
 
 
-def _redacted_uid_for(inst, config_hash, secret) -> str:
+def _redacted_uid_for(inst, config_hash, secret, root=None) -> str:
     """The SOP Instance UID `inst` takes when redacted under `config_hash`.
 
     Derived from the UID it was **ingested** under -- the source recorded
@@ -368,6 +369,8 @@ def _redacted_uid_for(inst, config_hash, secret) -> str:
         inst (Instance): The instance to be redacted.
         config_hash (str): The redaction configuration's hash.
         secret (bytes): The project secret.
+        root (Optional[str]): The configuration's `uid_root` (#858), or
+            None for `2.25.`.
 
     Returns:
         str: The derived SOP Instance UID.
@@ -376,7 +379,7 @@ def _redacted_uid_for(inst, config_hash, secret) -> str:
     # the secret.
     from .privacy import _redaction_uid_for  # pylint: disable=import-outside-toplevel
     source = inst.attributes.get(SOURCE_SOP_UID_ATTR) or inst.sop_instance_uid
-    return _redaction_uid_for(source, config_hash, secret)
+    return _redaction_uid_for(source, config_hash, secret, root)
 
 
 #: What `_apply_redaction_flags` writes, spelled once. The status-carry guard
@@ -881,6 +884,11 @@ class RedactionService:
         self.index.index_store(store)
         self.logger = get_logger()
         self.store_backend = store_backend
+        #: The root a redacted instance's new SOP Instance UID is minted
+        #: under (#858), or None for `2.25.`. `Session.redact()` sets it
+        #: from the configuration; not a secret, so it may ride the
+        #: service to a worker, which never mints (it is handed the UID).
+        self.uid_root = None
 
     def scan_burned_in_annotations(self):
         """
@@ -1085,7 +1093,8 @@ class RedactionService:
                 # The UID the worker gives the instance if a zone lands
                 # (`Instance.regenerate_uid`), derived from its source UID
                 # and this configuration, so the worker needs no secret.
-                "new_sop_uid": _redacted_uid_for(inst, config_hash, secret),
+                "new_sop_uid": _redacted_uid_for(inst, config_hash, secret,
+                                                 self.uid_root),
                 "instance": inst,
                 # Captured here -- parent-side, before any worker runs --
                 # and the worker reads *this*, never the live attribute.
@@ -1165,7 +1174,8 @@ class RedactionService:
                 "rois": rois,
                 "serials": [task["machine_sn"] for task in group],
                 "config_hash": config_hash,
-                "new_sop_uid": _redacted_uid_for(first["instance"], config_hash, secret),
+                "new_sop_uid": _redacted_uid_for(
+                    first["instance"], config_hash, secret, self.uid_root),
                 "pass_keys": [key for task in group for key in task.get("pass_keys", ())],
             })
             folded.append(task)
@@ -1665,7 +1675,8 @@ class RedactionService:
                 if modified:
                     attested_from = _capture_attestation(inst)
                     self._apply_redaction_flags(inst)
-                    inst.regenerate_uid(_redacted_uid_for(inst, config_hash, secret))
+                    inst.regenerate_uid(_redacted_uid_for(
+                        inst, config_hash, secret, self.uid_root))
                     # Mark as redacted with this hash
                     inst.attributes["_ISOCENTER_REDACTION_HASH"] = config_hash
                     # Force Dirty to persist metadata update

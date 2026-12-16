@@ -49,4 +49,4 @@ def test_the_scan_worker_refuses_a_policy_that_is_not_a_mapping():
     the floor while the caller's policy said nothing of the kind. Kills
     that arm kept."""
     with pytest.raises(TypeError, match="policy"):
-        scan_worker((Patient("P1", "N"), "c.yaml", False, b"\0" * 32))
+        scan_worker((Patient("P1", "N"), "c.yaml", False, b"\0" * 32, None))

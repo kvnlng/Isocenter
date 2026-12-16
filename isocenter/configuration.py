@@ -287,6 +287,15 @@ class IsocenterConfiguration:
     #: fingerprint, as zones are not. Not a constructor parameter, so the
     #: frozen field list and `__init__` are unchanged.
     burned_in_text: Optional[Dict[str, Any]] = field(default=None, init=False)
+    #: The root this project's replacement UIDs are minted under (#858,
+    #: 2.1), without a trailing period, or None for `2.25.` and a UUID.
+    #: Tier 2. Set by `load_config()` on every load; assigned by hand, it
+    #: is judged by the loader's rule (`config_manager.uid_root_in_force`)
+    #: where it is used and before `save()` writes it. Not in the PHI
+    #: policy fingerprint: a UID this project minted is recognised under
+    #: any root (owner ruling Q1 A). Not a constructor parameter, so the
+    #: frozen field list and `__init__` are unchanged.
+    uid_root: Optional[str] = field(default=None, init=False)
     # Whether `phi_tags` came from the floor policy: a bare configuration,
     # or a loaded file with no `privacy_profile` line. `Session.load_config`
     # sets it on every load. The floor and `privacy_profile: none` both
@@ -354,7 +363,9 @@ class IsocenterConfiguration:
                 (#731). If `config_path` is a file that declares a newer
                 `version` minor than this library's (#784). If
                 `burned_in_text` holds a policy that the loader would
-                refuse in a file (#1108). In each case, nothing is written.
+                refuse in a file (#1108). If `uid_root` is a root the
+                loader would refuse (#858). In each case, nothing is
+                written.
             OSError: The write's own error, unchanged.
         """
         if not self.config_path:
@@ -422,6 +433,12 @@ class IsocenterConfiguration:
             self.burned_in_text, "session.configuration")
         if policy is not None:
             data["burned_in_text"] = policy
+        # Only when set, as `burned_in_text`, and judged first; written
+        # without its trailing period (owner ruling Q4 A).
+        root = config_manager.uid_root_in_force(self.uid_root,
+                                                "session.configuration")
+        if root is not None:
+            data["uid_root"] = root
         return yaml.dump(data, sort_keys=False, default_flow_style=False,
                          width=float("inf"))
 
