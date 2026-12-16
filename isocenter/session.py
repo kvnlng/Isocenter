@@ -10691,11 +10691,31 @@ class DicomSession:
             claimed, _ = config_manager.claimed_profile_options(
                 self.configuration.phi_tags, self.configuration.profile_options)
         # The `K` cells of each claimed retain option (D2 A on the review
-        # of X13b-1): a file whose record names one does not get the code.
+        # of X13b-1), and Clean Structured Content's `CLEAN` cells, which
+        # keep sequences the profile removes or empties (#1139): a file
+        # whose record names one does not get the code.
         kept_cells = {name: frozenset(
             tag for tag, rule in annex_e_options.HONOUR[name].items()
-            if rule["action"] == "KEEP")
-            for name in claimed if name in annex_e_options.RETAIN_OPTIONS}
+            if rule["action"] in annex_e_options.HELD_CELLS)
+            for name in claimed if name in annex_e_options.RETAIN_OPTIONS
+            or name == annex_e_options.CLEAN_STRUCTURED}
+        # The options chosen beside Clean Structured Content, as its rules
+        # name them: where two mark one Table E.3.4-1 row differently, the
+        # losing option's code is withheld from a file holding such an
+        # item (`sr_clean.CELL_PRECEDENCE`), and an option whose cell kept
+        # or scrubbed an item takes 113104 with it when its own code is
+        # not on the file. Read from whichever of the four sequences still
+        # holds the option's rule, whether or not 113104 is claimed: the
+        # walk runs on every one that does (review of X13b-2, N4).
+        # Local, so no module-level line of this file moves.
+        from . import sr_clean  # pylint: disable=import-outside-toplevel
+        beside_clean = ()
+        for container in sr_clean.CONTAINERS:
+            rule = (self.configuration.phi_tags or {}).get(container)
+            if (isinstance(rule, dict)
+                    and rule.get("action") == annex_e_options.CLEAN):
+                beside_clean = tuple(rule.get("with") or ())
+                break
 
         def plan(patient, study, instance, stamps):
             """The de-identification markers one instance's file carries.
@@ -10722,7 +10742,7 @@ class DicomSession:
             # which could stamp an option on a file remediated before it
             # was set. Equal fingerprints are equal rules, and the claim
             # was judged on those rules.
-            names = []
+            names, decided = [], ()
             if policy.fingerprint == in_force.fingerprint:
                 # Per file (owner ruling D2 A on the review of X13b-1): a
                 # status recorded under the policy in force says the last
@@ -10734,6 +10754,9 @@ class DicomSession:
                 taken = _tags_this_store_took(instance)
                 names = [name for name in claimed
                          if not kept_cells.get(name, frozenset()) & taken]
+                lost, decided = (sr_clean.cell_options(instance, beside_clean)
+                                 if beside_clean else ((), ()))
+                names = [name for name in names if name not in lost]
             temporal = None
             if _TEMPORAL_MODIFIED not in ruled:
                 temporal = _longitudinal_temporal_marker(study, instance, stamps)
@@ -10748,6 +10771,12 @@ class DicomSession:
                     # reversing Q9 A). Only on a file that carries 113106;
                     # a rule on (0028,0303) withdraws the option (D1 A).
                     temporal = "UNMODIFIED"
+            if (annex_e_options.CLEAN_STRUCTURED in names
+                    and not set(decided) <= set(names)):
+                # Last, on the codes the file carries: an item kept or
+                # scrubbed by an option whose code is withheld here is not
+                # cleaned by the column 113104 claims (S2).
+                names.remove(annex_e_options.CLEAN_STRUCTURED)
             option_codes = tuple((annex_e_options.OPTIONS[name][0],
                                   annex_e_options.CODING_SCHEME,
                                   annex_e_options.OPTIONS[name][1])
@@ -11451,7 +11480,14 @@ class DicomSession:
                 if f.entity_uid in series_map:
                     f.entity = series_map[f.entity_uid]
             elif f.entity_type == "Instance":
-                f.entity = self._live_target(instance_map.get(f.entity_uid), f)
+                live = instance_map.get(f.entity_uid)
+                f.entity = self._live_target(live, f)
+                # The removals already logged frame this address: one made
+                # later is translated through, one made earlier is not
+                # (`_translated_path`). Stamped only when there are any.
+                logged = len(getattr(live, "_removed_items", None) or ())
+                if logged and f.entity_path and f.remediation_proposal is not None:
+                    f.remediation_proposal.metadata[self._REMOVALS_SEEN] = logged
 
     def _instances_by_uid(self) -> dict:
         """Map each UID to the instances of the graph it may address.
@@ -11617,16 +11653,114 @@ class DicomSession:
                 resolved.append(dataclasses.replace(finding, entity=None))
                 continue
             (target,) = unique.values()
+            path = finding.entity_path
+            if finding.entity_type == "Instance" and path:
+                # A content item's removal (#1139) moves the items after it
+                # up by one, so an address recorded before it names a
+                # sibling afterwards, and the content there cannot tell two
+                # items apart (reviews of X13b-2). The instance logs each
+                # removal; the address is translated through the removals
+                # made since the scan read it. One that names a removed
+                # item, or an item inside one, is settled.
+                path = self._translated_path(target, finding)
+                if path is None:
+                    gone.add(_remediation_key(finding))
+                    continue
+            if (finding.entity_type == "Instance"
+                    and proposal.action_type == "REMOVE_ITEM"):
+                item = self._strict_item(target, path)
+                if item is None or item is target:
+                    gone.add(_remediation_key(finding))
+                    continue
+                resolved.append(dataclasses.replace(finding, entity=item))
+                continue
             if finding.entity_type == "Instance":
-                item = self._removal_address(target, finding.entity_path,
+                item = self._removal_address(target, path,
                                              proposal.target_attr)
                 if (item is not None and proposal.action_type != "REMOVE_TAG"
-                        and resolve_item_path(target, finding.entity_path) is not item):
+                        and resolve_item_path(target, path) is not item):
                     gone.add(_remediation_key(finding))
                     continue
                 target = item
             resolved.append(dataclasses.replace(finding, entity=target))
         return resolved, frozenset(gone)
+
+    #: The key a finding's proposal carries, set when its instance is
+    #: rehydrated after a scan: how many content-item removals the
+    #: instance had logged when the scan read the finding's address
+    #: (`Instance._removed_items`). Absent means none.
+    _REMOVALS_SEEN = "removals_seen"
+
+    @staticmethod
+    def _translated_path(instance, finding):
+        """`finding`'s address as it stands now, translated through the
+        content-item removals `instance` logged after the scan read it.
+
+        Each logged removal names the removed item's path as it stood. An
+        address through the same sequence of the same item moves up one
+        past it, and an address at it, or inside it, names an item that is
+        gone. The log is replayed in order, so each step compares paths of
+        one moment.
+
+        Args:
+            instance (Instance): The instance the finding's UID resolved to.
+            finding (PhiFinding): A finding with an `entity_path`.
+
+        Returns:
+            Optional[tuple]: The address as it stands now, as steps, or
+            None when it names a removed item. An address of another shape
+            is returned as given, for the strict walk to refuse.
+        """
+        log = getattr(instance, "_removed_items", None) or ()
+        seen = (finding.remediation_proposal.metadata or {}).get(
+            DicomSession._REMOVALS_SEEN, 0)
+        if type(seen) is not int or seen < 0:  # pylint: disable=unidiomatic-typecheck
+            seen = 0
+        given = finding.entity_path
+        if not all(isinstance(step, (tuple, list)) and len(step) == 2
+                   for step in given):
+            return given
+        path = [tuple(step) for step in given]
+        for entry in log[seen:]:
+            depth = len(entry)
+            if len(path) < depth or path[:depth - 1] != list(entry[:depth - 1]):
+                continue
+            (tag, index), (removed_tag, removed) = path[depth - 1], entry[depth - 1]
+            if tag != removed_tag or type(index) is not int:  # pylint: disable=unidiomatic-typecheck
+                continue
+            if index == removed:
+                return None
+            if index > removed:
+                path[depth - 1] = (tag, index - 1)
+        return tuple(path)
+
+    @staticmethod
+    def _strict_item(instance, path):
+        """The item at `path`, walked as `_removal_address` walks it: a
+        position is a non-negative `int`, and a sequence key is looked up
+        as written.
+
+        Args:
+            instance (Instance): The instance the finding's UID resolved to.
+            path (Sequence): The finding's `entity_path`.
+
+        Returns:
+            Optional[DicomItem]: The item, or None when the path does not
+            resolve.
+        """
+        item = instance
+        for step in path or ():
+            if not isinstance(step, (tuple, list)) or len(step) != 2:
+                return None
+            sequence_tag, index = step
+            # `type() is int` because `bool` is an `int`.
+            if type(index) is not int or index < 0:  # pylint: disable=unidiomatic-typecheck
+                return None
+            sequence = item.sequences.get(sequence_tag)
+            if sequence is None or index >= len(sequence.items):
+                return None
+            item = sequence.items[index]
+        return item
 
     @staticmethod
     def _owner_candidates(finding, by_pid, by_study, secret, by_series=None,

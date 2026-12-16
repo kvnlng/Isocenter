@@ -254,6 +254,24 @@ SHAPES = {
         _set("__remediated__", {"values": {}, "blank": "0008,0023",
                                 "held_nothing": ["SENTINEL-H"]}),
         "__remediated__", "root"),
+    # #1139: the content-item removal log is a list of non-empty paths of
+    # `[tag, non-negative int]`, or absent.
+    "remediated_removed_items_text": (
+        _set("__remediated__", {"values": {}, "blank": "",
+                                "removed_items": "SENTINEL-R"}),
+        "__remediated__", "root"),
+    "remediated_removed_items_a_bad_tag": (
+        _set("__remediated__", {"values": {}, "blank": "",
+                                "removed_items": [[["SENTINEL-T", 0]]]}),
+        "__remediated__", "root"),
+    "remediated_removed_items_a_negative_index": (
+        _set("__remediated__", {"values": {}, "blank": "",
+                                "removed_items": [[["0040,a730", -INT]]]}),
+        "__remediated__", "root"),
+    "remediated_removed_items_an_empty_path": (
+        _set("__remediated__", {"values": {}, "blank": "",
+                                "removed_items": [[]]}),
+        "__remediated__", "root"),
 }
 
 #: The rows that are not an object at all: the whole row is the key.

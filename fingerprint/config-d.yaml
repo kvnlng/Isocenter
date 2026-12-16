@@ -9,9 +9,10 @@
 # arc) plus an invented component (owner ruling R3 on X13a), and it is
 # written with the trailing period the loader drops (Q4 A).
 #
-# Three of the four profile options (#1135, X13b-1; owner ruling Q17 A),
-# so their rules and their (0012,0064) codes are on the fingerprint too.
-# Not retain_long_full_dates: its KEEP on Study Date departs from D's
+# Four of the five profile options (#1135, X13b-1, and #1139, X13b-2;
+# owner ruling Q17 A), so their rules and their (0012,0064) codes are on
+# the fingerprint too. Clean Structured Content keeps and walks the
+# cohort's SR content trees, which A removes. Not retain_long_full_dates: its KEEP on Study Date departs from D's
 # JITTER, which would withdraw it; the tests cover it. D's KEEP on Sex and
 # Age equals the patient characteristics option's KEEP, so nothing is
 # withdrawn. Changing D's contents moves only D's cells; what the tool
@@ -22,7 +23,7 @@
 version: '2.1'
 privacy_profile: basic
 uid_root: '2.999.9999.'
-profile_options: [retain_patient_characteristics, retain_device_identity, clean_descriptors]
+profile_options: [clean_structured_content, retain_patient_characteristics, retain_device_identity, clean_descriptors]
 phi_tags:
   0008,0020:
     action: JITTER

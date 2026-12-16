@@ -449,6 +449,7 @@ class RemediationService:
                     # spelling would split one behaviour across two rows
                     # of the report's section 2. The `details` text
                     # carries the distinction.
+                    self._record_sequence_taken(entity, proposal.target_attr)
                     del entity.sequences[_canonical_tag(proposal.target_attr)]
                     entity.mark_modified()
                     details = (f"Removed Sequence {proposal.target_attr} "
@@ -461,6 +462,18 @@ class RemediationService:
                 setattr(entity, proposal.target_attr, None)
                 details = f"Cleared Attribute {proposal.target_attr} on {finding.entity_uid}"
                 action_type = "REMEDIATION_REMOVE"
+
+        elif proposal.action_type == "REMOVE_ITEM":
+            # Clean Structured Content's removal of a content item and all
+            # it holds (#1139). `REMEDIATION_REMOVE`, for the reason the
+            # private-sequence arm gives; the text names the concept code,
+            # never the item's values.
+            details, declined = self._remove_item(finding)
+            if declined:
+                self._record_decline(finding, declined, audit_buffer)
+            if details is None:
+                return self._satisfied(finding, declined)
+            action_type = "REMEDIATION_REMOVE"
 
         if action_type:
             # A Patient, Study or Series field was written, so the same
@@ -677,6 +690,7 @@ class RemediationService:
             return None, foreign
 
         if tag in sequences and proposal.new_value == "":
+            self._record_sequence_taken(entity, tag)
             if not entity.clear_sequence_items(tag):
                 self.logger.info(
                     f"Sequence {tag} on {self._log_subject(finding)} is "
@@ -864,6 +878,33 @@ class RemediationService:
         return str(finding.entity_uid)
 
     @staticmethod
+    def _record_sequence_taken(item, tag: str) -> None:
+        """Record on an instance that the write about to run removes or
+        empties its top-level standard sequence at `tag`, when it holds an
+        item (#1139).
+
+        Clean Structured Content keeps and walks four sequences the
+        profile removes or empties, and the retain options keep others
+        (Retain Device Identity's UDI Sequence `(0018,100A)`); an option's
+        code is withheld from a file whose record names one of its
+        sequences (owner ruling D2 A on the review of X13b-1). A sequence
+        holding no item is not recorded: nothing an option keeps was
+        taken. A private sequence is not recorded, and a nested one cannot
+        be (#991). The lock reads its identity tags only, none of them a
+        sequence.
+
+        Args:
+            item: The entity about to be written.
+            tag (str): The sequence's tag.
+        """
+        tag = _canonical_tag(tag)
+        sequence = (getattr(item, "sequences", None) or {}).get(tag)
+        if (not hasattr(item, "record_remediation") or sequence is None
+                or not sequence.items or int(tag[:4], 16) % 2):
+            return
+        item.record_remediation(tag, None)
+
+    @staticmethod
     def _record_what_is_left(item, tag: str, value) -> None:
         """Record on `item` what the write about to run leaves at `tag`,
         for `lock_identities()`.
@@ -1027,6 +1068,45 @@ class RemediationService:
                   f"{describe_exception(error)}; the value may be unchanged "
                   "or partly written")
         return " ".join(reason.split()).replace("|", "\\|")
+
+    def _remove_item(self, finding: PhiFinding) -> tuple:
+        """Take a content item out of the sequence holding it (#1139).
+
+        Args:
+            finding (PhiFinding): A `REMOVE_ITEM` proposal; its entity is
+                the item and `target_attr` the sequence holding it.
+
+        Returns:
+            tuple: `(details, declined)`. `details` None with no reason is
+            the end state already there: the item is held by no sequence,
+            because an earlier call removed it (a report handed twice).
+            With a reason, the item is not the one the scan read: its
+            concept key differs, which a proposal bound to another item
+            at the same address would show, so nothing is removed.
+        """
+        from .privacy import CONTENT_ITEM  # pylint: disable=import-outside-toplevel
+        from .sr_clean import concept_key  # pylint: disable=import-outside-toplevel
+        item = finding.entity
+        tag = _canonical_tag(finding.remediation_proposal.target_attr)
+        parent = getattr(item, "_parent", None)
+        sequence = parent.sequences.get(tag) if parent is not None else None
+        if sequence is None or not any(held is item for held in sequence.items):
+            return None, None
+        expected = (finding.remediation_proposal.metadata or {}).get(CONTENT_ITEM)
+        found = concept_key(item)
+        if expected is None or found is None or tuple(expected) != found:
+            return None, (f"the content item in {tag} is not the one the scan "
+                          f"read, so it is kept")
+        # The removal is logged on the instance before it happens, as
+        # `record_remediation` is: an address a report holds is translated
+        # through the log after a reopen (re-review of X13b-2).
+        from .entities import _live_item_path  # pylint: disable=import-outside-toplevel
+        located = _live_item_path(item)
+        if located is not None and hasattr(located[0], "_record_item_removed"):
+            located[0]._record_item_removed(located[1])  # pylint: disable=protected-access
+        parent._remove_sequence_item(tag, item)  # pylint: disable=protected-access
+        return (f"Removed content item {' '.join(found)} from {tag} "
+                f"of {finding.entity_uid}"), None
 
     def _satisfied(self, finding: PhiFinding, declined) -> bool:
         """Settle a proposal whose end state the item already holds.

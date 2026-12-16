@@ -21,6 +21,7 @@ from .config_manager import (_canonical_rule_key, _creator_identity,
                              _text_max_characters, _vr_dummy)
 from .logger import get_logger
 from .profiles import FLOOR_POLICY
+from . import annex_e_options, sr_clean
 
 
 # The replacements `scan_patient` proposes, spelled once for the two
@@ -124,6 +125,15 @@ def _rule_for(phi_tags, tag):
 SCRUBBED = "scrubbed"
 #: `SCRUBBED`'s value for a value `SCRUB` could not read as text.
 SCRUB_UNREADABLE = "unreadable"
+#: The metadata key a `REMOVE_ITEM` proposal carries (#1139): the content
+#: item's (scheme, code value, value type) as the scan read it, so a
+#: proposal bound to another item at the same address is refused.
+CONTENT_ITEM = "content_item"
+
+
+def _is_clean_rule(rule) -> bool:
+    """Whether a rule is Clean Structured Content's `CLEAN` (#1139)."""
+    return isinstance(rule, dict) and str(rule.get("action") or "").upper() == "CLEAN"
 
 
 def _standard_pn_tags() -> frozenset:
@@ -1100,13 +1110,14 @@ class PhiRemediation:
     """Proposed action to fix a PHI finding.
 
     Attributes:
-        action_type (str): `REMOVE_TAG`, `REPLACE_TAG` or `SHIFT_DATE`.
+        action_type (str): `REMOVE_TAG`, `REPLACE_TAG`, `SHIFT_DATE` or
+            `REMOVE_ITEM` (a content item, #1139).
         target_attr (str): The attribute or tag to modify.
         new_value (Any): The proposed new value (if known).
         original_value (Any): The original value for audit/reversion.
         metadata (Dict[str, Any]): Context metadata (e.g. patient linkage for date shifting).
     """
-    action_type: str  # "REMOVE_TAG", "REPLACE_TAG" or "SHIFT_DATE"
+    action_type: str  # "REMOVE_TAG", "REPLACE_TAG", "SHIFT_DATE" or "REMOVE_ITEM"
     target_attr: str  # e.g., "patient_name", "study_date"
     new_value: Any = None
     original_value: Any = None
@@ -1560,6 +1571,46 @@ class PhiInspector:
             return _rule_and_key_for(self.phi_tags, tag, item,
                                      self._creator_rules, creators(item))
 
+        def scrub(item, tag, val, kinds):
+            """`(value to write, counts)` for a `SCRUB` of `val`, or
+            `(None, None)` when it holds nothing to remove (#1130)."""
+            nonlocal person_names
+            # The identifiers inside the text, and not the text (#1130,
+            # Clean Descriptors). The names are the instance's own
+            # Person Names, read here in the worker that holds them.
+            if person_names is None:
+                person_names = _person_names_in(instance, patient)
+            from .text_scrub import name_tokens  # pylint: disable=import-outside-toplevel
+            # Emptied: the dummy (owner ruling Q7 (a)); a Type 1C
+            # Text Value cannot be zero-length. `_scrubbed` writes it
+            # and compares the result, so a held dummy is no finding.
+            dummy = _vr_dummy(tag) or "ANONYMIZED"
+            # A value at its VR's maximum may have been cut there, a
+            # name with it (#1146): a private tag's VR is the one the
+            # source recorded.
+            max_length = _text_max_characters(
+                tag, (getattr(item, "attribute_vrs", None) or {}).get(tag))
+            new_val, scrubbed = _scrubbed(val, kinds, name_tokens(person_names),
+                                          dummy, max_length)
+            if scrubbed == SCRUB_UNREADABLE:
+                # Not text: the dummy, visibly, rather than a
+                # decline that keeps the value (the architect's
+                # call on #1130).
+                new_val = dummy
+            return new_val, scrubbed
+
+        # 1a. Clean Structured Content (#1139): the content items of each
+        # sequence the policy rules CLEAN, by Table E.3.4-1. First, so the
+        # rest of the scan can leave alone what it decides: an item it
+        # removes, with everything in it (`removed`), and the value
+        # element of a listed item it keeps (`decided`), which the
+        # attribute rules would otherwise judge again.
+        clean_findings, removed, decided = self._clean_content(
+            instance, patient_id, rule_for, scrub) if self.phi_tags else ([], set(), set())
+        if removed:
+            scan_targets = [target for target in scan_targets
+                            if id(target[0]) not in removed]
+
         # 1. Private Tag Removal Logic
         if self.remove_private_tags:
             # Private tags live in odd groups. Remove all of them except
@@ -1609,6 +1660,8 @@ class PhiInspector:
             # question of `sequences` directly, at every depth, or the
             # default configuration exports private sequences.
             for owner, path in iter_item_tree(instance):
+                if id(owner) in removed:
+                    continue
                 for seq_tag in list(owner.sequences.keys()):
                     try:
                         if int(seq_tag.split(',')[0], 16) % 2 == 0:
@@ -1634,8 +1687,17 @@ class PhiInspector:
         # 2. Configured PHI Tags
         if not self.phi_tags:
             return findings + self._innermost_first(seq_removals)
+        findings += [f for f in clean_findings
+                     if f.remediation_proposal.action_type != "REMOVE_ITEM"]
+        # An item removal is a container finding: remediated after what is
+        # raised beside it, deepest first.
+        seq_removals += [f for f in clean_findings
+                         if f.remediation_proposal.action_type == "REMOVE_ITEM"]
 
         for item, tag, path in scan_targets:
+            # A listed content item's value element is the walk's (#1139).
+            if (id(item), tag) in decided:
+                continue
             # Parse config
             # Through the masks: a `60xx,xxxx` rule covers
             # `6002,0022`, and a concrete key beats it; a private-creator
@@ -1707,32 +1769,11 @@ class PhiInspector:
                 needs_remediation = True
                 remediation_action = "REMOVE_TAG"
             elif action_code == "SCRUB":
-                # The identifiers inside the text, and not the text (#1130,
-                # Clean Descriptors). The names are the instance's own
-                # Person Names, read here in the worker that holds them.
-                if person_names is None:
-                    person_names = _person_names_in(instance, patient)
-                from .text_scrub import name_tokens  # pylint: disable=import-outside-toplevel
-                # Emptied: the dummy (owner ruling Q7 (a)); a Type 1C
-                # Text Value cannot be zero-length. `_scrubbed` writes it
-                # and compares the result, so a held dummy is no finding.
-                dummy = _vr_dummy(tag) or "ANONYMIZED"
-                # A value at its VR's maximum may have been cut there, a
-                # name with it (#1146): a private tag's VR is the one the
-                # source recorded.
-                max_length = _text_max_characters(
-                    tag, (getattr(item, "attribute_vrs", None) or {}).get(tag))
-                new_val, scrubbed = _scrubbed(
-                    val, config_val.get("target") or (),
-                    name_tokens(person_names), dummy, max_length)
+                new_val, scrubbed = scrub(item, tag, val,
+                                          config_val.get("target") or ())
                 if scrubbed is not None:
                     needs_remediation = True
                     remediation_action = "REPLACE_TAG"
-                    if scrubbed == SCRUB_UNREADABLE:
-                        # Not text: the dummy, visibly, rather than a
-                        # decline that keeps the value (the architect's
-                        # call on #1130).
-                        new_val = dummy
             elif action_code == "EMPTY":
                 # Zero-length bytes are empty too: a binary element EMPTY
                 # wrote reads back as `b""`, from the file and from the
@@ -1922,12 +1963,16 @@ class PhiInspector:
         # anything raised inside them.
         swept = {(id(f.entity), f.tag) for f in seq_removals}
         for owner, path in iter_item_tree(instance):
+            if id(owner) in removed:
+                continue
             for seq_tag in list(owner.sequences.keys()):
                 # One lookup path with the loop above, though no
                 # 50xx or 60xx element is a sequence.
                 config_val, creator_key = rule_for(owner, seq_tag)
-                # The private sweep already raised this one.
-                if not config_val or (id(owner), seq_tag) in swept:
+                # The private sweep already raised this one; a CLEAN
+                # sequence is the walk's, above (#1139).
+                if (not config_val or (id(owner), seq_tag) in swept
+                        or _is_clean_rule(config_val)):
                     continue
                 if isinstance(config_val, dict):
                     description = _rule_name(config_val)
@@ -1973,6 +2018,111 @@ class PhiInspector:
                     remediation_proposal=proposal))
 
         return findings + self._innermost_first(seq_removals)
+
+    def _clean_content(self, instance, patient_id, rule_for, scrub) -> tuple:
+        """The findings of Clean Structured Content's walk (#1139).
+
+        For each sequence at any depth whose rule is `CLEAN`, each of its
+        content items (`sr_clean.content_items`) gets its Table E.3.4-1
+        cell (`sr_clean.resolve`), the chosen options read from the rule's
+        `with`. An unlisted item raises nothing here: it is kept, and the
+        policy's rules apply inside it (owner ruling Q3 A on X13b v2).
+
+        Args:
+            instance (Instance): The instance.
+            patient_id (str): Recorded on each finding.
+            rule_for: `_scan_instance`'s rule lookup, `(item, tag) ->
+                (rule, creator key)`.
+            scrub: `_scan_instance`'s SCRUB, `(item, tag, value, kinds) ->
+                (value to write, counts)`.
+
+        Returns:
+            tuple: `(findings, removed, decided)`: the findings, the
+            `id()` of every item in a removed item's subtree, and
+            `(id(item), tag)` of each value element the walk decided.
+        """
+        findings, removed, decided = [], set(), set()
+        for owner, path in iter_item_tree(instance):
+            # A removed item's subtree goes with it, and `iter_item_tree`
+            # yields an item before what it holds.
+            if id(owner) in removed:
+                continue
+            for seq_tag in list(owner.sequences):
+                rule = rule_for(owner, seq_tag)[0]
+                if not _is_clean_rule(rule):
+                    continue
+                chosen = rule.get("with") or ()
+                for item, item_path, held_in in sr_clean.content_items(
+                        owner, seq_tag, path):
+                    key = sr_clean.concept_key(item)
+                    row = sr_clean.row_for(key)
+                    if row is None:
+                        continue
+                    action, _ = sr_clean.resolve(row, key[2], chosen)
+                    concept = " ".join(key)
+                    if action == sr_clean.REMOVE:
+                        for inside, _ in iter_item_tree(item):
+                            removed.add(id(inside))
+                        findings.append(PhiFinding(
+                            entity_uid=instance.sop_instance_uid,
+                            entity_type="Instance",
+                            field_name=f"Content Item ({concept}) (Deep)",
+                            # Never the item's text: a report line names
+                            # the concept, which is the standard's code.
+                            value="<CONTENT ITEM>",
+                            reason=f"Table E.3.4-1 {concept}: {row[0]}",
+                            tag=held_in,
+                            patient_id=patient_id,
+                            entity=item,
+                            entity_path=item_path,
+                            remediation_proposal=PhiRemediation(
+                                action_type="REMOVE_ITEM", target_attr=held_in,
+                                metadata={CONTENT_ITEM: key})))
+                        continue
+                    tag = sr_clean.VALUE_TAGS.get(key[2])
+                    if tag is None:
+                        continue
+                    # Decided here whatever the cell, so no attribute rule
+                    # judges this element again: a K keeps it as found.
+                    decided.add((id(item), tag))
+                    val = item.attributes.get(tag)
+                    if action == sr_clean.KEEP or val is None:
+                        continue
+                    new_val, metadata = None, {}
+                    if action == sr_clean.SCRUB:
+                        new_val, scrubbed = scrub(
+                            item, tag, val,
+                            annex_e_options.OPTION_SCRUB_KINDS)
+                        if scrubbed is None:
+                            continue
+                        metadata = {SCRUBBED: scrubbed}
+                    elif action == sr_clean.UID:
+                        new_val = _replaced_uids(val, self.project_secret,
+                                                 self.uid_root)
+                        if new_val is None:
+                            continue
+                        metadata = {UID_REPLACEMENT: True}
+                    elif action == sr_clean.DUMMY:
+                        new_val = _vr_dummy(tag)
+                        if val in ("", b"", new_val):
+                            continue
+                    else:
+                        continue
+                    findings.append(PhiFinding(
+                        entity_uid=instance.sop_instance_uid,
+                        entity_type="Instance",
+                        field_name=f"Content Item Value {tag} ({concept}) (Deep)",
+                        value=val,
+                        reason=f"Table E.3.4-1 {concept}: {row[0]}",
+                        tag=tag,
+                        patient_id=patient_id,
+                        entity=item,
+                        entity_path=item_path,
+                        remediation_proposal=PhiRemediation(
+                            action_type="REPLACE_TAG", target_attr=tag,
+                            new_value=new_val, original_value=val,
+                            metadata=metadata)))
+        return findings, removed, decided
 
     def _uids_replaced_in(self, instance, scan_targets, study) -> set:
         """The UID texts this scan replaces in `instance` under the keyed

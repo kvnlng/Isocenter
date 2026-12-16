@@ -77,10 +77,12 @@ from test_config_schema_version import SCHEMA_BY_VERSION
 #: X13b-1 added the profile-options scenario (#1135), and X14's #737
 #: reloads a private DS in the EAV tier as a pydicom DSfloat holding its
 #: text, which `_canon()` spells by repr (744 leaves of basic-keep-private
-#: and opt-in); the same text, findings and tags reached.
+#: and opt-in); the same text, findings and tags reached. X13b-2 adds
+#: Clean Structured Content to that scenario and gives it the opt-in
+#: inputs, so the digest sees the walk keep an SR's tree (#1139).
 BEHAVIOUR_BY_VERSION = {
     "2.0": "94baafad5460ea40d6926528552c42270aa4fb97ce7a3efea29d1cda169834d1",
-    "2.1": "82deb63579a49c1c36b326a637faab8fbf445b71ad8e0ef8ca2e289e20c3360a",
+    "2.1": "411d349ba967a50de9c9c795bf7af70f82ac2fec75f1fe86eae5c403392e3b27",
 }
 
 #: A literal copy of the rows a release has shipped; never
@@ -399,8 +401,24 @@ def test_the_opt_in_scenario_reaches_a_creator_a_scrub_and_a_kept_report(record)
             == "t1_mprage_sag_iso_1mm_p2_ND_RR_MOCO_SUMMARY_TRA2")
     assert texts[5:] == ["flair_sag_3d_p2  0.488281", "Ordered; call"], texts
     for name, scenario in record.items():
-        if name != "opt-in":
+        if name not in ("opt-in", "profile-options"):
             assert not any("0040,a730" in i["sequences"] for i in _instances(scenario)), name
+
+
+def test_the_options_scenario_keeps_and_walks_the_report(record):
+    """Clean Structured Content (#1139) in the options scenario: the SR's
+    tree is kept, its unlisted items keep their text where the scrub
+    finds nothing, and their values follow the rules in force: the PNAME
+    and UIDREF under `basic@2026c`'s, the DATE kept by Retain Full Dates'
+    `K` on `(0040,A121)`."""
+    [report] = [i for i in _instances(record["profile-options"])
+                if "0040,a730" in i["sequences"]]
+    items = report["sequences"]["0040,a730"]
+    texts = [item["attributes"].get("0040,a160") for item in items]
+    assert texts[:2] == ["MASS", "Nodule 1"], texts
+    assert items[2]["attributes"]["0040,a123"] != "Observer^One"
+    assert items[3]["attributes"]["0040,a121"] == "20040119"
+    assert items[4]["attributes"]["0040,a124"].startswith("2.25.")
 
 
 def test_one_behaviour_row_per_schema_row():

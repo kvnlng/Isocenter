@@ -396,7 +396,7 @@ def test_removing_a_second_tag_after_a_reload_still_needs_a_save():
 
 
 def test_removing_a_private_sequence_after_a_reload_still_needs_a_save():
-    """Pins `entity.mark_modified()` at remediation.py line 453.
+    """Pins `entity.mark_modified()` at remediation.py line 454.
 
     That is the private-sequence arm added by #167, which `del`s from
     `sequences`.

@@ -3453,15 +3453,21 @@ class SqliteStore:
         values = getattr(item, "_remediated_values", None)
         blank = getattr(item, "_remediated_blank", None)
         held_nothing = getattr(item, "_remediated_held_nothing", None)
+        removed = getattr(item, "_removed_items", None)
         # `or held_nothing` changes nothing today (a noted tag is always in
         # `blank` too); it keeps the note from being dropped if that changes.
-        if values or blank or held_nothing:
+        if values or blank or held_nothing or removed:
             data['__remediated__'] = {"values": dict(values or {}), "blank": blank or ""}
             # Only when set (#1044): a store with no such removal writes the
             # bytes it wrote before, and a release before #1044 ignores
             # the key, so `_STORE_FORMAT` does not move.
             if held_nothing:
                 data['__remediated__']["held_nothing"] = held_nothing
+            # The same for the content items a pass removed (#1139): only
+            # when set, so no other row's bytes move.
+            if removed:
+                data['__remediated__']["removed_items"] = [
+                    [[tag, index] for tag, index in entry] for entry in removed]
         if item.sequences:
             seq_data = {}
             for tag, seq in item.sequences.items():
@@ -3633,6 +3639,11 @@ class SqliteStore:
             # so a removal that store recorded still reads as a date taken.
             target_item._remediated_held_nothing = \
                 remediated_data.get('held_nothing') or None
+            # Absent from a row with no content item removed (#1139).
+            removed = remediated_data.get('removed_items')
+            target_item._removed_items = tuple(
+                tuple((tag, index) for tag, index in entry)
+                for entry in removed) if removed else None
         if isinstance(locked_data, str) and locked_data \
                 and hasattr(target_item, 'record_identity_token'):
             # Assigned, not recorded, for the same reason.
@@ -6370,6 +6381,19 @@ def _maps_tags_to_text(value):
         type(v) is str for v in value.values())
 
 
+def _is_a_removal_log(value):
+    """Whether `value` is the shape `__remediated__["removed_items"]` is
+    written in: a list of paths, each a non-empty list of
+    `[lowercase gggg,eeee tag, non-negative int]`."""
+    return isinstance(value, list) and all(
+        isinstance(entry, list) and entry and all(
+            isinstance(step, list) and len(step) == 2
+            and isinstance(step[0], str) and _WRITTEN_TAG.fullmatch(step[0])
+            and type(step[1]) is int and step[1] >= 0  # pylint: disable=unidiomatic-typecheck
+            for step in entry)
+        for entry in value)
+
+
 def _refuse_a_stored_tree_of_the_wrong_shape(data, path=""):
     """Raise `_StoreRowRefused` for a bookkeeping key of a shape
     `_serialize_item`/`_serialize_dicom_item` never write; else None.
@@ -6402,7 +6426,9 @@ def _refuse_a_stored_tree_of_the_wrong_shape(data, path=""):
                      or _maps_tags_to_text(record["values"]))
                 and ("blank" not in record or type(record["blank"]) is str)
                 and ("held_nothing" not in record
-                     or type(record["held_nothing"]) is str)):
+                     or type(record["held_nothing"]) is str)
+                and ("removed_items" not in record
+                     or _is_a_removal_log(record["removed_items"]))):
             raise _StoreRowRefused("__remediated__")
     sequences = data.get("__sequences__", _ABSENT)
     if sequences is _ABSENT:

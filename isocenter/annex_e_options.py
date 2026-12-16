@@ -17,6 +17,12 @@ text, or `basic@2026c`'s rule where the option's own section allows
 removal (E.3.5 Clean Descriptors; E.3.8 Retain Device Identity, for AE
 titles).
 
+Clean Structured Content's four C cells are `CLEAN` (the content-item
+walk, `sr_clean.py`), and Text Value `(0040,A160)`, which no row of
+Table E.1-1 reaches, is SCRUBbed with `OPTION_SCRUB_KINDS` under it
+(owner ruling Q3 A on X13b v2); `config_manager` adds the other chosen
+options to each `CLEAN` rule.
+
 An option's code is written only when every rule of its column is the
 rule in force (`config_manager.claimed_profile_options`): an option a
 later rule departs from is not claimed. `113100` (the Basic Application
@@ -37,6 +43,7 @@ CODING_SCHEME = "DCM"
 #: code and Code Meaning each writes (PS3.16 2026c, vendored at
 #: `tests/fixtures/ps3.16-2026c-cid-7050.json`).
 OPTIONS = {
+    "clean_structured_content": ("113104", "Clean Structured Content Option"),
     "clean_descriptors": ("113105", "Clean Descriptors Option"),
     "retain_long_full_dates": (
         "113106", "Retain Longitudinal Temporal Information Full Dates Option"),
@@ -52,7 +59,6 @@ NOT_OFFERED = {
     "clean_pixel_data": "113101",
     "clean_recognizable_visual_features": "113102",
     "clean_graphics": "113103",
-    "clean_structured_content": "113104",
     "retain_long_modified_dates": "113107",
     "retain_uids": "113110",
     "retain_safe_private": "113111",
@@ -68,9 +74,29 @@ FULL_DATES = "retain_long_full_dates"
 #: of its `K` cells: an earlier pass took that element, and the option
 #: cannot give it back (owner ruling D2 A on the X13b-1 review). Not
 #: Clean Descriptors: E.3.5 "specifies what needs to be removed", so an
-#: earlier removal of a descriptor is a clean.
+#: earlier removal of a descriptor is a clean. Clean Structured Content
+#: is withheld the same way over its `CLEAN` cells (`HELD_CELLS`).
 RETAIN_OPTIONS = ("retain_long_full_dates", "retain_patient_characteristics",
                   "retain_device_identity")
+
+#: The option whose four C cells are the content-item walk of Table
+#: E.3.4-1 (#1139, X13b-2; `isocenter/sr_clean.py`).
+CLEAN_STRUCTURED = "clean_structured_content"
+
+#: The action only an option writes: the sequence is kept and each of its
+#: content items is cleaned by Table E.3.4-1. Its rule carries the other
+#: options chosen beside it (`{"action": "CLEAN", "with": [...]}`), whose
+#: E.3.4-1 cells beat the Basic column, so the policy fingerprint carries
+#: the item resolution (owner ruling Q15 A on X13).
+CLEAN = "CLEAN"
+
+#: The actions of a cell that keeps what an earlier pass of the profile
+#: may have taken: a `K`, and Clean Structured Content's `CLEAN`, which
+#: keeps the sequence the profile removes or empties and cleans its
+#: items. A file's code is withheld when its remediation record names one
+#: (owner rulings D2 A on the X13b-1 review, applied to `113104` in
+#: X13b-2).
+HELD_CELLS = ("KEEP", CLEAN)
 
 #: Standard tags pydicom's dictionary does not hold whose Table E.1-1 name
 #: is text, which an option's SCRUB names. The loader refuses SCRUB on a
@@ -79,6 +105,13 @@ SCRUB_UNKNOWN_TEXT = ("0010,0016", "0010,0042", "0010,0045", "0040,b03b",
                       "0040,b03f")
 
 HONOUR = {
+    "clean_structured_content": {
+        "0040,0555": {"action": "CLEAN", "name": "Acquisition Context Sequence"},
+        "0040,0610": {"action": "CLEAN", "name": "Specimen Preparation Sequence"},
+        "0040,a160": {"action": "SCRUB", "target": ["names", "dates", "ids", "phones", "addresses"], "name": "Text Value"},
+        "0040,a730": {"action": "CLEAN", "name": "Content Sequence"},
+        "0040,b020": {"action": "CLEAN", "name": "Waveform Annotation Sequence"},
+    },
     "clean_descriptors": {
         "0008,1030": {"action": "SCRUB", "target": ["names", "dates", "ids", "phones", "addresses"], "name": "Study Description"},
         "0008,103e": {"action": "SCRUB", "target": ["names", "dates", "ids", "phones", "addresses"], "name": "Series Description"},

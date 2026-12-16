@@ -408,9 +408,9 @@ def test_configuration_d_is_a_with_a_uid_root():
     """D is A plus `uid_root` (#858, owner ruling Q17 A on X13), declared
     2.1, written with the trailing period the loader drops; the root is not
     in the `2.25` arc nor pydicom's, and sits in the 2.999 example arc
-    (owner ruling R3 on X13a). D also names three profile options (#1135,
-    X13b-1): every one X13b-1 offers but Full Dates, whose KEEP on Study
-    Date departs from D's JITTER and would be withdrawn. Kills D drifting
+    (owner ruling R3 on X13a). D also names four profile options (#1135,
+    X13b-1; #1139, X13b-2): every one offered but Full Dates, whose KEEP
+    on Study Date departs from D's JITTER and would be withdrawn. Kills D drifting
     from A, a root the loader would refuse, and an option dropped from D."""
     # No `isocenter.<module>` is named here: a test of the tool that names
     # one is pulled into that module's TARGETS row (CLAUDE.md). The loader's
@@ -422,7 +422,8 @@ def test_configuration_d_is_a_with_a_uid_root():
     assert {k: v for k, v in d.items()
             if k not in ("uid_root", "version", "profile_options")} == \
         {k: v for k, v in a.items() if k != "version"}
-    assert d["profile_options"] == ["retain_patient_characteristics",
+    assert d["profile_options"] == ["clean_structured_content",
+                                    "retain_patient_characteristics",
                                     "retain_device_identity",
                                     "clean_descriptors"]
     assert d["version"] == "2.1"
