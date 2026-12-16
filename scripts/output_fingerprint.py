@@ -54,8 +54,17 @@ arms `B.dicom` and `B.dicom-j2k`. Configuration C
 (`fingerprint/config-c.yaml`, B plus the opt-in rules of #1130, #1131 and
 #1132): the same as B, with one arm, `C.dicom`. Configuration D
 (`fingerprint/config-d.yaml`, A plus `uid_root`, #858): the same as A,
-redact included, with one arm, `D.dicom`. A step that raises is recorded as its
-outcome and the member continues; that is output, not a tool failure.
+redact included, with one arm, `D.dicom`. A synthetic member whose output
+every pass makes unreachable (it depends on a source value the pass
+replaces or removes; rc16's file-name rule is the first) carries a
+`NO_PASS` file holding the reason, and runs configuration N too (#1023):
+secret and ingest, no configuration and no pass, then one arm, `N.dicom`.
+The mark is not an input and not an exclusion; it is recorded on the
+member as `no_pass`, and a change of it is compared under Cohort. A step
+that raises is recorded as its outcome and the member continues; that is
+output, not a tool failure. A written file the tool cannot read is
+recorded by its bytes' digest and length (#1033), never by what the
+reader raised.
 
 **What is deliberately not recorded**, the complete list; each
 substitution replaces only the exact literal the running toolchain
@@ -159,7 +168,13 @@ SCHEMA = 1
 #: `C.dicom`, recorded for every member; A and B record as before.
 #: 6 (#858, X13a): a fourth configuration, D (A plus `uid_root`), and its
 #: arm `D.dicom`, recorded for every member; A, B and C record as before.
-RECORDER = 6
+#: 7 (#1023, #1033, X15): a fifth configuration, N (no configuration and
+#: no pass: ingest, then the arm `N.dicom`), for members marked `NO_PASS`
+#: only, and the member's `no_pass` flag; a whole written file the tool
+#: cannot read is recorded by its bytes' digest and length, where it was
+#: the reader's exception class and message. A, B, C and D record as
+#: before.
+RECORDER = 7
 
 #: A public test secret, not a secret: `bytes(range(32))`. The suite's
 #: `tests/support/project_secret.py` FIXED_A is the same constant, and a
@@ -215,6 +230,10 @@ TOOLCHAIN_DISTS = ("pydicom", "numpy", "imagecodecs", "pillow", "pylibjpeg",
 BUNDLED_SKIP = (".py", ".json", ".txt", ".gz", ".bz2", ".zip", ".dump", ".icc")
 
 VARIES_FILE = "VARIES"
+#: A synthetic member whose output every configuration's pass makes
+#: unreachable carries this file, holding the reason, and is exported
+#: straight after ingest as well: configuration N (#1023).
+NO_PASS_FILE = "NO_PASS"
 
 EXIT_SAME, EXIT_DIFFERENT, EXIT_TOOL = 0, 1, 2
 
@@ -459,6 +478,14 @@ def record_dicom(path) -> dict:
     return rec
 
 
+def _unreadable(data: bytes) -> dict:
+    # What the reader raised is no part of the record (RECORDER 7, #1033,
+    # as #945 for an element): the class and the message are pydicom's or
+    # json's, so a rewording moved the cell with the bytes unchanged, while
+    # a change in the bytes behind the same message moved nothing.
+    return {"unreadable": f"{_h(data)} len={len(data)}"}
+
+
 def record_file(path) -> dict:
     """One written file, by what it is."""
     path = Path(path)
@@ -466,8 +493,11 @@ def record_file(path) -> dict:
     if name.endswith(".dcm"):
         try:
             return record_dicom(path)
-        except Exception as exc:  # pylint: disable=broad-except
-            return {"unreadable": f"{type(exc).__name__}: {exc}"}
+        except Exception:  # pylint: disable=broad-except
+            # Read only now, and uncaught: an OSError here is the tool
+            # failing to read its own output, a crash (exit 2, measured
+            # nothing), never a record.
+            return _unreadable(path.read_bytes())
     data = path.read_bytes()
     if name.endswith(".hea"):
         return {"lines": data.decode("utf-8", "backslashreplace").splitlines()}
@@ -477,8 +507,8 @@ def record_file(path) -> dict:
     if name.endswith(".json"):
         try:
             return {"json": json.loads(data)}
-        except ValueError as exc:
-            return {"unreadable": f"{type(exc).__name__}: {exc}"}
+        except ValueError:
+            return _unreadable(data)
     return {"unrecognised file type": f"{_h(data)} len={len(data)}"}
 
 
@@ -553,6 +583,7 @@ class Member:
     base: str                 # directory the files are relative to
     files: List[str]          # relative posix paths of the input files
     varies: Optional[str] = None
+    no_pass: Optional[str] = None
 
     @property
     def inputs(self) -> dict:
@@ -601,16 +632,20 @@ def synthetic_members(cohort_root) -> List[Member]:
     for member in sorted(p for p in cohort_root.iterdir() if p.is_dir()):
         files = sorted(p.relative_to(member).as_posix()
                        for p in member.rglob("*")
-                       if p.is_file() and p.name != VARIES_FILE)
+                       if p.is_file() and p.name not in (VARIES_FILE, NO_PASS_FILE))
         mark = member / VARIES_FILE
         varies = mark.read_text(encoding="utf-8").strip() if mark.exists() else None
+        unpassed = member / NO_PASS_FILE
+        no_pass = (unpassed.read_text(encoding="utf-8").strip()
+                   if unpassed.exists() else None)
         if varies is not None and len(files) != 1:
             raise ToolError(
                 f"synthetic:{member.name} is marked varying ({mark}) but holds "
                 f"{len(files)} files; a varying member must hold exactly one "
                 "instance, because its runs are paired file by file and files "
                 "whose names are random cannot be paired by name")
-        out.append(Member(f"synthetic:{member.name}", str(member), files, varies))
+        out.append(Member(f"synthetic:{member.name}", str(member), files, varies,
+                          no_pass))
     return out
 
 
@@ -681,10 +716,19 @@ C_ARMS = (("C.dicom", "dicom", {"use_compression": False}),)
 #: ruling Q17 A on X13). D redacts, so a redacted image's UID under the
 #: root is recorded too.
 D_ARMS = (("D.dicom", "dicom", {"use_compression": False}),)
+#: Configuration N (#1023): no configuration and no pass, ingest then this
+#: one arm, for a member marked `NO_PASS` only. It records what a source's
+#: own values do at export, which every pass above replaces or removes
+#: first (rc16's file-name rule is the first such output).
+N_ARMS = (("N.dicom", "dicom", {"use_compression": False}),)
 
 
 def _run_config(name: str, src: Path, work: Path, secret: bytes,
-                config: Path, arms, redact: bool, reopened) -> Tuple[dict, dict]:
+                config: Optional[Path], arms, redact: bool,
+                reopened) -> Tuple[dict, dict]:
+    """One configuration's sessions; `config=None` is configuration N,
+    which takes no step but ingest (no load_config, audit, anonymize or
+    redact) before its arms."""
     from isocenter import Session  # noqa: PLC0415
     work.mkdir(parents=True)
     db = work / "store.db"
@@ -702,13 +746,14 @@ def _run_config(name: str, src: Path, work: Path, secret: bytes,
         # pylint: disable-next=protected-access
         store._insert_project_secret(secret, store._ORIGIN_LOADED)
         steps["ingest"] = _step(lambda: _ingest_outcome(session.ingest(str(src))))
-        steps["load_config"] = _step(lambda: session.load_config(str(config)) and "ok"
-                                     or "ok")
-        steps["audit"] = _step(lambda: session.audit() and "ok" or "ok")
-        steps["anonymize"] = _step(lambda: session.anonymize() and "ok" or "ok")
-        if redact:
-            steps["redact"] = _step(
-                lambda: f"redacted {session.redact(show_progress=False)}")
+        if config is not None:
+            steps["load_config"] = _step(
+                lambda: session.load_config(str(config)) and "ok" or "ok")
+            steps["audit"] = _step(lambda: session.audit() and "ok" or "ok")
+            steps["anonymize"] = _step(lambda: session.anonymize() and "ok" or "ok")
+            if redact:
+                steps["redact"] = _step(
+                    lambda: f"redacted {session.redact(show_progress=False)}")
         for arm, fmt, options in arms:
             out = work / arm
             paths[f"<out:{arm}>"] = str(out)
@@ -724,7 +769,8 @@ def _run_config(name: str, src: Path, work: Path, secret: bytes,
 
 
 def run_member(member: Member, work, secret: bytes) -> dict:
-    """The pipeline for one member: configuration A, then B, C and D."""
+    """The pipeline for one member: configuration A, then B, C and D, then
+    N for a member marked `NO_PASS`."""
     work = Path(work)
     src = work / "src"
     for rel in member.files:
@@ -736,6 +782,8 @@ def run_member(member: Member, work, secret: bytes) -> dict:
             ("B", CONFIGS["B"], B_ARMS, False, None),
             ("C", CONFIGS["C"], C_ARMS, False, None),
             ("D", CONFIGS["D"], D_ARMS, True, None))
+    if member.no_pass is not None:
+        runs += (("N", None, N_ARMS, False, None),)
     for name, config, arms, redact, reopened in runs:
         record, extra = _run_config(name, src, work / name, secret, config,
                                     arms, redact, reopened)
@@ -913,6 +961,8 @@ def _member_record(member: Member, root: str, secret: bytes,
         record["varies"] = True
     else:
         record = runs[0]
+    if member.no_pass is not None:
+        record["no_pass"] = True
     record["inputs"] = member.inputs
     return member.key, record, time.time() - started
 
@@ -1292,6 +1342,9 @@ def _compare_member(report, mkey, old: dict, new: dict) -> None:
     if bool(old.get("varies")) != bool(new.get("varies")):
         report.group("Cohort", "marked varying", "changed").add(
             "", f"{mkey}: {bool(old.get('varies'))} -> {bool(new.get('varies'))}")
+    if bool(old.get("no_pass")) != bool(new.get("no_pass")):
+        report.group("Cohort", "marked no-pass", "changed").add(
+            "", f"{mkey}: {bool(old.get('no_pass'))} -> {bool(new.get('no_pass'))}")
     ca, cb = old.get("configs", {}), new.get("configs", {})
     for config in sorted(set(ca) | set(cb)):
         a, b = ca.get(config, {}), cb.get(config, {})

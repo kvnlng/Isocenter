@@ -230,11 +230,68 @@ def test_an_unconverted_cell_is_grouped_under_its_wire_vr():
         "None/implicit unconverted sha256:0123456789abcdef len=6") == "None"
 
 
-def test_the_recorder_version_moved_with_the_unconverted_rendering():
+def test_the_recorder_version_is_the_one_recorded():
     """A changed rendering is a changed measuring stick: `compare` then
     reports the differences it causes under Cohort (#945). 5 since the
-    third configuration (C) is recorded, 6 since the fourth (D, #858)."""
-    assert fp.RECORDER == 6
+    third configuration (C) is recorded, 6 since the fourth (D, #858), 7
+    since a marked member's no-pass arm (#1023) and a whole file recorded
+    by its bytes when the tool cannot read it (#1033)."""
+    assert fp.RECORDER == 7
+
+
+def test_a_json_file_the_tool_cannot_read_is_recorded_by_its_bytes(tmp_path):
+    """RECORDER 7 (#1033, as #945 for an element): the digest and length of
+    the file, never the reader's exception class and message, which belong
+    to json and moved the cell on a rewording with the bytes unchanged.
+
+    Kills: the old `<Class>: <message>` cell; a cell missing the length."""
+    path = tmp_path / "x.annotations.json"
+    path.write_bytes(b"{not json")
+    record = fp.record_file(path)
+    assert record == {"unreadable": f"{fp._h(b'{not json')} len=9"}
+    assert "JSONDecodeError" not in record["unreadable"]
+    assert "Expecting" not in record["unreadable"]
+
+
+def test_a_dcm_file_the_tool_cannot_read_is_recorded_by_its_bytes(tmp_path, monkeypatch):
+    """No written file is known to reach this path: an empty `.dcm`, junk
+    bytes and a truncated file all read under `force=True` (the X15
+    brief's measurements). So the reader is made to raise, with a message
+    that would be recorded if the cell still quoted it.
+
+    Kills: the old `<Class>: <message>` cell for a `.dcm`."""
+    path = tmp_path / "x.dcm"
+    data = b"\0" * 7 + b"not a dataset"
+    path.write_bytes(data)
+
+    def raiser(_path):
+        raise ValueError("pydicom words that must not be recorded")
+
+    monkeypatch.setattr(fp, "record_dicom", raiser)
+    record = fp.record_file(path)
+    assert record == {"unreadable": f"{fp._h(data)} len={len(data)}"}
+    assert "ValueError" not in record["unreadable"]
+    assert "pydicom words" not in record["unreadable"]
+
+
+def test_two_unreadable_files_of_different_bytes_are_two_records(tmp_path, monkeypatch):
+    """Two files behind one exception and one message are still two
+    records when their bytes differ, and the same bytes are one record.
+
+    Kills: a constant cell (`"unreadable": True`, or the message alone)."""
+    def raiser(_path):
+        raise ValueError("the same message")
+
+    monkeypatch.setattr(fp, "record_dicom", raiser)
+    first, second, again = (tmp_path / n for n in ("a.dcm", "b.dcm", "c.dcm"))
+    first.write_bytes(b"one")
+    second.write_bytes(b"two")
+    again.write_bytes(b"one")
+    assert fp.record_file(first) != fp.record_file(second)
+    assert fp.record_file(first) == fp.record_file(again)
+    (tmp_path / "a.json").write_bytes(b"{one")
+    (tmp_path / "b.json").write_bytes(b"{two")
+    assert fp.record_file(tmp_path / "a.json") != fp.record_file(tmp_path / "b.json")
 
 
 def test_a_change_inside_a_sequence_is_seen_at_its_path(tmp_path):
@@ -510,6 +567,140 @@ def test_a_member_marked_varying_that_runs_identically_is_refused(tmp_path):
     with pytest.raises(fp.ToolError, match="remove .*VARIES"):
         fp.take(tmp_path / "out.json", cohort_root=cohort, pydicom_sets=False,
                 runner=_runner(iter(["2.25.5", "2.25.5"])))
+
+
+# -- the no-pass arm (#1023) -----------------------------------------------
+
+NO_PASS_REASON = "every configuration replaces the UID first"
+
+
+def _no_pass_cohort(tmp_path, varies=False):
+    member = tmp_path / "cohort" / "unpassed"
+    member.mkdir(parents=True)
+    _write(_dataset(1), member / "unpassed-1.dcm")
+    (member / "NO_PASS").write_text(NO_PASS_REASON + "\n")
+    if varies:
+        (member / "VARIES").write_text("regenerate_uid() draws a random UID\n")
+    return tmp_path / "cohort"
+
+
+def test_a_no_pass_mark_is_read_and_is_no_input(tmp_path):
+    """The mark's text is the reason, as `VARIES`'s is; the mark is not a
+    file the member ingests, nor one of its inputs. A member may carry
+    both marks, and neither counts as its one varying instance.
+
+    Kills: the mark ingested or hashed as an input; the reason dropped."""
+    (member,) = fp.synthetic_members(_no_pass_cohort(tmp_path))
+    assert member.no_pass == NO_PASS_REASON
+    assert member.varies is None
+    assert member.files == ["unpassed-1.dcm"]
+    assert "NO_PASS" not in member.inputs
+
+    (both,) = fp.synthetic_members(_no_pass_cohort(tmp_path / "both", varies=True))
+    assert both.files == ["unpassed-1.dcm"]
+    assert both.no_pass == NO_PASS_REASON and both.varies is not None
+
+    (plain,) = fp.synthetic_members(_cohort(tmp_path / "plain", varies=False))
+    assert plain.no_pass is None
+
+
+def _recording_run_config(calls):
+    """A stand-in for `_run_config` that records what it was asked to run."""
+    def run(name, src, work, secret, config, arms, redact, reopened):
+        calls.append((name, config, tuple(a[0] for a in arms), redact, reopened))
+        work.mkdir(parents=True)
+        return ({"steps": {}, "arms": {}},
+                {"db": str(work / "store.db"), "paths": {}})
+    return run
+
+
+def test_a_marked_member_runs_the_no_pass_arm_and_an_unmarked_one_does_not(
+        tmp_path, monkeypatch):
+    """A marked member's run ends with configuration N, which has no
+    configuration file, redacts nothing and has the one arm `N.dicom`; an
+    unmarked member's run has no N at all, so the members the mark is not
+    on record as before. The record of a marked member says so.
+
+    Kills: N run for every member; N run with a configuration (a pass);
+    the mark missing from the record."""
+    calls = []
+    monkeypatch.setattr(fp, "_run_config", _recording_run_config(calls))
+    (marked,) = fp.synthetic_members(_no_pass_cohort(tmp_path / "m"))
+    record = fp.run_member(marked, tmp_path / "m-work", fp.SECRET)
+    assert [c[0] for c in calls] == ["A", "B", "C", "D", "N"]
+    assert calls[-1] == ("N", None, ("N.dicom",), False, None)
+    assert set(record["configs"]) == {"A", "B", "C", "D", "N"}
+    assert fp.N_ARMS == (("N.dicom", "dicom", {"use_compression": False}),)
+
+    calls.clear()
+    (plain,) = fp.synthetic_members(_cohort(tmp_path / "p", varies=False))
+    record = fp.run_member(plain, tmp_path / "p-work", fp.SECRET)
+    assert [c[0] for c in calls] == ["A", "B", "C", "D"]
+    assert "N" not in record["configs"]
+
+    root = tmp_path / "root"
+    root.mkdir()
+    monkeypatch.chdir(tmp_path)
+    _key, rec, _seconds = fp._member_record(marked, str(root), fp.SECRET, _steady)
+    assert rec["no_pass"] is True
+    _key, rec, _seconds = fp._member_record(plain, str(root), fp.SECRET, _steady)
+    assert "no_pass" not in rec
+
+
+def test_configuration_n_ingests_and_exports_with_no_pass(tmp_path, monkeypatch):
+    """With no configuration, `_run_config` takes no step but ingest: no
+    load_config, audit, anonymize or redact, whatever `redact` says.
+
+    Kills: a pass run under N; N's steps recorded under other names."""
+    taken = []
+
+    class _Store:
+        _ORIGIN_LOADED = "loaded"
+
+        def _insert_project_secret(self, secret, origin):
+            taken.append(("secret", origin))
+
+    class _Session:
+        def __init__(self, persistence_file):
+            self.store_backend = _Store()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def __getattr__(self, name):
+            def step(*args, **kwargs):
+                taken.append(name)
+                raise RuntimeError(f"{name} ran")
+            return step
+
+    import types
+    monkeypatch.setitem(sys.modules, "isocenter",
+                        types.SimpleNamespace(Session=_Session))
+    record, _extra = fp._run_config("N", tmp_path / "src", tmp_path / "N",
+                                    fp.SECRET, None, fp.N_ARMS, True, None)
+    assert list(record["steps"]) == ["ingest"]
+    assert taken[0] == ("secret", "loaded")
+    assert taken[1:] == ["ingest", "export"]
+    assert list(record["arms"]) == ["N.dicom"]
+
+
+def test_gaining_or_losing_the_no_pass_mark_is_cohort_drift():
+    """A change of mark is a change of the cohort, not of output, as a
+    change of the varying mark is.
+
+    Kills: the mark not compared; a change of it reported as output."""
+    member = _member({"f.dcm": _file(**{"0010_0010": "PN 'X'"})})
+    marked = dict(json.loads(json.dumps(member)), no_pass=True)
+    for old, new in ((member, marked), (marked, member)):
+        report = fp.compare(_fingerprint({"m": old}), _fingerprint({"m": new}))
+        assert report.exit_code == 1
+        assert [(g.section, g.key) for g in report.groups] == [
+            ("Cohort", "marked no-pass")], report.text()
+    assert fp.compare(_fingerprint({"m": marked}),
+                      _fingerprint({"m": json.loads(json.dumps(marked))})).exit_code == 0
 
 
 def _steady(member, work, secret):

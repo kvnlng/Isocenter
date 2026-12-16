@@ -1,0 +1,1 @@
+every configuration replaces Device Serial Number, so only an export with no pass writes its two values as written; the other four fields are kept, and B records them (#985, #1023)

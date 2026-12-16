@@ -22,7 +22,10 @@ text (RELEASING.md selects tests by basename).
 Each member exists to make one behaviour visible in the fingerprint;
 `MEMBERS` says which. A member marked varying gets a `VARIES` file holding
 the reason; see `scripts/output_fingerprint.py` for what that does and how
-the mark retires itself.
+the mark retires itself. A member whose behaviour every configuration's
+pass makes unreachable gets a `NO_PASS` file holding the reason
+(`_no_pass`), and the fingerprint also exports it straight after ingest
+(configuration N, #1023).
 """
 from __future__ import annotations
 
@@ -110,6 +113,11 @@ def write(ds, path: Path, syntax=None):
     pydicom.dcmwrite(str(path), ds, implicit_vr=syntax == ImplicitVRLittleEndian,
                      little_endian=syntax != ExplicitVRBigEndian,
                      force_encoding=True)
+
+
+def _no_pass(out: Path, reason: str):
+    """Mark the member for the fingerprint's no-pass arm (#1023)."""
+    (out / "NO_PASS").write_text(reason + "\n", encoding="utf-8")
 
 
 # -- members ---------------------------------------------------------------
@@ -559,6 +567,11 @@ def multi_valued_pn(out: Path):
     pn(ds, 0x00711001, "PRIVATE^ONE\\PRIVATE^TWO")
     pn(ds, 0x00711002, "PRIVATE^ONLY")
     write(ds, out / "multi_valued_pn-1.dcm")
+    # Added by hand to the committed member with this line (X15): a mark,
+    # not a rebuild; the .dcm's bytes did not move.
+    _no_pass(out, "every configuration replaces Patient's Name and Operators' "
+             "Name, so only an export with no pass writes the source's "
+             "several values as written (#937, #1023)")
 
 
 def multi_valued_series_fields(out: Path):
@@ -587,6 +600,11 @@ def multi_valued_series_fields(out: Path):
         ds = ct("multi_valued_series_fields", study=n)
         two(ds, keyword, text)
         write(ds, out / f"multi_valued_series_fields-{label}.dcm")
+    # Added by hand to the committed member with this line (X15): a mark,
+    # not a rebuild; no .dcm's bytes moved.
+    _no_pass(out, "every configuration replaces Device Serial Number, so "
+             "only an export with no pass writes its two values as written; "
+             "the other four fields are kept, and B records them (#985, #1023)")
 
 
 def number_vr_on_a_date_or_time(out: Path):
@@ -1300,6 +1318,28 @@ def control_character_in_a_refusal(out: Path):
     write(ds, out / f"{member}-esc.dcm")
 
 
+def sop_uid_cannot_name_a_file(out: Path):
+    """Two CTs of one series: an ordinary one, and one whose SOP Instance
+    UID `(0008,0018)` and Media Storage SOP Instance UID `(0002,0003)` are
+    `has space and <angle>`, which rc16's file-name rule refuses
+    (GHSA-2rc2-r9r5-x7hm, #1019/#1024): that file fails with
+    `FileNameRefused` and one `ERROR` row, and the other is written.
+    Every configuration replaces the UID before the export, so only the
+    no-pass arm reaches the refusal (#1023)."""
+    member = "sop_uid_cannot_name_a_file"
+    write(ct(member, inst=1), out / f"{member}-good.dcm")
+    ds = ct(member, inst=2)
+    refused = "has space and <angle>"
+    # Past pydicom's UI check: a UID no file name can hold is the point.
+    ds[0x00080018] = pydicom.DataElement(
+        0x00080018, "UI", refused, validation_mode=pydicom.config.IGNORE)
+    ds.file_meta[0x00020003] = pydicom.DataElement(
+        0x00020003, "UI", refused, validation_mode=pydicom.config.IGNORE)
+    write(ds, out / f"{member}-refused.dcm")
+    _no_pass(out, "rc16's file-name rule (GHSA-2rc2-r9r5-x7hm, #1019/#1024): "
+             "every configuration replaces the UID first (#1023)")
+
+
 def ybr_ict_source(out: Path):
     """A 4x5 three-sample Secondary Capture labelled `YBR_ICT` over native
     8-bit samples, Planar Configuration 0 (#1080). The JPEG 2000 export
@@ -1645,7 +1685,7 @@ MEMBERS = {f.__name__: f for f in (
     whole_codestreams, trailing_bytes, signed_bad_header,
     icon_without_pixels, pixels_elsewhere, ybr_ict_source,
     text_the_file_cannot_encode, pixel_description_not_one_value,
-    control_character_in_a_refusal)}
+    control_character_in_a_refusal, sop_uid_cannot_name_a_file)}
 
 
 def build(out: Path = COHORT, only=None) -> list:
