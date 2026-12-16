@@ -122,7 +122,9 @@ jobs:
         # twelve-shard run had happened when this was written. From
         # fifteen shards on that one file is the heaviest shard by
         # itself, and more shards than that buy nothing until it is
-        # split.
+        # split. `_SHARD_COUNT_FLOOR` in
+        # tests/test_shards_partition_the_suite.py holds this count
+        # (#1106).
         #
         # A release is now 48 test jobs (a dispatch of this file is 24).
         # In publish run 38325308068 all 32 test jobs started in the

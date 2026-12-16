@@ -209,7 +209,10 @@ def test_the_test_step_runs_for_every_matrix_entry():
     failure counts, may read the matrix.
 
     Kills: an `if:` naming the matrix on the step or on the job;
-    `continue-on-error` on either, which reports a red shard green."""
+    `continue-on-error` on either, which reports a red shard green. The
+    steps before this one are pinned by
+    `test_no_step_before_the_tests_may_be_skipped_or_report_green`
+    (#1013)."""
     job, _count = _gate_workflow()
     step = _suite_step(job)
     for where, holder in (("the Run Tests step", step), ("the test job", job)):
@@ -239,6 +242,64 @@ def test_the_test_step_runs_for_every_matrix_entry():
         "failure behind a green step; change this pin with the command, "
         "on purpose.")
     assert "shell" not in step
+
+
+#: The steps before Run Tests that may carry an `if:`, and the one
+#: expression each may carry. Every other step before Run Tests carries
+#: neither `if:` nor `continue-on-error` (#1013). The spaCy step's
+#: expression is the one
+#: test_packaging_contract.py::test_the_model_is_installed_where_the_variable_requires_it
+#: pins: on a free-threaded entry there is no spaCy to install it for.
+_SKIPPABLE_BEFORE_THE_TESTS = {
+    "Install the spaCy model": "${{ !endsWith(matrix.python-version, 't') }}",
+}
+
+
+def test_no_step_before_the_tests_may_be_skipped_or_report_green():
+    """A step before Run Tests that is skipped, or whose failure is
+    reported as passing, leaves the job running the tests on a runner that
+    is not the one the workflow describes: no checkout of the history the
+    tag-reading tests need, no tesseract (#44's silent skip), no extras.
+    Five such mutants (`continue-on-error: true` on `Install tesseract`,
+    `Set up Python` or `Install the spaCy model`; `if: matrix.shard != 3`
+    on the checkout or on `Install Dependencies`) passed every workflow
+    pin before this (#1013).
+
+    The key is forbidden, not only a true value: `continue-on-error:
+    ${{ ... }}` is an expression, which YAML reads as a string. The steps
+    after Run Tests are not this pin's: the upload's `if: always()` and
+    `continue-on-error: true` are
+    test_every_shard_uploads_the_recording_the_merge_reads's, and the
+    summary decides no result.
+
+    Kills: `continue-on-error` (any value) on any step before Run Tests;
+    an `if:` on any of them other than the allowed expression on the
+    allowed step; the allowance left naming a step that was renamed."""
+    job, _count = _gate_workflow()
+    steps = job["steps"]
+    before = steps[:steps.index(_suite_step(job))]
+    for step in before:
+        # The checkout has no `name`: it is known by what it uses.
+        name = step.get("name") or step.get("uses")
+        assert "continue-on-error" not in step, (
+            f"the step {name!r} of tests.yml sets continue-on-error "
+            f"({step['continue-on-error']!r}): its failure would be "
+            "reported as passing, and the tests would run on a runner "
+            "the workflow does not describe")
+        if "if" in step:
+            assert _SKIPPABLE_BEFORE_THE_TESTS.get(name) == step["if"], (
+                f"the step {name!r} of tests.yml runs only `if: "
+                f"{step['if']}`: a job that skips it runs the tests "
+                "without it, behind a green check. The one allowed `if:` "
+                f"before Run Tests is {_SKIPPABLE_BEFORE_THE_TESTS!r}; "
+                "change that allowance with the step, on purpose")
+    # The allowance names a step that is there, so a rename cannot leave
+    # it naming nothing while the renamed step's `if:` reads as refused
+    # for the wrong reason, or a removed step leaves it inert.
+    names = {s.get("name") for s in before}
+    assert set(_SKIPPABLE_BEFORE_THE_TESTS) <= names, (
+        f"{sorted(set(_SKIPPABLE_BEFORE_THE_TESTS) - names)} is allowed an "
+        "`if:` before Run Tests but no step of that name is there")
 
 
 def _heaviest_shard_seconds(files, timings, count):
@@ -303,6 +364,33 @@ def test_the_heaviest_shard_fits_the_step_with_room():
         "the cap with the job cap and faulthandler_timeout.")
     # And the pin can speak: the same suite on one shard does not fit.
     assert _heaviest_shard_seconds(files, timings, 1) > cap
+
+
+#: The fewest shards tests.yml may run: the owner's ruling of 2026-10-13
+#: (#1104). The half-cap test above cannot hold it: by the timings of the
+#: 1.0.1 refresh (464 timed files, 6,738 s) eight shards weigh 868 s at
+#: the heaviest and are red there, but ten weigh 694 s and eleven 631 s,
+#: both green, so a move from twelve to ten took back the room #1104 ruled
+#: for and turned nothing red (#1106). Twelve weigh 579 s. Raise this by
+#: hand in the PR that adds shards (RELEASING.md, "Cutting a release",
+#: step 8); lower it only by a ruling.
+_SHARD_COUNT_FLOOR = 12
+
+
+def test_the_shard_count_keeps_the_room_the_owner_ruled():
+    """The shard count is a ruling, not only what the half-cap test
+    allows (#1106).
+
+    Kills: the matrix list, the run line and the summary line moved
+    together to any count under the floor, such as the ten or eleven
+    that the half-cap test lets through."""
+    _job, count = _gate_workflow()
+    assert count >= _SHARD_COUNT_FLOOR, (
+        f"tests.yml divides the suite into {count} shards, fewer than the "
+        f"{_SHARD_COUNT_FLOOR} the owner ruled on 2026-10-13 (#1104). The "
+        "half-cap test can stay green with fewer while the room it was "
+        "ruled for is gone (#1106). Lowering the count needs a ruling, and "
+        "this floor moves with it in the same PR")
 
 
 # --- refreshing tests/shard_timings.json from a release run (#935, Q3 A) --

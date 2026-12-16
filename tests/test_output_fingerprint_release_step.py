@@ -147,6 +147,48 @@ def test_the_reopened_arm_runs_on_a_second_session_over_the_same_store(
     assert Path(opened[live][1]).name == "store.db"
 
 
+def test_the_no_pass_arm_records_the_refusal_every_configuration_prevents(tmp_path):
+    """Configuration N (#1023): ingest, then export, with no configuration
+    and no pass. Over the committed `sop_uid_cannot_name_a_file` member it
+    reaches rc16's file-name refusal (GHSA-2rc2-r9r5-x7hm): one file
+    written, one failure naming `FileNameRefused`, one `ERROR` row. And the
+    premise, pinned: configuration B replaces the UID first and writes
+    both files with no failure, which is why the member is marked.
+
+    B and N only, through `_run_config`, to keep the sessions few.
+
+    Kills: N taking a pass step; N's arm missing; the premise gone (a
+    member whose N equals its B carries a mark it no longer needs)."""
+    (member,) = [m for m in fp.synthetic_members(COHORT)
+                 if m.key == "synthetic:sop_uid_cannot_name_a_file"]
+    assert member.no_pass
+    src = tmp_path / "src"
+    src.mkdir()
+    for rel in member.files:
+        shutil.copyfile(Path(member.base) / rel, src / rel)
+
+    unpassed, extra = fp._run_config("N", src, tmp_path / "N", fp.SECRET, None,
+                                     fp.N_ARMS, False, None)
+    assert set(unpassed["steps"]) == {"ingest"}
+    assert unpassed["steps"]["ingest"]["ingested"] == 2
+    (arm,) = unpassed["arms"].values()
+    assert len(arm["files"]) == 1
+    assert arm["result"]["written"] == 1
+    (failure,) = arm["result"]["failures"]
+    assert failure[0] == "has space and <angle>"
+    assert "FileNameRefused" in failure[1]
+    rows = fp.read_accounting(extra["db"], [])
+    action = rows["columns"].index("action_type")
+    errors = [r for r in rows["rows"] if r[action] == "ERROR"]
+    assert len(errors) == 1 and "FileNameRefused" in json.dumps(errors)
+
+    passed, _extra = fp._run_config("B", src, tmp_path / "B", fp.SECRET,
+                                    fp.CONFIGS["B"], fp.B_ARMS[:1], False, None)
+    (arm,) = passed["arms"].values()
+    assert arm["result"] == {"written": 2, "failures": []}
+    assert len(arm["files"]) == 2
+
+
 #: The committed cohort, file by file. A member is never removed and its
 #: bytes never rebuilt to make a difference go away; adding one updates
 #: this list, the cohort and the fingerprint in one change.
@@ -206,8 +248,9 @@ COMMITTED = {
                           "multi_valued_keys-series-uid.dcm",
                           "multi_valued_keys-sop-uid.dcm",
                           "multi_valued_keys-study-uid.dcm"],
-    "multi_valued_pn": ["multi_valued_pn-1.dcm"],
+    "multi_valued_pn": ["NO_PASS", "multi_valued_pn-1.dcm"],
     "multi_valued_series_fields": [
+        "NO_PASS",
         "multi_valued_series_fields-manufacturer.dcm",
         "multi_valued_series_fields-modality.dcm",
         "multi_valued_series_fields-model.dcm",
@@ -267,6 +310,9 @@ COMMITTED = {
     "signed_bad_header": ["signed_bad_header-bits-stored-17.dcm",
                           "signed_bad_header-good.dcm"],
     "sop_classes_in_the_file_meta": ["sop_classes_in_the_file_meta-1.dcm"],
+    "sop_uid_cannot_name_a_file": ["NO_PASS",
+                                   "sop_uid_cannot_name_a_file-good.dcm",
+                                   "sop_uid_cannot_name_a_file-refused.dcm"],
     "source_says_unmodified": ["source_says_unmodified-1.dcm"],
     "structured_report": ["structured_report-1.dcm"],
     "text_or_number_vr_on_a_binary_or_numeric_tag": [
@@ -442,6 +488,9 @@ def test_the_tracked_fingerprint_covers_the_committed_cohort():
         assert entry is not None, f"{member.key} is committed but not in the fingerprint"
         assert entry["inputs"] == member.inputs, f"{member.key}: inputs changed, retake"
         assert bool(entry.get("varies")) == (member.varies is not None), member.key
+        assert bool(entry.get("no_pass")) == (member.no_pass is not None), member.key
+        # Configuration N is recorded for a marked member and only there.
+        assert ("N" in entry["configs"]) == (member.no_pass is not None), member.key
     committed = {m.key for m in fp.synthetic_members(COHORT)}
     recorded = {k for k in keys if k.startswith("synthetic:")}
     assert recorded == committed

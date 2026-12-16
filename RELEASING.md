@@ -198,7 +198,11 @@ minor's work. A PR with neither is the next unreleased line's work.
 
    If the change affects output that no cohort member reaches, add a
    member (`scripts/golden_cohort.py`) in the same PR, so the change is
-   visible from then on. A member is never removed, and its committed
+   visible from then on. If every configuration's pass makes that output
+   unreachable (it depends on a source value the pass replaces or
+   removes), the member carries a `NO_PASS` file holding the reason, and
+   the tool exports it straight after ingest as well (`N.dicom`, #1023).
+   A member is never removed, and its committed
    bytes never rebuilt, to make a difference go away. `take` and `check`
    need pydicom's external test data, fetched once per machine:
    `python -c "import pydicom.data; pydicom.data.fetch_data_files()"`.
@@ -701,9 +705,11 @@ fixes, never features.
    - green: open the PR with that one commit;
    - `test_the_heaviest_shard_fits_the_step_with_room` red: the suite has
      outgrown its shards. The same PR adds shards to `tests.yml` (the
-     matrix list, the run line and the summary line move together) or
-     raises its `Run Tests` cap with the job cap, so that it is green
-     before it merges, and it merges before the next release is cut.
+     matrix list, the run line and the summary line move together, and
+     `_SHARD_COUNT_FLOOR` in `tests/test_shards_partition_the_suite.py`
+     rises to the new count, #1106) or raises its `Run Tests` cap with the
+     job cap, so that it is green before it merges, and it merges before
+     the next release is cut. Fewer shards than that floor need a ruling.
 
 If the publish run fails before the upload job starts, nothing is spent.
 Fix the release branch, delete the tag locally and on `origin`, re-tag,

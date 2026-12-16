@@ -1,0 +1,1 @@
+every configuration replaces Patient's Name and Operators' Name, so only an export with no pass writes the source's several values as written (#937, #1023)
