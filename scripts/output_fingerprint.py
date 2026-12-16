@@ -53,7 +53,8 @@ reopening the store, `A.reopened.dicom`. Configuration B
 arms `B.dicom` and `B.dicom-j2k`. Configuration C
 (`fingerprint/config-c.yaml`, B plus the opt-in rules of #1130, #1131 and
 #1132): the same as B, with one arm, `C.dicom`. Configuration D
-(`fingerprint/config-d.yaml`, A plus `uid_root`, #858): the same as A,
+(`fingerprint/config-d.yaml`, A plus `uid_root`, #858, and three
+`profile_options`, #1135): the same as A,
 redact included, with one arm, `D.dicom`. A synthetic member whose output
 every pass makes unreachable (it depends on a source value the pass
 replaces or removes; rc16's file-name rule is the first) carries a

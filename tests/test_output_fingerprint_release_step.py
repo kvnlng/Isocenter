@@ -408,8 +408,10 @@ def test_configuration_d_is_a_with_a_uid_root():
     """D is A plus `uid_root` (#858, owner ruling Q17 A on X13), declared
     2.1, written with the trailing period the loader drops; the root is not
     in the `2.25` arc nor pydicom's, and sits in the 2.999 example arc
-    (owner ruling R3 on X13a). Kills D drifting from A, and a root the
-    loader would refuse."""
+    (owner ruling R3 on X13a). D also names three profile options (#1135,
+    X13b-1): every one X13b-1 offers but Full Dates, whose KEEP on Study
+    Date departs from D's JITTER and would be withdrawn. Kills D drifting
+    from A, a root the loader would refuse, and an option dropped from D."""
     # No `isocenter.<module>` is named here: a test of the tool that names
     # one is pulled into that module's TARGETS row (CLAUDE.md). The loader's
     # acceptance of the root is what the retake itself exercises.
@@ -417,8 +419,12 @@ def test_configuration_d_is_a_with_a_uid_root():
     import yaml
     a = yaml.safe_load(fp.CONFIGS["A"].read_text(encoding="utf-8"))
     d = yaml.safe_load(fp.CONFIGS["D"].read_text(encoding="utf-8"))
-    assert {k: v for k, v in d.items() if k not in ("uid_root", "version")} == \
+    assert {k: v for k, v in d.items()
+            if k not in ("uid_root", "version", "profile_options")} == \
         {k: v for k, v in a.items() if k != "version"}
+    assert d["profile_options"] == ["retain_patient_characteristics",
+                                    "retain_device_identity",
+                                    "clean_descriptors"]
     assert d["version"] == "2.1"
     assert d["uid_root"].endswith(".")
     root = d["uid_root"][:-1]

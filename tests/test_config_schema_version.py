@@ -360,12 +360,13 @@ SCHEMA_BY_VERSION = {
         "profiles": {"basic", "basic@2026c"},
     },
 }
-#: 2.1 (X13a, unreleased): 2.0 plus `uid_root` (#858). X13b edits this
-#: row (one row, because 2.1 is unreleased: owner ruling Q16 A).
+#: 2.1 (X13a, unreleased): 2.0 plus `uid_root` (#858), and
+#: `profile_options` (#1135, X13b-1), edited into the one row because 2.1
+#: is unreleased (owner ruling Q16 A).
 SCHEMA_BY_VERSION["2.1"] = {
     **{key: (set(value) if isinstance(value, (set, frozenset)) else value)
        for key, value in SCHEMA_BY_VERSION["2.0"].items()},
-    "top": SCHEMA_BY_VERSION["2.0"]["top"] | {"uid_root"},
+    "top": SCHEMA_BY_VERSION["2.0"]["top"] | {"uid_root", "profile_options"},
 }
 
 

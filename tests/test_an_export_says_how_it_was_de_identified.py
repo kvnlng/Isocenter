@@ -20,7 +20,12 @@ test here pins:
   never audited, a finding left open, an edit after the pass, a reopen
   under another policy.
 - **Q2 (A):** no CID 7050 code. `113100` asserts the Basic Profile, from
-  which `basic@2026c` documents departures.
+  which `basic@2026c` documents departures. Since #1135 (X13b-1) a
+  configuration naming `profile_options` writes the codes of the options
+  it applies whole, and `113106` writes `(0028,0303) UNMODIFIED`;
+  `tests/test_profile_options.py` holds those. Every configuration here
+  names none, so the asserts below that no code is written, and that
+  `UNMODIFIED` is never written, stand for that case.
 - **Q3 (a):** `(0028,0303)` from the file's own dates: `REMOVED` when every
   DA and DT in it is gone or a dummy, `MODIFIED` when the rest are shifts
   this store wrote, and nothing when any date is as found. **Amended by

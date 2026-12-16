@@ -208,7 +208,8 @@ TIER_TWO_NAMES = {
     # The `burned_in_text` policy (#1108), tier 2 by owner ruling of
     # 2026-10-14, as `rules` and `phi_tags` are read by users. `uid_root`
     # (#858, 2.1) the same way (the X13 brief's Impact, accepted).
-    "IsocenterConfiguration": {"burned_in_text", "uid_root"},
+    # `profile_options` (#1135, 2.1) too (the X13b v2 brief).
+    "IsocenterConfiguration": {"burned_in_text", "uid_root", "profile_options"},
     "DiscoveryResult": {"get_density_matrix", "visualize_heatmap",
                         "analyze_temporal_stability", "inspect_clusters",
                         "candidates", "n_sources"},

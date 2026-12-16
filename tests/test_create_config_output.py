@@ -18,12 +18,19 @@ If a change here is deliberate, regenerate the fixture and read the diff
 before committing it -- that diff is the whole review. The output is
 deterministic: it contains no timestamps, paths, or ordering that varies
 between runs.
+
+The two places the configuration schema version appears (the header and
+the `version:` line) are `<CONFIG_VERSION>` in the fixture and are read
+from `config_manager.CONFIG_VERSION` at call time, as #1257 did for the
+config tests: the version is pinned by `test_config_schema_version.py`,
+and a bump is not a change to what this fixture records (X13a's 2.1 left
+this test red until X13b-1).
 """
 import pathlib
 
 import pytest
 
-from isocenter import Session
+from isocenter import Session, config_manager
 from isocenter.entities import Patient, Study, Series, Instance, Equipment
 
 GOLDEN = pathlib.Path(__file__).parent / "fixtures" / "scaffolded_config.golden.yaml"
@@ -64,7 +71,11 @@ def test_scaffolded_config_matches_the_recorded_output(
     scaffolding_session.create_config(str(output))
 
     produced = output.read_text(encoding="utf-8")
-    expected = GOLDEN.read_text(encoding="utf-8")
+    recorded = GOLDEN.read_text(encoding="utf-8")
+    assert recorded.count("<CONFIG_VERSION>") == 2, (
+        "the fixture holds the version token in its header and its version "
+        "line, and nowhere else")
+    expected = recorded.replace("<CONFIG_VERSION>", config_manager.CONFIG_VERSION)
 
     assert produced == expected, (
         "create_config's output changed. If that was deliberate, "

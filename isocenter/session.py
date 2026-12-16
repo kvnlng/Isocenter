@@ -80,6 +80,7 @@ from .profiles import FLOOR_POLICY
 # The module, read at call time: `create_config` names `profiles.FLOOR_BASE`
 # and diffs against its table, and the two must be one read.
 from . import profiles
+from . import annex_e_options
 from . import entities
 from . import pixel_analysis
 from . import text_kinds
@@ -1644,6 +1645,10 @@ def _uid_path(patient, study, series, instance) -> Tuple[str, str, str, str]:
 #: and the export does not stamp it.
 _IDENTITY_REMOVED, _DEID_METHOD, _TEMPORAL_MODIFIED = (
     "0012,0062", "0012,0063", "0028,0303")
+#: De-identification Method Code Sequence: the codes of the PS3.15
+#: options the policy applies whole (#1135). A rule of any action on it
+#: means it is not stamped, as for the three above.
+_DEID_METHOD_CODES = "0012,0064"
 
 
 @functools.lru_cache(maxsize=None)
@@ -1695,6 +1700,18 @@ def _date_state(value, vr: str, vouched: bool) -> str:
 #: `(0028,0303)`: the planner turns it into `DeidMarkers.withdraw_unmodified`
 #: and it reaches no file.
 _SOURCE_CLAIM_WITHDRAWN = "WITHDRAWN"
+
+
+def _tags_this_store_took(instance) -> frozenset:
+    """The top-level standard tags this store's remediation record says a
+    pass removed, emptied or wrote over on `instance`: the keys of
+    `_remediated_values` and the words of `_remediated_blank` (never the
+    word `private`). Both accumulate across passes and are stored with the
+    instance, so a reopened store reads them too (#1135, review of X13b-1).
+    """
+    values = getattr(instance, "_remediated_values", None) or {}
+    blank = (getattr(instance, "_remediated_blank", None) or "").split()
+    return frozenset(values) | frozenset(blank)
 
 
 def _a_date_this_store_took(instance, stamps) -> bool:
@@ -1798,7 +1815,10 @@ def _longitudinal_temporal_marker(study, instance, stamps) -> Optional[str]:
     #
     # TM is not read: a time of day kept beside a shifted date does not
     # carry the patient's longitudinal position. `UNMODIFIED` is never
-    # written: "as found" cannot tell "kept on purpose" from "unknown". An
+    # returned here: "as found" cannot tell "kept on purpose" from
+    # "unknown". The planner writes it only beside the Full Dates code
+    # `113106`, whose column says every date was kept on purpose (#1135,
+    # owner ruling Q2 A on X13b). An
     # element the worker then drops (a write-time loss, a foreign icon)
     # was still read here. As found, it can only withhold `REMOVED`.
     # Shifted, it still says `MODIFIED` of a file that no longer carries
@@ -4033,7 +4053,7 @@ class DicomSession:
         # returns, so the prints below cannot fail after the assignments
         # either and leave half of a failed file in the session.
         ((tags, rules, jitter, remove_private, base, burned_in_text),
-         uid_root) = ConfigLoader._load_parts(config_file)
+         uid_root, options) = ConfigLoader._load_parts(config_file)
 
         self.configuration.phi_tags = tags
         self.configuration.rules = rules
@@ -4045,6 +4065,9 @@ class DicomSession:
         # On every load, None included: a root left from an earlier file
         # would mint under a root this file never named (#858).
         self.configuration.uid_root = uid_root
+        # On every load, None for none: options left from an earlier file
+        # would be claimed over rules this file did not resolve (#1135).
+        self.configuration.profile_options = list(options) or None
         self.configuration.config_path = config_file
         # Both, on every load: the floor and `none` both leave
         # `privacy_profile` at None, and a flag set only when true would
@@ -4164,13 +4187,19 @@ class DicomSession:
         # is written as `save()` writes it. One name, read once, for the
         # line and the table diffed, so the file cannot name one table and
         # carry the overrides of another.
+        # The options' rules are the base's too, and the scaffold names
+        # them (#1135), as `save()` does.
+        options = config_manager.profile_options_in_force(
+            configuration.profile_options, "session.configuration")
         if configuration._floor and not configuration.privacy_profile:
             base = profiles.FLOOR_BASE
-            base_rules = profiles.PRIVACY_PROFILES[base]
+            base_rules = config_manager._policy_base_rules(
+                base, False, options, configuration.date_jitter)
         else:
             base = configuration.privacy_profile or "none"
             base_rules = config_manager._policy_base_rules(
-                configuration.privacy_profile, configuration._floor)
+                configuration.privacy_profile, configuration._floor, options,
+                configuration.date_jitter)
         # Before the machine scaffold and the write: a refusal writes
         # nothing.
         phi_tags = configuration._phi_tags_over(base_rules)
@@ -4191,6 +4220,8 @@ class DicomSession:
         # the scaffold loads; no line when there is no policy.
         if burned_in_text is not None:
             data["burned_in_text"] = burned_in_text
+        if options:
+            data["profile_options"] = list(options)
 
         if not machine_rules and not self.configuration.rules:
             print("No machines detected to scaffold.")
@@ -10649,9 +10680,22 @@ class DicomSession:
             Callable: `plan(patient, study, instance, stamps)`, returning the
             `DeidMarkers` the instance's file carries, or None.
         """
-        accepted = self._accepted_policy_fingerprints(
-            self.configuration._scan_policy())
+        in_force = self.configuration._scan_policy()
+        accepted = self._accepted_policy_fingerprints(in_force)
         ruled = set(self.configuration.phi_tags or {})
+        # The options the policy in force applies whole (#1135), as
+        # `(code value, scheme, code meaning)`, in code order. Never
+        # `113100` (owner ruling Q8 B on X13).
+        claimed = ()
+        if _DEID_METHOD_CODES not in ruled:
+            claimed, _ = config_manager.claimed_profile_options(
+                self.configuration.phi_tags, self.configuration.profile_options)
+        # The `K` cells of each claimed retain option (D2 A on the review
+        # of X13b-1): a file whose record names one does not get the code.
+        kept_cells = {name: frozenset(
+            tag for tag, rule in annex_e_options.HONOUR[name].items()
+            if rule["action"] == "KEEP")
+            for name in claimed if name in annex_e_options.RETAIN_OPTIONS}
 
         def plan(patient, study, instance, stamps):
             """The de-identification markers one instance's file carries.
@@ -10672,15 +10716,49 @@ class DicomSession:
             method = None
             if _DEID_METHOD not in ruled:
                 method = _deid_method_value(policy, __version__)
+            # The codes speak for the policy in force, so they go only on
+            # a file remediated under exactly it (#1135): the accepted
+            # set also holds every policy this session audited under,
+            # which could stamp an option on a file remediated before it
+            # was set. Equal fingerprints are equal rules, and the claim
+            # was judged on those rules.
+            names = []
+            if policy.fingerprint == in_force.fingerprint:
+                # Per file (owner ruling D2 A on the review of X13b-1): a
+                # status recorded under the policy in force says the last
+                # pass ran under it, not that no earlier pass took an
+                # element a `K` cell keeps. The record says that, and it
+                # accumulates across passes and survives a reopen. It
+                # holds top-level tags only, so an element taken inside a
+                # sequence item by an earlier pass is not seen (#991).
+                taken = _tags_this_store_took(instance)
+                names = [name for name in claimed
+                         if not kept_cells.get(name, frozenset()) & taken]
             temporal = None
             if _TEMPORAL_MODIFIED not in ruled:
                 temporal = _longitudinal_temporal_marker(study, instance, stamps)
+                if temporal == "MODIFIED" and annex_e_options.FULL_DATES in names:
+                    # A date this store shifted is in the file, in the
+                    # column or out of it (S2 of the review): the file
+                    # says MODIFIED, and so cannot carry 113106.
+                    names.remove(annex_e_options.FULL_DATES)
+                if annex_e_options.FULL_DATES in names:
+                    # PS3.15 E.3.6: with Full Dates, (0028,0303) "shall be
+                    # added ... UNMODIFIED" (owner ruling Q2 A on X13b,
+                    # reversing Q9 A). Only on a file that carries 113106;
+                    # a rule on (0028,0303) withdraws the option (D1 A).
+                    temporal = "UNMODIFIED"
+            option_codes = tuple((annex_e_options.OPTIONS[name][0],
+                                  annex_e_options.CODING_SCHEME,
+                                  annex_e_options.OPTIONS[name][1])
+                                 for name in names)
             # The third answer is an instruction, never a value (#1011).
             withdraw = temporal == _SOURCE_CLAIM_WITHDRAWN
             return DeidMarkers(identity_removed=_IDENTITY_REMOVED not in ruled,
                                method_value=method,
                                temporal=None if withdraw else temporal,
-                               withdraw_unmodified=withdraw)
+                               withdraw_unmodified=withdraw,
+                               option_codes=option_codes)
         return plan
 
     def _report_statuses_under_another_policy(self, triples, folder, fmt):

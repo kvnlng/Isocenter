@@ -941,6 +941,11 @@ names both spellings
   period, or `None` for `2.25.`), as `load_config()` sets it. The
   [Configuration](../configuration.md#uid-root) page documents the file
   key. The attribute's name is not frozen.
+- **`IsocenterConfiguration.profile_options`**, the PS3.15 Annex E
+  options a configuration file names (a list of names, or `None`), as
+  `load_config()` sets it. The
+  [Configuration](../configuration.md#profile-options) page documents the
+  file key and what each option does. The attribute's name is not frozen.
 - **`profiles.FLOOR_POLICY`**, the name the floor policy is held under.
   What the floor *contains* is frozen (above). The name is not.
 - **`entities` helpers** `clone_sequences`, `exported_patient_id`,

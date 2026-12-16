@@ -16,6 +16,7 @@ import re
 import yaml
 
 from .profiles import FLOOR, FLOOR_POLICY, PRIVACY_PROFILES, PROFILE_ALIASES
+from . import annex_e_options
 
 #: The schema version both writers stamp (`IsocenterConfiguration.save()`
 #: and `Session.create_config()`, which read it at call time rather than
@@ -65,7 +66,10 @@ from .profiles import FLOOR, FLOOR_POLICY, PRIVACY_PROFILES, PROFILE_ALIASES
 #: policy at export: a REPLACE `value:` on a standard DS or IS tag that is
 #: not ASCII, too long, or an IS out of range is refused at load (#1217
 #: and #920), and such a value set on an instance costs its element
-#: rather than the file (#1217 (b), (c)).
+#: rather than the file (#1217 (b), (c)). And `profile_options` (#1135,
+#: X13b-1): PS3.15 Annex E options applied over the profile, with their
+#: codes in `(0012,0064)`, and `(0028,0303) UNMODIFIED` under Retain
+#: Longitudinal Temporal Information Full Dates.
 CONFIG_VERSION = "2.1"
 
 #: The one major this library reads. A string, compared as a string, so
@@ -85,10 +89,10 @@ _UNVERSIONED_MEANS = "2.0"
 # load and remove the private tags the file asked to keep. Extending the
 # schema is one edit here, plus the minor bump `CONFIG_VERSION`'s comment
 # describes.
-#: `uid_root` (#858) joined at 2.1.
+#: `uid_root` (#858) and `profile_options` (#1135) joined at 2.1.
 _TOP_LEVEL_KEYS = frozenset({"version", "privacy_profile", "phi_tags",
                              "date_jitter", "remove_private_tags", "machines",
-                             "burned_in_text", "uid_root"})
+                             "burned_in_text", "uid_root", "profile_options"})
 #: `comment` is the shipped knowledge bases' own field
 #: (`resources/redaction_rules.json`, `ctp_rules.json`) and what
 #: `create_config` and `save()` write; `manufacturer` is what `add_rule`
@@ -992,6 +996,210 @@ def uid_root_in_force(root: Any, source: str) -> Optional[str]:
     return held
 
 
+#: The range a file with no `date_jitter` gets, which Retain Longitudinal
+#: Temporal Information Full Dates admits.
+_DEFAULT_DATE_JITTER = {"min_days": -365, "max_days": -1}
+
+
+def profile_options_in_force(options: Any, source: str) -> tuple:
+    """The options a configuration's `profile_options` names, or a refusal
+    (#1135).
+
+    Refused, in this order: anything but a list; an item that is not a
+    string; an option this version does not apply (a CID 7050 option
+    outside `annex_e_options.OPTIONS`), named as such; a name that is no
+    option, with the offered list; a name given twice.
+
+    Args:
+        options: The `profile_options` value; None is absent.
+        source (str): Named at the start of the refusal.
+
+    Returns:
+        tuple: The names, in the order given; empty for None or `[]`.
+
+    Raises:
+        ValueError: For each refusal above.
+    """
+    # Called by the loader and by `save()` and `create_config()`, so a
+    # list assigned by hand is judged by the loader's rule before it is
+    # written into a file.
+    if options is None:
+        return ()
+    offered = ", ".join(annex_e_options.OPTIONS)
+    if not isinstance(options, (list, tuple)):
+        raise ValueError(
+            f"{source}: 'profile_options' must be a list of option names "
+            f"({offered}), got {type(options).__name__}")
+    seen = []
+    for name in options:
+        if not isinstance(name, str):
+            raise ValueError(
+                f"{source}: 'profile_options' holds {name!r} "
+                f"({type(name).__name__}); each option is a name: {offered}")
+        if name in annex_e_options.NOT_OFFERED:
+            raise ValueError(
+                f"{source}: 'profile_options' names {name!r}, a PS3.15 "
+                f"option this version does not apply (DCM "
+                f"{annex_e_options.NOT_OFFERED[name]}); the options it "
+                f"applies are {offered}")
+        if name not in annex_e_options.OPTIONS:
+            match = difflib.get_close_matches(name, list(annex_e_options.OPTIONS), n=1)
+            guess = f"; did you mean {match[0]!r}?" if match else ""
+            raise ValueError(
+                f"{source}: 'profile_options' names {name!r}, which is no "
+                f"option{guess} The options are {offered}")
+        if name in seen:
+            raise ValueError(
+                f"{source}: 'profile_options' names {name!r} twice; name "
+                f"each option once")
+        seen.append(name)
+    return tuple(seen)
+
+
+def _refused_options_over(options: tuple, base: Any, date_jitter: Any,
+                          source: str) -> None:
+    """Refuse options over a base or a range they cannot apply to (#1135).
+
+    Args:
+        options (tuple): From `profile_options_in_force`.
+        base: The policy base as `_loaded_unified_config` gives it: a
+            built-in's pinned name, `profiles.FLOOR`, None for `none`, or
+            an external profile's path.
+        date_jitter: The configuration's range; None is the default.
+        source (str): Named at the start of the refusal.
+
+    Raises:
+        ValueError: Options under `privacy_profile: none` (an option
+            modifies a profile, and there is none); options over an
+            external profile (owner ruling Q6 A on X13: its rows are not
+            Table E.1-1's); Retain Longitudinal Temporal Information Full
+            Dates with a `date_jitter` other than the default (the range
+            would shift nothing the option names).
+    """
+    if not options:
+        return
+    if base is None:
+        raise ValueError(
+            f"{source}: 'profile_options' modifies a profile, and "
+            f"'privacy_profile: none' names none; name basic, or leave "
+            f"privacy_profile out for the floor")
+    if base is not FLOOR and base not in PRIVACY_PROFILES:
+        raise ValueError(
+            f"{source}: 'profile_options' applies Table E.1-1's option "
+            f"columns over basic or the floor, and this configuration's "
+            f"profile is an external file; name basic, or write the rules "
+            f"in phi_tags")
+    # A range of the wrong shape is the range check's to name, later.
+    if (annex_e_options.FULL_DATES in options and date_jitter is not None
+            and _refused_date_jitter(date_jitter) is None
+            and date_jitter != _DEFAULT_DATE_JITTER):
+        raise ValueError(
+            f"{source}: 'profile_options' names "
+            f"{annex_e_options.FULL_DATES!r}, which keeps every date and "
+            f"time Table E.1-1 names, and 'date_jitter' sets a range; the "
+            f"range would shift nothing the option names. Remove "
+            f"date_jitter, or the option")
+
+
+def _option_rules(options: tuple) -> Dict[str, Any]:
+    """The rules `options` write, in the order given, deep-copied."""
+    rules: Dict[str, Any] = {}
+    for name in options:
+        rules.update(copy.deepcopy(annex_e_options.HONOUR[name]))
+    return rules
+
+
+def _is_an_options_scrub(tag: str, rule: Any) -> bool:
+    """Whether `rule` on `tag` is the SCRUB an option writes on a text
+    attribute pydicom's dictionary does not hold (#1135)."""
+    if tag not in annex_e_options.SCRUB_UNKNOWN_TEXT or not isinstance(rule, dict):
+        return False
+    target = rule.get("target")
+    return (isinstance(target, (list, tuple))
+            and all(isinstance(kind, str) for kind in target)
+            and len(target) == len(set(target))
+            and set(target) == set(annex_e_options.OPTION_SCRUB_KINDS))
+
+
+def claimed_profile_options(phi_tags: Any, options: Any) -> tuple:
+    """Which of `options` the policy in force applies whole (#1135).
+
+    An option is claimed when every rule of its column
+    (`annex_e_options.HONOUR`) is the rule `phi_tags` holds for the tag,
+    compared as `_rule_apart_from_name` reads them (owner ruling Q1 A on
+    X13b): a rule a file or `set_phi_tag` wrote over one cell, more
+    protective or less, withdraws that option, and only that one, because
+    its code says the column was applied.
+
+    Args:
+        phi_tags: The policy in force.
+        options: The configuration's `profile_options`; anything
+            `profile_options_in_force` refuses claims nothing.
+
+    Returns:
+        tuple: `(claimed, departures)`: the claimed names in code order,
+        and `{name: first tag that differs}` for each option withdrawn.
+    """
+    try:
+        named = profile_options_in_force(options, "profile_options")
+    except ValueError:
+        return (), {}
+    # Read as the scan reads it (review of X13b-1, S3): every key in its
+    # one spelling, the later of two colliding keys kept (as
+    # `PhiInspector._normalize_tag_keys` does), and each cell resolved
+    # through the scan's own `_rule_for`. Read by exact key, an upper-case
+    # key assigned directly (`phi_tags["0018,700A"] = ...`) was applied by
+    # the scan and unseen by the claim.
+    from .privacy import _rule_for  # privacy imports this module
+    held = {}
+    if isinstance(phi_tags, dict):
+        for key, rule in phi_tags.items():
+            held[_canonical_rule_key(key) if isinstance(key, str) else key] = rule
+    claimed, departures = [], {}
+    for name in annex_e_options.OPTIONS:
+        if name not in named:
+            continue
+        # `in`, not the rule's truth: `{}` is a rule the loader accepts
+        # (REPLACE) and the planner reads the key as ruled (R1 of the
+        # delta review of X13b-1).
+        if name == annex_e_options.FULL_DATES and _TEMPORAL_MARKER_TAG in held:
+            # Owner ruling D1 A on the review: E.3.6 requires (0028,0303)
+            # UNMODIFIED beside the code, and a rule of any action on that
+            # element means the export does not stamp it (#554).
+            departures[name] = _TEMPORAL_MARKER_TAG
+            continue
+        for tag in sorted(annex_e_options.HONOUR[name]):
+            # `None` before the comparison: `_rule_apart_from_name` reads a
+            # missing rule as REPLACE, which a REPLACE cell would equal.
+            rule = _rule_for(held, tag)
+            if rule is None or (_rule_apart_from_name(rule)
+                                != _rule_apart_from_name(
+                                    annex_e_options.HONOUR[name][tag])):
+                departures[name] = tag
+                break
+        else:
+            claimed.append(name)
+    return tuple(claimed), departures
+
+
+#: Longitudinal Temporal Information Modified, which Full Dates' file
+#: carries as UNMODIFIED (PS3.15 E.3.6).
+_TEMPORAL_MARKER_TAG = "0028,0303"
+
+
+def _warn_withdrawn_options(phi_tags: Any, options: tuple, source: str) -> None:
+    """One WARNING log line per option the policy does not apply whole."""
+    _, departures = claimed_profile_options(phi_tags, options)
+    for name, tag in departures.items():
+        why = (f"a rule names {tag}, which the option writes as UNMODIFIED"
+               if tag == _TEMPORAL_MARKER_TAG
+               else f"the rule for {tag} differs from the option's")
+        get_logger().warning(
+            "%s: profile_options names %s, and %s; its code (DCM %s) is not "
+            "written in (0012,0064). Remove the rule for %s to apply the "
+            "option.", source, name, why, annex_e_options.OPTIONS[name][0], tag)
+
+
 def _burned_in_text_policy(policy: Any, source: str) -> Optional[Dict[str, Any]]:
     """The policy with its default filled in, or None; refused when the
     loader would refuse it.
@@ -1674,6 +1882,12 @@ def _refused_phi_rule(tag: Any, rule: Any) -> Optional[str]:
         vr = None if private else _standard_dictionary_vr(tag)
         if private or vr in _SCRUB_VRS:
             return None
+        if vr is None and _is_an_options_scrub(tag, rule):
+            # A text attribute Table E.1-1 names and pydicom's dictionary
+            # does not hold, under exactly the rule an option writes for
+            # it (#1135): the option's clean. Any other SCRUB on it is
+            # still refused, with no VR to say it is text.
+            return None
         said = f"{tag} is {vr}" if vr else f"{tag} is not in the dictionary"
         return (f"phi_tags['{tag}'] is SCRUB, and {said}; SCRUB removes "
                 f"identifiers from text and applies only to LO, LT, SH, ST, "
@@ -1970,6 +2184,11 @@ def _resolved_policy(config: Dict[str, Any], path: str):
     # `0008,103e` as a second rule for one tag, with the later entry
     # winning by dict order and the report counting both.
     config["phi_tags"] = _validated_phi_tags(config.get("phi_tags"), path)
+    # Judged before the profile is resolved, so a misspelt option is
+    # refused for that and nothing else; applied below, beneath the
+    # file's own rules: base, then options, then `phi_tags` (#1135), so
+    # the options resolve into the policy the v1 fingerprint hashes.
+    options = profile_options_in_force(config.get("profile_options"), path)
 
     # A null `privacy_profile:` is an absent one: the floor. Popped
     # here, so the floor branch below is the one place that decides it.
@@ -1980,6 +2199,7 @@ def _resolved_policy(config: Dict[str, Any], path: str):
     # whole policy, with no base beneath them.
     if "privacy_profile" in config and _names_no_profile(config["privacy_profile"]):
         config.pop("privacy_profile")
+        _refused_options_over(options, None, config.get("date_jitter"), path)
         return config, None
 
     # No `privacy_profile` line: the floor policy beneath the file's tags.
@@ -1990,6 +2210,8 @@ def _resolved_policy(config: Dict[str, Any], path: str):
     # `privacy_profile: none` opts out of the floor entirely.
     if "privacy_profile" not in config:
         floor = copy.deepcopy(FLOOR_POLICY)
+        _refused_options_over(options, FLOOR, config.get("date_jitter"), path)
+        floor.update(_option_rules(options))
         get_logger().info(
             "%s names no privacy_profile: applying the floor policy (%d rules) "
             "beneath its %d phi_tags. Write 'privacy_profile: none' to load "
@@ -2044,20 +2266,64 @@ def _resolved_policy(config: Dict[str, Any], path: str):
             f"built-in profile ({', '.join(known)}), "
             f"'none', nor an existing file")
 
+    _refused_options_over(options, pinned if pinned in PRIVACY_PROFILES
+                          else profile_name, config.get("date_jitter"), path)
+
     if not profile_rules:
         # An external profile with no tags contributed nothing; naming
         # it would let the compliance report describe protection that
         # never ran.
         config.pop("privacy_profile", None)
 
-    # User rules override profile rules
+    # The options over the profile (#1135), then the user's rules over
+    # both.
+    profile_rules.update(_option_rules(options))
     profile_rules.update(config["phi_tags"])
     config["phi_tags"] = profile_rules
 
     return config, config.get("privacy_profile")
 
 
-def _policy_base_rules(privacy_profile: Optional[str], floor: bool) -> Dict[str, Any]:
+def _policy_base_rules(privacy_profile: Optional[str], floor: bool,
+                       options: tuple = (), date_jitter: Any = None) -> Dict[str, Any]:
+    """The rules a saved file's `privacy_profile` and `profile_options`
+    lines bring in: `_policy_base_alone`'s, with the options' rules over
+    them (#1135), so `save()` never writes an option's rule inline.
+
+    Args:
+        privacy_profile (Optional[str]): The configuration's profile.
+        floor (bool): Whether no profile means the floor.
+        options (tuple): From `profile_options_in_force`.
+        date_jitter: The configuration's range, judged against the
+            options; None is the default.
+
+    Returns:
+        Dict[str, Any]: As `_policy_base_alone`; a new mapping when
+        `options` is not empty.
+
+    Raises:
+        ValueError: As `_policy_base_alone`, and as
+            `_refused_options_over` for options over `none` or an external
+            profile.
+    """
+    base = _policy_base_alone(privacy_profile, floor)
+    if not options:
+        return base
+    pinned = (PROFILE_ALIASES.get(privacy_profile, privacy_profile)
+              if isinstance(privacy_profile, str) else privacy_profile)
+    if privacy_profile is None:
+        judged = FLOOR if floor else None
+    elif isinstance(privacy_profile, str) and _names_no_profile(privacy_profile):
+        judged = None
+    else:
+        judged = pinned
+    _refused_options_over(options, judged, date_jitter, "configuration.save()")
+    merged = dict(base)
+    merged.update(_option_rules(options))
+    return merged
+
+
+def _policy_base_alone(privacy_profile: Optional[str], floor: bool) -> Dict[str, Any]:
     """The rules a saved file's `privacy_profile` line brings in, which
     `IsocenterConfiguration.save()` diffs `phi_tags` against.
 
@@ -2204,7 +2470,8 @@ class ConfigLoader:
 
     @staticmethod
     def _load_parts(filepath: str) -> tuple:
-        """`load_unified_config`'s tuple, and the file's `uid_root`.
+        """`load_unified_config`'s tuple, the file's `uid_root` and its
+        `profile_options`.
 
         The one loader with two exits: `load_unified_config`'s tuple is
         kept at six elements, which every caller unpacks, and
@@ -2215,8 +2482,10 @@ class ConfigLoader:
             filepath (str): Path to the config file.
 
         Returns:
-            tuple: `(parts, uid_root)`: `parts` as `load_unified_config`
-            returns it, and the root as `uid_root_in_force` gives it.
+            tuple: `(parts, uid_root, profile_options)`: `parts` as
+            `load_unified_config` returns it, the root as
+            `uid_root_in_force` gives it, and the options as
+            `profile_options_in_force` gives them (#1135).
 
         Raises:
             FileNotFoundError: If the file does not exist.
@@ -2226,7 +2495,12 @@ class ConfigLoader:
         # The version, the top-level keys, the phi_tags and the profile.
         data, base = _loaded_unified_config(filepath)
         parts = ConfigLoader._checked_parts(data, filepath, base)
-        return parts, uid_root_in_force(data.get("uid_root"), filepath)
+        root = uid_root_in_force(data.get("uid_root"), filepath)
+        # Judged and applied by `_resolved_policy`; read again here for
+        # the tuple, and the claim said once, at load (#1135).
+        options = profile_options_in_force(data.get("profile_options"), filepath)
+        _warn_withdrawn_options(parts[0], options, filepath)
+        return parts, root, options
 
     @staticmethod
     def _checked_parts(

@@ -286,7 +286,7 @@ TARGETS = {
     # Their NOT_PROBED notes (config_manager 29/40 killed, configuration
     # 21/31) were measured before either bunch and are not carried over:
     # the first default run is the new measurement.
-    "isocenter/config_manager.py": (["tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_local_or_dummy_lead_code_is_not_written.py", "tests/test_a_kept_report_keeps_its_content_without_its_identifiers.py", "tests/test_text_scrub.py", "tests/test_a_description_keeps_its_text_without_its_identifiers.py", "tests/test_a_private_rule_names_its_creator.py", "tests/test_burned_in_text_with_a_text_detector.py", "tests/test_burned_in_text_reads_its_scope.py", "tests/test_burned_in_text_redacts_kinds_of_text.py", "tests/test_a_rule_can_name_series_with_no_serial.py", "tests/test_a_rule_can_select_by_manufacturer_and_model.py", "tests/test_a_config_names_a_burned_in_text_policy.py", "tests/test_config_behaviour_is_versioned.py", "tests/test_a_scaffold_reloads_to_the_session.py", "tests/test_a_swapped_jitter_in_code_is_refused.py", "tests/test_an_empty_value_on_a_uid_is_refused.py", "tests/test_uids_are_replaced_by_the_project_secret.py", "tests/test_a_config_value_means_one_thing.py", "tests/test_a_saved_config_names_its_profile.py", "tests/test_api_coherence.py", "tests/test_repeating_group_rules.py", "tests/test_the_d_codes_write_a_dummy.py",  # hand extras (#556, #557): the mask arm and `_vr_dummy`, reached through Session and PhiInspector
+    "isocenter/config_manager.py": (["tests/test_profile_options.py", "tests/test_create_config_output.py", "tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_local_or_dummy_lead_code_is_not_written.py", "tests/test_a_kept_report_keeps_its_content_without_its_identifiers.py", "tests/test_text_scrub.py", "tests/test_a_description_keeps_its_text_without_its_identifiers.py", "tests/test_a_private_rule_names_its_creator.py", "tests/test_burned_in_text_with_a_text_detector.py", "tests/test_burned_in_text_reads_its_scope.py", "tests/test_burned_in_text_redacts_kinds_of_text.py", "tests/test_a_rule_can_name_series_with_no_serial.py", "tests/test_a_rule_can_select_by_manufacturer_and_model.py", "tests/test_a_config_names_a_burned_in_text_policy.py", "tests/test_config_behaviour_is_versioned.py", "tests/test_a_scaffold_reloads_to_the_session.py", "tests/test_a_swapped_jitter_in_code_is_refused.py", "tests/test_an_empty_value_on_a_uid_is_refused.py", "tests/test_uids_are_replaced_by_the_project_secret.py", "tests/test_a_config_value_means_one_thing.py", "tests/test_a_saved_config_names_its_profile.py", "tests/test_api_coherence.py", "tests/test_repeating_group_rules.py", "tests/test_the_d_codes_write_a_dummy.py",  # hand extras (#556, #557): the mask arm and `_vr_dummy`, reached through Session and PhiInspector
                                      "tests/test_a_status_records_the_policy_it_was_scanned_under.py", "tests/test_the_policy_fingerprint.py",  # #762 on one line: io_handlers cites this file by line
                                      "tests/test_the_policy_fingerprint_is_stable_over_what_the_loader_gives.py", "tests/test_a_rule_that_cannot_be_honoured_is_refused.py", "tests/test_a_rule_cannot_remove_a_study_or_series_uid.py",
                                      "tests/test_config.py",
@@ -304,7 +304,7 @@ TARGETS = {
                                      "tests/test_structured_export.py",
                                      "tests/test_suggested_config.py",
                                      "tests/test_zone_validation.py"], 30),
-    "isocenter/configuration.py": (["tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_description_keeps_its_text_without_its_identifiers.py", "tests/test_a_private_rule_names_its_creator.py", "tests/test_a_rule_can_name_series_with_no_serial.py", "tests/test_a_rule_can_select_by_manufacturer_and_model.py", "tests/test_a_config_names_a_burned_in_text_policy.py", "tests/test_a_scaffold_reloads_to_the_session.py", "tests/test_a_swapped_jitter_in_code_is_refused.py", "tests/test_an_export_says_how_it_was_de_identified.py", "tests/test_a_config_value_means_one_thing.py", "tests/test_a_saved_config_names_its_profile.py", "tests/test_auto_save_is_opt_in.py", "tests/test_automation.py",
+    "isocenter/configuration.py": (["tests/test_profile_options.py", "tests/test_a_config_number_is_written.py", "tests/test_a_uid_root.py", "tests/test_a_description_keeps_its_text_without_its_identifiers.py", "tests/test_a_private_rule_names_its_creator.py", "tests/test_a_rule_can_name_series_with_no_serial.py", "tests/test_a_rule_can_select_by_manufacturer_and_model.py", "tests/test_a_config_names_a_burned_in_text_policy.py", "tests/test_a_scaffold_reloads_to_the_session.py", "tests/test_a_swapped_jitter_in_code_is_refused.py", "tests/test_an_export_says_how_it_was_de_identified.py", "tests/test_a_config_value_means_one_thing.py", "tests/test_a_saved_config_names_its_profile.py", "tests/test_auto_save_is_opt_in.py", "tests/test_automation.py",
                                     "tests/test_a_status_records_the_policy_it_was_scanned_under.py",
                                     "tests/test_a_replace_rule_writes_its_value.py",
                                     "tests/test_a_rule_that_cannot_be_honoured_is_refused.py",
@@ -475,7 +475,8 @@ TARGETS = {
                                   "tests/test_a_report_acts_on_the_live_graph.py",
                                   "tests/test_a_remove_on_an_owner_attribute_already_gone_is_satisfied.py",
                                   "tests/test_a_descriptor_edit_reads_the_same_across_a_save.py"], 30),
-    "isocenter/io_handlers.py": (["tests/test_an_export_summary_names_what_it_withheld.py",  # X14 #572: ExportSummary.withheld
+    "isocenter/io_handlers.py": (["tests/test_profile_options.py",  # X13b-1 #1135
+                                  "tests/test_an_export_summary_names_what_it_withheld.py",  # X14 #572: ExportSummary.withheld
                                   "tests/test_a_cohort_frame_reads_the_same_after_a_reopen.py",  # X14 #737: a reopened private DS exports the same bytes
                                   "tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: _merge builds a CS element quietly
                                   "tests/test_an_encapsulated_document_written_without_its_document_is_said.py",  # X14 #946: ENCAPSULATED_DOCUMENT_CLASSES
@@ -818,7 +819,8 @@ TARGETS = {
     # 85 minutes. Written down because an unexplained tripling of the run
     # time is the kind of thing someone later "fixes" by cutting the
     # budget.
-    "isocenter/session.py": (["tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: a Code String through export()
+    "isocenter/session.py": (["tests/test_profile_options.py",  # X13b-1 #1135
+                                  "tests/test_a_code_string_is_written_as_held_and_quietly.py",  # X14 #603: a Code String through export()
                               "tests/test_an_export_summary_names_what_it_withheld.py",  # X14 #572: the withheld list in plan order
                               "tests/test_the_report_and_manifest_name_each_status_policy.py",  # X14 #724: the manifest and report policies
                               "tests/test_a_cohort_frame_reads_the_same_after_a_reopen.py",  # X14 #737: a MultiValue cell is a list
@@ -1489,6 +1491,10 @@ NOT_PROBED = {
     "isocenter/profiles.py":
         "0 sites: data only, the shipped profile tables; what reads them "
         "is probed where it lives",
+    "isocenter/annex_e_options.py":
+        "0 sites: data only, the PS3.15 option columns and CID 7050 codes "
+        "(#1135); what reads them (config_manager, session) is probed where "
+        "it lives",
 
     # Deferred: the scan demands almost nothing, and the reach is by class
     # name or through the facade. A row needs a hand list, and #441's rule
