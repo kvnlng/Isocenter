@@ -29,6 +29,7 @@ from pydicom.datadict import dictionary_VR
 from pydicom.multival import MultiValue
 
 from .io_handlers import (DicomImporter, DicomExporter, DeidMarkers, ExportContext,
+                          ENCAPSULATED_DOCUMENT_CLASSES,
                           ExportError, ExportSummary, REDACTION_HASH_ATTR,
                           REDACTION_NOT_DONE_ATTR, REDACTION_NOT_DONE_WHY,
                           SidecarPixelLoader,
@@ -727,6 +728,22 @@ def _warn_unread_instances(operation, failures, attempted, where):
         f"{where}. First: {uid}: {reason}")
 
 
+def _holds_nothing(value) -> bool:
+    """Whether an element value is no content: None, `b''` or `''`.
+
+    What #946's row reads as "no document". Exact emptiness only: a
+    `bytes` dummy (`basic@2026c` writes two zero bytes) is a value.
+
+    Args:
+        value: The value the graph holds, or None when it holds none.
+
+    Returns:
+        bool: True for None and for an empty `bytes` or `str`.
+    """
+    return value is None or (isinstance(value, (bytes, str))
+                             and len(value) == 0)
+
+
 def _audit_unread_instances(store_backend, operation, failures):
     """Write one `WARNING` audit row per instance an OCR pass could not read.
 
@@ -1205,6 +1222,22 @@ class _ExportRun:
     #: `(sop_instance_uid, why)` per instance withheld because `redact()`
     #: could not redact it and a configured zone covers it (#668).
     not_redacted: list = dataclasses.field(default_factory=list)
+    #: The plan's walk, for `ExportSummary.withheld` (#572): `("held",
+    #: uid)` for an instance a plan gate withheld and `("task", context)`
+    #: for one planned, in store order. The gates' own lists are each in
+    #: that order but not with each other, and the read gate of
+    #: `check_burned_in=True` runs after the plan; this is what puts them
+    #: back in one order.
+    walk: list = dataclasses.field(default_factory=list)
+    #: `id()` of each planned context the read gate withheld.
+    read_held: set = dataclasses.field(default_factory=set)
+
+    def withheld_uids(self):
+        """The SOP Instance UID of every instance this run withheld, in
+        plan order (#572)."""
+        return [entry if kind == "held" else entry.instance.sop_instance_uid
+                for kind, entry in self.walk
+                if kind == "held" or id(entry) in self.read_held]
 
 
 @dataclasses.dataclass
@@ -1251,10 +1284,11 @@ class _DicomFormat:
 
     @staticmethod
     def plan(session, options, target_ids):
+        walk = []
         tasks, patient_count, withheld, gated, not_redacted = \
-            session._build_export_plan(options, target_ids)
+            session._build_export_plan(options, target_ids, walk=walk)
         return _ExportRun(tasks, patient_count, withheld, gated,
-                          not_redacted)
+                          not_redacted, walk=walk)
 
     @staticmethod
     def attempted(session, run):
@@ -1286,8 +1320,9 @@ class _DicomFormat:
                 requested, " and ".join(by))
             # Returned, not `ExportError`: nothing was attempted and
             # nothing failed. The rows grade the run and the counters say
-            # none of it was written.
-            return _FormatResult(ExportSummary())
+            # none of it was written; the summary names what was held
+            # back (#572).
+            return _FormatResult(ExportSummary(withheld=run.withheld_uids()))
         if not run.tasks:
             get_logger().warning("No instances found to export.")
             # Zero of zero, and deliberately not an `ExportError`: a
@@ -1300,6 +1335,7 @@ class _DicomFormat:
               f"{run.patient_count} patients...")
         summary = session._run_export_batch(run.tasks, show_progress,
                                             session.store_backend)
+        summary.withheld = run.withheld_uids()
         return _FormatResult(summary, ran=True)
 
     @staticmethod
@@ -4999,7 +5035,10 @@ class DicomSession:
 
         Args:
             expand_metadata (bool): If True, add a column for every DICOM
-                attribute.
+                attribute. A multi-valued attribute is a `list` of its
+                values, whether the graph holds a pydicom `MultiValue` (as
+                ingested) or a `list` (as reloaded), so a frame reads the
+                same before and after a reopen (#737).
             patient_ids (Iterable[str], optional): Restrict the report to
                 these Patient IDs, read exactly as `export()` reads its
                 `patient_ids`. `None` means every patient in the session. An
@@ -5054,7 +5093,16 @@ class DicomSession:
                         }
 
                         if expand_metadata and hasattr(inst, 'attributes') and inst.attributes:
-                            row.update(inst.attributes)
+                            # A `MultiValue` as a `list`, one level, its
+                            # values unchanged (#737): a live graph holds
+                            # pydicom's `MultiValue`, a reloaded one a
+                            # `list`, and the CSV wrote the two differently
+                            # (`[0.66, 0.66]` against `['0.66', '0.66']`).
+                            # The list keeps Parquet's list columns (#816).
+                            row.update(
+                                (key, list(value)
+                                 if isinstance(value, MultiValue) else value)
+                                for key, value in inst.attributes.items())
 
                         rows.append(row)
 
@@ -5385,7 +5433,8 @@ class DicomSession:
         # policy these rows do not. Said here, not
         # counted: statuses by recorded policy are a report row of their
         # own. Fingerprints, not bases, decide "another".
-        in_force = self.configuration._scan_policy().fingerprint
+        policy_in_force = self.configuration._scan_policy()
+        in_force = policy_in_force.fingerprint
         also = [f"{base} ({fingerprint[:15]})"
                 for fingerprint, base in sorted(self._scanned_policies.items())
                 if fingerprint != in_force]
@@ -5501,19 +5550,34 @@ class DicomSession:
         # #1137: the same count, apart, for a declared value read as 0
         # under a syntax whose stream fixes the layout.
         planar_overridden = {"images": 0, "icons": 0}
+        # #724: current statuses per recorded policy, by fingerprint, as
+        # `[bases, patients, studies, instances]`.
+        by_policy = {}
+
+        def _count_policy(entity, level):
+            policy = entity.phi_status_policy
+            if policy is not None:
+                entry = by_policy.setdefault(policy.fingerprint,
+                                             [set(), 0, 0, 0])
+                entry[0].add(policy.base)
+                entry[level] += 1
+
         walked = 0
         for patient in self.store.patients:
+            _count_policy(patient, 1)
             unacted["patients"] += patient.phi_status is PhiStatus.IDENTIFIED
             edited["patients"] += _edited_since_its_status(patient)
             never_scanned["patients"] += _holds_no_recorded_status(patient)
             walked += 1
             for study in patient.studies:
+                _count_policy(study, 2)
                 unacted["studies"] += study.phi_status is PhiStatus.IDENTIFIED
                 edited["studies"] += _edited_since_its_status(study)
                 never_scanned["studies"] += _holds_no_recorded_status(study)
                 walked += 1
                 for series in study.series:
                     for instance in series.instances:
+                        _count_policy(instance, 3)
                         status = instance.phi_status
                         unacted["instances"] += status is PhiStatus.IDENTIFIED
                         unscanned_instances += status is PhiStatus.UNSCANNED
@@ -5583,6 +5647,13 @@ class DicomSession:
             phi_status_recorded=status_recorded,
             planar_configuration_inferred=planar_inferred,
             planar_configuration_overridden=planar_overridden,
+            status_policies=sorted(
+                ((" or ".join(sorted(bases)), fingerprint, patients, studies,
+                  instances)
+                 for fingerprint, (bases, patients, studies, instances)
+                 in by_policy.items()),
+                key=lambda row: (-row[4], row[1])),
+            policy_in_force=(policy_in_force.base, in_force),
         )
 
         renderer.render(report, output_path)
@@ -5616,6 +5687,33 @@ class DicomSession:
         return all(entity.phi_status in (PhiStatus.REMEDIATED, PhiStatus.CLEARED)
                    for entity in (patient, study, instance))
 
+    @staticmethod
+    def _manifest_policy(patient, study, instance) -> Optional[ScanPolicy]:
+        """The policy a manifest item names (#724).
+
+        Args:
+            patient (Patient): The instance's patient.
+            study (Study): The instance's study.
+            instance (Instance): The instance.
+
+        Returns:
+            Optional[ScanPolicy]: The instance's recorded policy when the
+            patient, the study and the instance each hold a current status
+            recorded under one fingerprint; otherwise None.
+        """
+        # `_deid_marker_policy`'s agreement rule, without its status and
+        # accepted-policy conditions: the manifest says what the statuses
+        # were recorded under, whatever they read and whatever is in force
+        # now. Kept to the same reading (a stale status names no policy,
+        # three that disagree name none) so the two cannot disagree about
+        # which policy a triple shares.
+        policies = [entity.phi_status_policy
+                    for entity in (patient, study, instance)]
+        if any(policy is None for policy in policies) or len(
+                {policy.fingerprint for policy in policies}) != 1:
+            return None
+        return policies[-1]
+
     def generate_manifest(self, output_path: str, format: str = "html") -> None:
         """
         Write an HTML or JSON manifest of every instance in the session.
@@ -5631,6 +5729,12 @@ class DicomSession:
 
         It does not mean "`anonymize()` ran" (a clean input reads True after
         `audit()` alone), and it says nothing about burned-in pixel text.
+
+        Each item's `phi_policy` and `phi_policy_base` name the policy that
+        the patient's, the study's and the instance's current statuses were
+        all recorded under, which need not be the policy in force (#724).
+        Both are `null` when any of the three holds no current status, or
+        the three name different policies.
 
         After `anonymize()`, the UIDs listed are the replacements, beside
         each instance's source file path. So the manifest maps source files
@@ -5677,6 +5781,10 @@ class DicomSession:
                             model_name=model,
                             anonymized=self._manifest_anonymized(p, st, inst),
                         )
+                        policy = self._manifest_policy(p, st, inst)
+                        if policy is not None:
+                            item.phi_policy = policy.fingerprint
+                            item.phi_policy_base = policy.base
                         items.append(item)
 
         manifest = Manifest(
@@ -9589,8 +9697,10 @@ class DicomSession:
                 `REVIEW_REQUIRED` and lists these instances in section 4.
                 Withheld instances count as requested and not written ("1
                 of 2 requested"), and the `EXPORT` row says how many were
-                withheld. An export that withheld everything returns an
-                empty summary and does not raise, because nothing failed.
+                withheld. An export that withheld everything returns a
+                summary with nothing written and does not raise, because
+                nothing failed. `ExportSummary.withheld` names each
+                withheld instance, from every gate (#572).
                 An instance outside `subset` is not withheld, because it
                 was never asked for. Under a `burned_in_text` policy
                 (#1108), the export also reads with the policy's reader
@@ -9701,6 +9811,13 @@ class DicomSession:
                 and so does a file under a transfer syntax that the check
                 has no row for.
 
+                It compares values, not value representations: an element
+                is not checked for the VR it was written under (#694). A
+                long value that the export writes as `UN` or `UC` (issues
+                692 and 901) passes, and so does a relabel by pydicom's
+                writer; none was found over 71 of pydicom's bundled test
+                files that export.
+
                 An unreadable or undecodable file, or any mismatch, fails
                 that instance's export. The instance is counted out of
                 "Instances Written", gets an `ERROR` audit row, and takes
@@ -9713,8 +9830,9 @@ class DicomSession:
                 checks.
 
         Returns:
-            ExportSummary: What reached disk and what did not. It is empty
-            when nothing was attempted.
+            ExportSummary: What reached disk, what did not, and what the
+            export withheld (`withheld`, #572). It is empty when nothing
+            was planned and nothing was withheld.
 
         Raises:
             TypeError: If `patient_ids` or `subset` is of a type that the
@@ -9894,9 +10012,15 @@ class DicomSession:
             read_burned_in_text=read_pixels, label=fmt.label)
         run = fmt.plan(self, options, target_ids)
         if read_pixels and run.tasks:
+            planned = run.tasks
             run.tasks, read_gated = self._read_before_export(
                 run.tasks, policy, folder, show_progress, fmt.label)
             run.gated.extend(read_gated)
+            # The contexts it withheld, so the summary can name them at
+            # their place in the plan (#572).
+            kept = {id(task) for task in run.tasks}
+            run.read_held = {id(task) for task in planned
+                             if id(task) not in kept}
 
         # Before the empty-plan branch, so an export that withheld
         # everything still leaves one row per instance it held back,
@@ -9971,6 +10095,9 @@ class DicomSession:
             # write replaced leaves `written_uids` for `failures` (#1020),
             # so everything below counts what the folder holds.
             replaced = self._report_export_collisions(run.tasks, result.value)
+            # After the collision report, so it reads what the folder holds.
+            self._report_documents_not_written(run.tasks, result.value,
+                                               folder, fmt.label)
             # After the batch, not before it. The disclosure is a statement
             # about files a recipient holds, so it has to be made from what
             # was written rather than from what was planned.
@@ -10764,7 +10891,8 @@ class DicomSession:
             oversized=sum(o.oversized for o in reads if o.failure is None)))
         return [task for task in tasks if id(task) not in dropped], gated
 
-    def _build_export_plan(self, options: '_ExportOptions', target_ids):
+    def _build_export_plan(self, options: '_ExportOptions', target_ids,
+                           walk=None):
         """Walk the store and build one ExportContext per instance to write.
 
         Writes nothing. Applies the patient, subset and burned-in filters in
@@ -10785,6 +10913,12 @@ class DicomSession:
             `(sop_instance_uid, why)` for every instance `redact()` skipped
             while a configured zone covers its series (#668). An instance
             outside the subset is in none of them.
+
+        Args:
+            walk (Optional[list]): When given, the plan appends to it, in
+                store order, `("held", sop_instance_uid)` for each instance
+                a gate withheld and `("task", context)` for each planned
+                one (`_ExportRun.walk`, #572).
         """
         tasks = []
         withheld = []
@@ -10835,6 +10969,9 @@ class DicomSession:
                             options, patient, study, series, instance)
                         if why not in (None, OUTSIDE_THE_SUBSET):
                             withheld.append((instance.sop_instance_uid, why))
+                            if walk is not None:
+                                walk.append(("held",
+                                             instance.sop_instance_uid))
                         if why is not None:
                             continue
 
@@ -10852,6 +10989,9 @@ class DicomSession:
                         if not_done is not None and zones:
                             not_redacted.append(
                                 (instance.sop_instance_uid, not_done))
+                            if walk is not None:
+                                walk.append(("held",
+                                             instance.sop_instance_uid))
                             continue
 
                         # The `burned_in_text` gate (#1108), after the
@@ -10876,6 +11016,10 @@ class DicomSession:
                                 gated.append((instance.sop_instance_uid,
                                               detail, hold))
                                 if hold:
+                                    if walk is not None:
+                                        walk.append(
+                                            ("held",
+                                             instance.sop_instance_uid))
                                     continue
 
                         # The SOP Instance UID names the file: it is
@@ -10913,8 +11057,62 @@ class DicomSession:
                             position=len(tasks),
                             folder_names=folder_names,
                             exported_patient_id=carried_id))
+                        if walk is not None:
+                            walk.append(("task", tasks[-1]))
 
         return tasks, patient_count, withheld, gated, not_redacted
+
+    def _report_documents_not_written(self, tasks, summary, folder, label):
+        """One `WARNING` row per written Encapsulated Document instance
+        whose graph holds no Encapsulated Document (0042,0011) (#946).
+
+        The element is Type 1 for those classes (PS3.3 C.24.2). Ingest does
+        not hold a document over `BINARY_RETENTION_MAX_BYTES` (a STANDARD
+        `DATA_LOSS` row says so then), a rule can remove it, and a source
+        can carry none; whichever, the file goes out without it. A
+        value-less REPLACE writes its dummy only over an element the graph
+        holds, so `basic@2026c` does not cover the first case. A value
+        holding nothing (None, `b''` or `''`: an `EMPTY` rule, or a source's
+        zero-length element under KEEP) is written as a zero-length element
+        and is no document either, so it is said too; `basic@2026c`'s
+        two-byte dummy is a value and is not. Read from the
+        parent's graph, so `write_tree()`, which applies no gate, writes no
+        row.
+
+        Args:
+            tasks (list): The plan's contexts, in plan order.
+            summary (ExportSummary): What the batch wrote, after the
+                collision report.
+            folder (str): The export folder, for the row text.
+            label (str): The format's name in the row text.
+        """
+        if self.store_backend is None:
+            return
+        written = set(summary.written_uids)
+        for task in tasks:
+            instance = task.instance
+            uid = instance.sop_instance_uid
+            if uid not in written or not _holds_nothing(
+                    instance.attributes.get("0042,0011")):
+                continue
+            # What the file's (0008,0016) is written from (#998): the
+            # element when the instance holds one, else the field. A
+            # multi-valued class names no one class and is not read.
+            sop_class = instance.attributes.get("0008,0016",
+                                                instance.sop_class_uid)
+            if not isinstance(sop_class, str) or \
+                    sop_class.strip() not in ENCAPSULATED_DOCUMENT_CLASSES:
+                continue
+            detail = (f"{label} export to {folder} wrote instance {uid} "
+                      f"without Encapsulated Document (0042,0011), which is "
+                      f"Type 1 for its SOP Class (PS3.3 C.24.2): ingest did "
+                      f"not hold the document, a rule removed or emptied it, "
+                      f"or the source carried none.")
+            # Printable, as every export row here; the key is the UID.
+            self.store_backend.log_audit(
+                action_type="WARNING", entity_uid=uid or "UNKNOWN",
+                details=printable(" ".join(detail.split())).replace(
+                    "|", "\\|"))
 
     def _foreign_icon_gate(self) -> bool:
         """Whether to drop every nested icon that is not its carrier's own.

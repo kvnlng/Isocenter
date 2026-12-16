@@ -2,7 +2,7 @@
 import datetime
 import re
 from dataclasses import dataclass, field
-from typing import ClassVar, Dict, List, Optional, Protocol
+from typing import ClassVar, Dict, List, Optional, Protocol, Tuple
 
 from .logger import printable
 from .manifest import _escaped
@@ -183,10 +183,16 @@ def _metadata_line(report: "ComplianceReport") -> str:
     """
     # The same rows section 2 prints, so the two cannot disagree.
     if report.metadata_remediations:
+        # Not "under the tag policy in force" (#724): a store passed under
+        # one policy and reopened under another said that over rows the
+        # other policy never ran. The rows do not record a policy; the
+        # statuses each pass left do, and the next bullet but one names
+        # them.
         return (f"*   **Metadata Remediation:** {report.metadata_remediations} "
                 "`REMEDIATION_*` row(s) in the audit trail (section 2) record "
-                "tag values replaced, date-shifted or removed under the tag "
-                "policy in force.\n")
+                "tag values replaced, date-shifted or removed by `anonymize()` "
+                "passes. The policy each pass ran under is recorded with the "
+                "statuses it left (PHI Status Policies, below).\n")
     return ("*   **Metadata Remediation:** No `REMEDIATION_*` row is in the "
             "audit trail, so no metadata remediation is recorded.\n")
 
@@ -223,6 +229,41 @@ def _phi_scan_line(report: "ComplianceReport") -> str:
                  "instance in this store, so they are not graded: an entity "
                  "never scanned costs the PASS only in a store that holds a "
                  "recorded status (grade condition 9).")
+    return line + "\n"
+
+
+def _status_policy_line(report: "ComplianceReport") -> str:
+    """The policies the current PHI statuses were recorded under (#724).
+
+    Args:
+        report (ComplianceReport): The report being rendered.
+
+    Returns:
+        str: The PHI Status Policies bullet.
+    """
+    # Current statuses only: a stale one names no policy, and the PHI Scan
+    # bullet above already counts the instances that hold none. So the two
+    # bullets are not a total of anything, and "current" says why.
+    # Fingerprints cut as the other-policy notice cuts them (`v1:` and 12
+    # hex); a base can be an external profile's path, so it is escaped as
+    # the Methodology line is.
+    if report.status_policies:
+        count = len(report.status_policies)
+        named = "; ".join(
+            f"{_escaped(base)} ({fingerprint[:15]}), {patients} patient(s), "
+            f"{studies} study(ies), {instances} instance(s)"
+            for base, fingerprint, patients, studies, instances
+            in report.status_policies)
+        line = (f"*   **PHI Status Policies:** statuses current at this "
+                f"report were recorded under {count} "
+                f"{'policy' if count == 1 else 'policies'}: {named}.")
+    else:
+        line = ("*   **PHI Status Policies:** no PHI status is current on "
+                "any patient, study or instance.")
+    if report.policy_in_force is not None:
+        base, fingerprint = report.policy_in_force
+        line += (f" The policy in force is {_escaped(base)} "
+                 f"({fingerprint[:15]}).")
     return line + "\n"
 
 
@@ -494,6 +535,15 @@ class ComplianceReport:
             than 0 under a syntax whose compressed stream fixes the
             layout, read and written as 0 (#1137), keyed "images" and
             "icons". Counted, rendered and ungraded as the field above.
+        status_policies (List[Tuple[str, str, int, int, int]]): One
+            `(base, fingerprint, patients, studies, instances)` per policy
+            that a current PHI status in the store was recorded under
+            (#724), most instances first, then by fingerprint. Bases that
+            share a fingerprint are joined with " or ". Rendered in section
+            5's PHI Status Policies bullet; not a grade term.
+        policy_in_force (Optional[Tuple[str, str]]): `(base, fingerprint)`
+            of the configuration's policy when the report was assembled;
+            None for a report built by hand, which leaves the sentence out.
     """
     generated_at: datetime.datetime = field(default_factory=datetime.datetime.now)
     isocenter_version: str = "Unknown"
@@ -595,6 +645,11 @@ class ComplianceReport:
     planar_configuration_inferred: Dict[str, int] = field(default_factory=dict)
     # #1137: images and icons whose declared value was read as 0.
     planar_configuration_overridden: Dict[str, int] = field(default_factory=dict)
+    # #724: the policies current statuses were recorded under, and the one
+    # in force, so a reopened store's report says which ran.
+    status_policies: List[Tuple[str, str, int, int, int]] = field(
+        default_factory=list)
+    policy_in_force: Optional[Tuple[str, str]] = None
 
 
 class ReportRenderer(Protocol):
@@ -809,6 +864,9 @@ The following actions were recorded in the secure audit trail:
         md_content += _grade_basis_lines(report)
         md_content += _metadata_line(report)
         md_content += _phi_scan_line(report)
+        # After the PHI Scan bullet, never between the Grade Basis and the
+        # Metadata Remediation bullet: tests split section 5 there.
+        md_content += _status_policy_line(report)
         md_content += _pixel_scan_line(report)
         md_content += _burned_in_text_line(report)
         md_content += _planar_configuration_line(report)

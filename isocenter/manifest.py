@@ -38,6 +38,14 @@ class ManifestItem:
             False when the status does not establish it: never scanned,
             edited since, or a remediation declined on it or inside it in
             its last pass. False by default.
+        phi_policy (Optional[str]): The fingerprint (`"v1:"` and 64 hex
+            digits) of the policy that the patient's, the study's and the
+            instance's current PHI statuses were all recorded under (#724).
+            `None` (JSON `null`, an empty HTML cell) when any of the three
+            holds no current status or the three name different policies.
+        phi_policy_base (Optional[str]): That policy's base, as a person
+            reads it (`basic@2026c`, `floor over basic@2026c`, `none`, or an
+            external profile's path); `None` exactly when `phi_policy` is.
     """
     patient_id: str
     study_instance_uid: str
@@ -59,6 +67,12 @@ class ManifestItem:
     # anonymized. A True default would claim `"anonymized": true` for every
     # instance a caller did not describe.
     anonymized: bool = False
+
+    # The policy the three statuses share (#724). Last and defaulted, so an
+    # item built positionally keeps its meaning; None is "no one policy",
+    # never "the policy in force".
+    phi_policy: Optional[str] = None
+    phi_policy_base: Optional[str] = None
 
 
 @dataclass
@@ -154,7 +168,8 @@ class HTMLManifestRenderer:
         not printable as its escape (`logger.printable`: ESC is ``\\x1b``)
         and then through `html.escape`: `<` is `&lt;`, `>` is `&gt;`, `&`
         is `&amp;` and a quote is an entity (#1021). An instance with no
-        source file is an empty File Path cell.
+        source file is an empty File Path cell, and one whose statuses
+        share no policy has empty PHI Policy cells (#724).
 
         Args:
             manifest (Manifest): The manifest data.
@@ -207,6 +222,8 @@ class HTMLManifestRenderer:
                 <th>Model</th>
                 <th>SOP Instance UID</th>
                 <th>File Path</th>
+                <th>PHI Policy Base</th>
+                <th>PHI Policy</th>
             </tr>
         </thead>
         <tbody>
@@ -222,6 +239,8 @@ class HTMLManifestRenderer:
                 <td>{esc(item.model_name)}</td>
                 <td>{esc(item.sop_instance_uid)}</td>
                 <td><code>{"" if item.file_path is None else esc(item.file_path)}</code></td>
+                <td>{"" if item.phi_policy_base is None else esc(item.phi_policy_base)}</td>
+                <td>{"" if item.phi_policy is None else esc(item.phi_policy)}</td>
             </tr>
 """
         html += """
