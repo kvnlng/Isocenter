@@ -73,10 +73,14 @@ from test_config_schema_version import SCHEMA_BY_VERSION
 #: 2.1, because #1217 and #920 change what loads and what is exported,
 #: neither of which the digest sees. Re-measured when the review of X13a
 #: moved the scenario's root into the 2.999 example arc (owner ruling R3).
-#: X13b re-measures this row (owner ruling Q16 A: one unreleased 2.1).
+#: X13b re-measures this row (owner ruling Q16 A: one unreleased 2.1):
+#: X13b-1 added the profile-options scenario (#1135), and X14's #737
+#: reloads a private DS in the EAV tier as a pydicom DSfloat holding its
+#: text, which `_canon()` spells by repr (744 leaves of basic-keep-private
+#: and opt-in); the same text, findings and tags reached.
 BEHAVIOUR_BY_VERSION = {
     "2.0": "94baafad5460ea40d6926528552c42270aa4fb97ce7a3efea29d1cda169834d1",
-    "2.1": "53d4e232a4fb2c54d836b73306ad5167492aaa3855f091f966a8bef6f712efe8",
+    "2.1": "82deb63579a49c1c36b326a637faab8fbf445b71ad8e0ef8ca2e289e20c3360a",
 }
 
 #: A literal copy of the rows a release has shipped; never

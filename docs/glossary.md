@@ -28,7 +28,8 @@ The procedure pages and the tutorials use these terms every time. The other page
 | **refuse** | Turn an input or a call away with an error or an `ERROR` row. For example, ingest refuses a file. | reject, deny |
 | **withhold** | Not write an instance, on purpose. | skip, drop, exclude |
 | **data loss** | Data that the export could not carry, recorded in a `DATA_LOSS` row. A verb is fine: "the export drops X". | "dropped data", "lost data" |
-| **de-identification markers** | The elements `(0012,0062)`, `(0012,0063)` and `(0028,0303)` that the export writes. | stamps, flags |
+| **de-identification markers** | The elements `(0012,0062)`, `(0012,0063)`, `(0012,0064)` and `(0028,0303)` that the export writes. | stamps, flags |
+| **profile option** | One of the PS3.15 Annex E options that `profile_options` applies over a profile, such as Retain Device Identity. | option profile, add-on |
 | **owner stamp** | A Patient, Study or Series field that the export writes into each file. | — |
 | **export** | Write de-identified copies to a folder. Used as a verb and as the name of the step. "Write" is the act at the level of one file: "the worker writes the file". | write out, save, output |
 | **export folder** | The folder that the export writes into. | output directory, destination |

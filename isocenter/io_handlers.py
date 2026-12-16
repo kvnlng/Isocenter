@@ -7568,6 +7568,11 @@ class DeidMarkers:
             and shifted none (#1011). Nothing is written in its place, and
             any other source value stays. Only ever set with `temporal`
             None.
+        option_codes: De-identification Method Code Sequence
+            `(0012,0064)`: one item per `(code value, coding scheme, code
+            meaning)` of a PS3.15 option the policy applies whole (#1135).
+            When not empty the source's items are replaced; when empty
+            they pass through (owner ruling Q10 A on X13).
     """
     # Decided in the parent because the worker cannot: the statuses and
     # policies it rests on are not on the lightweight copy a process
@@ -7576,6 +7581,7 @@ class DeidMarkers:
     method_value: Optional[str] = None
     temporal: Optional[str] = None
     withdraw_unmodified: bool = False
+    option_codes: Tuple[Tuple[str, str, str], ...] = ()
 
 
 def _write_deid_markers(ds, markers: Optional[DeidMarkers]) -> None:
@@ -7626,6 +7632,18 @@ def _write_deid_markers(ds, markers: Optional[DeidMarkers]) -> None:
         if not values or values[-1] != markers.method_value:
             values.append(markers.method_value)
         ds.add_new(0x00120063, "LO", values)
+    if markers.option_codes:
+        # Replaced whole: a source's own codes speak for a step this store
+        # did not take (owner ruling Q10 A on X13). Never `113100`: the
+        # planner hands only option codes (Q8 B).
+        items = []
+        for value, scheme, meaning in markers.option_codes:
+            item = pydicom.Dataset()
+            item.add_new(0x00080100, "SH", value)
+            item.add_new(0x00080102, "SH", scheme)
+            item.add_new(0x00080104, "LO", meaning)
+            items.append(item)
+        ds.add_new(0x00120064, "SQ", Sequence(items))
     if markers.temporal:
         ds.add_new(0x00280303, "CS", markers.temporal)
     elif markers.withdraw_unmodified:

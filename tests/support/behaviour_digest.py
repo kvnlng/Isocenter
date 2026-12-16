@@ -67,7 +67,9 @@ carrying its Patient ID (#584's `_its_key_is_in_use`); a patient merge
 (#548); a pass after a reopen with statuses the store holds; the
 reversible lock; WFDB and waveform scenarios; reading burned-in text (OCR
 itself, and which instances `scan_pixel_content()` selects); a `uid_root`
-other than the one scenario's, and a root changed between passes; the
+other than the one scenario's, and a root changed between passes; an
+option over the floor, an option withdrawn by a rule, and each option
+alone; the
 loaders' refusals (#1217's DS and IS text among them); and every
 behaviour at export (markers, the Type 1
 gates, owner stamps, #1217's DS and IS elements), which
@@ -443,6 +445,14 @@ def _leaks_on_the_synthetic_image(session):
 UID_ROOT_CONFIG = ('privacy_profile: basic\n'
                    'uid_root: "2.999.858."\n')
 
+#: The profile options scenario (#1135, 2.1): the four options X13b-1
+#: offers, over `basic`, so the digest sees what their rules find and
+#: write. The `(0012,0064)` codes and `(0028,0303) UNMODIFIED` are
+#: written at export, which the digest does not read.
+OPTIONS_CONFIG = ('privacy_profile: basic\n'
+                  'profile_options: [clean_descriptors, retain_long_full_dates, '
+                  'retain_patient_characteristics, retain_device_identity]\n')
+
 
 def _scenario(root, name, configure, redact=False, inspect=None, more_inputs=None):
     """Ingest the files into a fresh store and reopen it, apply
@@ -543,6 +553,9 @@ def behaviour(root):
         # Replacement UIDs minted under a configuration's root, and
         # recognised by the second pass (#858, 2.1).
         "uid-root": _scenario(root, "uid-root", _load(UID_ROOT_CONFIG)),
+        # The four Annex E options over basic (#1135, 2.1).
+        "profile-options": _scenario(root, "profile-options",
+                                     _load(OPTIONS_CONFIG)),
     }
 
 

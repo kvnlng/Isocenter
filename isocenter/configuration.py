@@ -296,6 +296,17 @@ class IsocenterConfiguration:
     #: any root (owner ruling Q1 A). Not a constructor parameter, so the
     #: frozen field list and `__init__` are unchanged.
     uid_root: Optional[str] = field(default=None, init=False)
+    #: The PS3.15 Annex E options a configuration file names (#1135,
+    #: 2.1), in the order written, or None. Tier 2. Set by `load_config()`
+    #: on every load; the loader has already applied their rules into
+    #: `phi_tags`, so assigning this by hand applies nothing: an option's
+    #: code is written in `(0012,0064)` only while every rule of its
+    #: column is in `phi_tags` (`config_manager.claimed_profile_options`).
+    #: `save()` writes it, judged by the loader's rule. In the PHI policy
+    #: fingerprint only through the rules it resolved into. Not a
+    #: constructor parameter, so the frozen field list and `__init__` are
+    #: unchanged.
+    profile_options: Optional[List[str]] = field(default=None, init=False)
     # Whether `phi_tags` came from the floor policy: a bare configuration,
     # or a loaded file with no `privacy_profile` line. `Session.load_config`
     # sets it on every load. The floor and `privacy_profile: none` both
@@ -364,8 +375,10 @@ class IsocenterConfiguration:
                 `version` minor than this library's (#784). If
                 `burned_in_text` holds a policy that the loader would
                 refuse in a file (#1108). If `uid_root` is a root the
-                loader would refuse (#858). In each case, nothing is
-                written.
+                loader would refuse (#858). If `profile_options` is a list
+                the loader would refuse, or names options over `none` or
+                an external profile, or Full Dates beside a `date_jitter`
+                (#1135). In each case, nothing is written.
             OSError: The write's own error, unchanged.
         """
         if not self.config_path:
@@ -398,8 +411,13 @@ class IsocenterConfiguration:
         config_manager._refuse_date_jitter_in_code(self.date_jitter)
         # The base lookup sits beside the loader's resolution, so the two
         # cannot resolve a name differently.
+        # The options' rules are the base's too (#1135): a saved file
+        # names the options and never writes their rules inline.
+        options = config_manager.profile_options_in_force(
+            self.profile_options, "session.configuration")
         overrides = self._phi_tags_over(
-            config_manager._policy_base_rules(self.privacy_profile, self._floor))
+            config_manager._policy_base_rules(self.privacy_profile, self._floor,
+                                              options, self.date_jitter))
 
         machines = []
         for rule in self.rules:
@@ -439,6 +457,9 @@ class IsocenterConfiguration:
                                                 "session.configuration")
         if root is not None:
             data["uid_root"] = root
+        # Only when set, as `uid_root`.
+        if options:
+            data["profile_options"] = list(options)
         return yaml.dump(data, sort_keys=False, default_flow_style=False,
                          width=float("inf"))
 

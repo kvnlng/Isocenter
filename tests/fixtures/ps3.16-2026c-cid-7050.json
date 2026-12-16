@@ -1,0 +1,75 @@
+{
+ "edition": "2026c",
+ "table": "PS3.16 CID 7050 De-identification Method",
+ "version": "20170914",
+ "uid": "1.2.840.10008.6.1.925",
+ "source": "https://dicom.nema.org/medical/dicom/2026c/output/chtml/part16/sect_CID_7050.html",
+ "fetched": "2026-12-16",
+ "rows": [
+  {
+   "scheme": "DCM",
+   "code_value": "113100",
+   "code_meaning": "Basic Application Confidentiality Profile"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113101",
+   "code_meaning": "Clean Pixel Data Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113102",
+   "code_meaning": "Clean Recognizable Visual Features Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113103",
+   "code_meaning": "Clean Graphics Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113104",
+   "code_meaning": "Clean Structured Content Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113105",
+   "code_meaning": "Clean Descriptors Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113106",
+   "code_meaning": "Retain Longitudinal Temporal Information Full Dates Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113107",
+   "code_meaning": "Retain Longitudinal Temporal Information Modified Dates Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113108",
+   "code_meaning": "Retain Patient Characteristics Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113109",
+   "code_meaning": "Retain Device Identity Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113110",
+   "code_meaning": "Retain UIDs Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113111",
+   "code_meaning": "Retain Safe Private Option"
+  },
+  {
+   "scheme": "DCM",
+   "code_value": "113112",
+   "code_meaning": "Retain Institution Identity Option"
+  }
+ ]
+}
