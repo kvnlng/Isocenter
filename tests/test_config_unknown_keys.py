@@ -20,6 +20,7 @@ import sqlite3
 import pytest
 import yaml
 
+from isocenter import config_manager
 from isocenter.config_manager import ConfigLoader
 from isocenter.configuration import IsocenterConfiguration
 from isocenter.session import DicomSession
@@ -29,9 +30,18 @@ FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 FIELDS = ("phi_tags", "rules", "date_jitter", "remove_private_tags",
           "privacy_profile", "config_path")
 
-TOP_LEVEL_LIST = ("date_jitter, machines, phi_tags, privacy_profile, "
-                  "remove_private_tags, version")
 RULE_LIST = "comment, manufacturer, match, model_name, redaction_zones, serial_number"
+
+
+def _top_level_list():
+    """The sentence a top-level refusal ends with, built from
+    `config_manager._TOP_LEVEL_KEYS` at call time in the loader's order
+    (sorted, comma-joined). It was a literal until #1254 added `uid_root`
+    and turned it red; the literal also left out `burned_in_text` and
+    still matched, as a substring of the message. Compared with
+    `endswith`, so a key left out is a failure."""
+    return ("A version 2 configuration's keys are "
+            + ", ".join(sorted(config_manager._TOP_LEVEL_KEYS)))
 
 
 def _set_sentinels(configuration, tmp_path):
@@ -75,7 +85,7 @@ def test_a_misspelt_top_level_key_is_refused(tmp_path):
     message = _refused(tmp_path, "remove_private_tag: false\n")
     assert "unknown key 'remove_private_tag' at the top level" in message, message
     assert "did you mean 'remove_private_tags'?" in message, message
-    assert TOP_LEVEL_LIST in message, message
+    assert message.endswith(_top_level_list()), message
     assert "cfg.yaml" in message, message
 
 
@@ -83,7 +93,7 @@ def test_every_unknown_top_level_key_is_named(tmp_path):
     """Kills first-only reporting."""
     message = _refused(tmp_path, "rules: []\nzones: []\n")
     assert "unknown keys 'rules', 'zones'" in message, message
-    assert TOP_LEVEL_LIST in message, message
+    assert message.endswith(_top_level_list()), message
 
 
 def test_a_non_string_top_level_key_is_named(tmp_path):

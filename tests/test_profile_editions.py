@@ -26,7 +26,7 @@ import pytest
 import yaml
 
 import isocenter
-from isocenter import profiles
+from isocenter import config_manager, profiles
 from isocenter.config_manager import ConfigLoader
 from isocenter.profiles import BASIC_PROFILE, FLOOR_POLICY, RESEARCH_DEFAULTS
 from isocenter.session import DicomSession as Session
@@ -238,21 +238,31 @@ def test_an_edition_shaped_name_is_never_read_as_a_file(tmp_path, monkeypatch):
 
 
 def test_an_unshipped_edition_from_a_newer_schema_says_so(tmp_path):
-    """L1 reviewer point 4, as it stands after #784: a `2.1` file naming an
-    edition this version lacks is refused for its version, before the
-    profile is read, and told to upgrade; a `2.0` file is refused for the
-    edition alone, with no word about a version."""
-    newer = _config(tmp_path, 'version: "2.1"\nprivacy_profile: basic@2027a\n',
+    """L1 reviewer point 4, as it stands after #784: a file declaring a
+    minor past this library's, naming an edition this version lacks, is
+    refused for its version, before the profile is read, and told to
+    upgrade; a file at this library's own version is refused for the
+    edition alone, with no word about a version.
+
+    Both versions are read from `config_manager.CONFIG_VERSION` at call
+    time. The newer one was the literal `'2.1'` until #1254 made 2.1
+    current, when the file was refused for its edition and this went red."""
+    ours = config_manager.CONFIG_VERSION
+    major, minor = ours.split(".")
+    past = f"{major}.{int(minor) + 1}"
+    newer = _config(tmp_path, f'version: "{past}"\nprivacy_profile: basic@2027a\n',
                     name="newer.yaml")
     with pytest.raises(ValueError) as caught:
         ConfigLoader.load_unified_config(newer)
-    assert "version '2.1' is newer than" in str(caught.value), str(caught.value)
+    assert f"version '{past}' is newer than" in str(caught.value), str(caught.value)
     assert "upgrade isocenter" in str(caught.value), str(caught.value)
 
-    same = _config(tmp_path, 'version: "2.0"\nprivacy_profile: basic@2027a\n',
+    same = _config(tmp_path, f'version: "{ours}"\nprivacy_profile: basic@2027a\n',
                    name="same.yaml")
     with pytest.raises(ValueError) as caught:
         ConfigLoader.load_unified_config(same)
+    assert "is not a profile this isocenter ships" in str(caught.value), \
+        str(caught.value)
     assert "is newer than" not in str(caught.value), str(caught.value)
 
 
