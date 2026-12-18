@@ -1951,7 +1951,10 @@ class RemediationService:
           (`completed`).
         - **The Series reads closed now**: `privacy._owned_uid_is_open`
           under `_series_policy` is False for its UID at the pass end.
-          Needs a policy and a secret, as the live arm does.
+          Needs a policy and a secret, as the live arm does. Redundant with
+          the live arm, which demotes a held stamp under a Series still
+          open; reachable when two Series hold one UID and only one is
+          handed in (X16 review).
         - **The instance read IDENTIFIED, current, at pass start**, and
           still does.
 

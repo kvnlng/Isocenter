@@ -216,8 +216,14 @@ def test_a_series_handed_late_still_lifts_no_instance_with_findings(tmp_path):
 
 def test_a_declined_series_lifts_nothing(tmp_path):
     """The Series finding carries another store's replacement, so it is
-    declined (#644) and its UID stays the source's. Kills: the gate on the
-    Series settling this pass, and on it reading closed now."""
+    declined (#644) and its UID stays the source's. Held by the pass end's
+    demotion of a finding whose UID settled incomplete: the declined key
+    leaves the Series' UID incomplete, so the Series and every instance
+    under it are demoted whatever the promotion arm holds. The declined-
+    entity demotion, the tally's False-branch demotion, the Series-closed
+    gate and the live arm's pending clause each hold it too; a mutant
+    removing all four together still passes (X16 mutants-1.log). It pins
+    that the promotion arm does not outrank a demotion."""
     with _passed_once(tmp_path) as session:
         report = session.audit()
         for finding in _series_only(report):
@@ -347,3 +353,63 @@ def test_an_instance_moved_to_another_series_is_not_lifted_by_it(tmp_path):
         session.anonymize([f for f in _series_only(report) if f.entity is b])
         assert b.instances[0].phi_status is PhiStatus.REMEDIATED
         assert moved.phi_status is PhiStatus.IDENTIFIED
+
+
+def test_a_second_series_set_to_one_source_uid_stays_identified(tmp_path):
+    """Two studies, their two Series both set to one source UID: the audit
+    raises one finding on each, under one UID. Only the first is handed
+    in, so the tally settles that UID complete while the second Series
+    still holds the source UID. The instance under it stays IDENTIFIED.
+    Held twice: the promotion's Series-closed gate, and the live arm's
+    demotion of a held stamp under a Series still open; either alone keeps
+    it (found in the X16 review). Kills: both removed together."""
+    write_ct(tmp_path / "in" / "b.dcm", "PID-1", "7002", name="Alpha^One")
+    with Session(_db(tmp_path)) as session:
+        session.ingest(str(tmp_path / "in"))
+        session.anonymize(session.audit())
+        both = [series for study in session.store.patients[0].studies
+                for series in study.series]
+        assert len(both) == 2
+        for series in both:
+            series.series_instance_uid = SOURCE_SERIES
+        report = session.audit()
+        first, second = _series_only(report)
+        assert first.entity_uid == second.entity_uid == SOURCE_SERIES
+        session.anonymize([first])
+        [handed] = [s for s in both if s.series_instance_uid != SOURCE_SERIES]
+        [left] = [s for s in both if s.series_instance_uid == SOURCE_SERIES]
+        assert handed.series_instance_uid.startswith("2.25.")
+        assert handed.instances[0].phi_status is PhiStatus.REMEDIATED
+        assert left.instances[0].phi_status is PhiStatus.IDENTIFIED
+
+
+def test_a_kept_report_across_a_reopen_lifts_over_a_later_audits_finding(
+        tmp_path):
+    """Pins accepted behaviour of #582's class, not a guarantee (owner
+    ruling A of 2026-12-18 on the X16 review). Report A, kept and pickled,
+    holds the Series finding alone. The instance then gains a value of its
+    own, which audit B raises. After a save and a reopen there is no tally
+    but A's, so `anonymize(A)` completes the Series, the promotion arm
+    stamps the instance REMEDIATED, and the export grades PASS and writes
+    `YES` over the value B raised, which is still in the file. Before X16
+    the instance stayed IDENTIFIED. The same holds on 1.0 for an
+    instance's own finding handed in from a report older than the last
+    audit (#582's class: only the last audit's tally counts, Q6 of
+    2026-11-21). If this changes, it changes for both paths."""
+    with _passed_once(tmp_path) as session:
+        kept = pickle.loads(pickle.dumps(session.audit()))
+        assert [(f.entity_type, f.tag) for f in kept.findings] == [
+            ("Series", "0020,000e")]
+        _inst(session).set_attr("0008,0080", "General Hospital")
+        later = session.audit()
+        assert ("Instance", "0008,0080") in [
+            (f.entity_type, f.tag) for f in later.findings]
+        session.save(sync=True)
+    with Session(str(tmp_path / "s.db")) as session:
+        assert _inst(session).phi_status is PhiStatus.IDENTIFIED
+        session.anonymize(kept)
+        assert _inst(session).phi_status is PhiStatus.REMEDIATED
+        reasons, passed, ds = _graded(session, tmp_path)
+        assert passed and reasons == [], reasons
+        assert ds.PatientIdentityRemoved == "YES"
+        assert ds.InstitutionName == "General Hospital"

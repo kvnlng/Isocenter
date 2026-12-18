@@ -192,7 +192,8 @@ def _importable_by_a_worker(exporter_cls) -> bool:
     function or through `globals()`; a conditional expression
     (`X = A if c else B`, a simple statement, admitted, though the round
     trip proves only this process's binding); an attribute assignment
-    (`Outer.Inner = ...`).
+    (`Outer.Inner = ...`); a guarded `from m import *` after the class;
+    `exec(...)`; `setattr(sys.modules[...], ...)`.
     """
     try:
         same = pickle.loads(pickle.dumps(exporter_cls)) is exporter_cls

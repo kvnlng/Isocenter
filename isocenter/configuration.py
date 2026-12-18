@@ -120,11 +120,16 @@ def _typed_keys(value):
         type name then `repr`; a list or tuple as a list of its members so
         written; anything else unchanged.
     """
-    # Lossless (`1` and `"1"` stay two keys, where `_key` folds them into
-    # one) and independent of insertion order (the sort). Known limit, as
-    # for a `set` value: two keys of one type with one `repr` (a class
-    # with the default `repr`, which holds `id()`) keep their insertion
-    # order, and that `repr` differs between processes.
+    # `1` and `"1"` stay two keys (where `_key` folds them into one), and
+    # the form does not depend on insertion order (the sort). Two known
+    # limits. A `str`-keyed mapping spelled like this form (`{"__type__":
+    # "dict", "__items__": [...]}`) is written as it stands, so in a policy
+    # that takes this arm it hashes equal to the mapping it spells (found
+    # in the X16 review; only a direct `phi_tags` assignment holds either,
+    # and `audit()` refuses both by name). And, as for a `set` value, two
+    # keys of one type with one `repr` (a class with the default `repr`,
+    # which holds `id()`) keep their insertion order, and that `repr`
+    # differs between processes.
     if isinstance(value, dict):
         if all(isinstance(key, str) for key in value):
             return {key: _typed_keys(member) for key, member in value.items()}

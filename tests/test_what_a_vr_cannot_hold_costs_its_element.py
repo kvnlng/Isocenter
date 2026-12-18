@@ -933,6 +933,7 @@ _RE_VR = "Private element (0011,1001) recorded AT, written LO. "
     pytest.param("00181063", b"00181063", id="str"),
     pytest.param(["0018", "1063"], b"0018\\1063", id="str-list"),
     pytest.param(True, b"True", id="bool"),
+    pytest.param(1.5, b"1.5", id="float"),
 ])
 def test_a_hex_string_under_a_private_at_reads_alike_live_and_reopened(
         tmp_path, value, text):
@@ -940,8 +941,8 @@ def test_a_hex_string_under_a_private_at_reads_alike_live_and_reopened(
     is stored as JSON text and read back as text, so the reopened export
     is the live one: LO plus the re-VR row. Before, the store wrote
     `str(int(atom))` and read `int`: the reopened export was
-    `(0002,C347)`, `(0000,0012)\\(0000,0427)` and `(0000,0001)`, with no
-    row and PASS."""
+    `(0002,C347)`, `(0000,0012)\\(0000,0427)`, `(0000,0001)` and, for the
+    float (`str(int(1.5))`), `(0000,0001)` again, with no row and PASS."""
     live, reopened = _live_and_reopened(tmp_path,
                                         _through_set_attr(PRIVATE, value))
     for result in (live, reopened):
