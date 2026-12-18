@@ -89,6 +89,7 @@ BEHAVIOUR_BY_VERSION = {
 #: `dict(BEHAVIOUR_BY_VERSION)`, which would pin nothing.
 SHIPPED_BEHAVIOUR = {
     "2.0": "94baafad5460ea40d6926528552c42270aa4fb97ce7a3efea29d1cda169834d1",
+    "2.1": "411d349ba967a50de9c9c795bf7af70f82ac2fec75f1fe86eae5c403392e3b27",
 }
 
 _WHAT_TO_DO = (
@@ -273,13 +274,14 @@ def _scratch_repo(root, released_hex, *tags):
     copy = repo / _THIS_FILE
     copy.parent.mkdir(parents=True)
     text = (_ROOT / _THIS_FILE).read_text(encoding="utf-8")
-    # A released copy holds no row its release had not shipped (an
-    # unreleased minor's, such as X13a's 2.1): at a final tag every
-    # working row is in `SHIPPED_BEHAVIOUR` too.
+    # The copy models a final release that shipped 2.0 alone, so every
+    # later row (2.1 since 1.1.0rc1) is taken out of both tables, where a
+    # shipped row sits twice and a working-only row once.
     for version, hexed in BEHAVIOUR_BY_VERSION.items():
-        if version not in SHIPPED_BEHAVIOUR:
+        if version != "2.0":
             line = f'    "{version}": "{hexed}",\n'
-            assert text.count(line) == 1, line
+            assert text.count(line) == (2 if version in SHIPPED_BEHAVIOUR
+                                        else 1), line
             text = text.replace(line, "")
     pinned = BEHAVIOUR_BY_VERSION["2.0"]
     assert text.count(f'"2.0": "{pinned}"') == 2
