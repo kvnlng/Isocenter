@@ -294,8 +294,11 @@ FROZEN_AUDIT_ACTION_TYPES = {
 #: `PhiRemediation.action_type` -- what a *proposal* says it will do,
 #: reaching a user through the frozen `PhiFinding.remediation_proposal`.
 #: Never an audit row: acting on one writes `REMEDIATION_REPLACE`,
-#: `REMEDIATION_SHIFT_DATE` or `REMEDIATION_REMOVE` instead.
-FROZEN_PROPOSAL_ACTION_TYPES = {"REMOVE_TAG", "REPLACE_TAG", "SHIFT_DATE"}
+#: `REMEDIATION_SHIFT_DATE` or `REMEDIATION_REMOVE` instead. `REMOVE_ITEM`
+#: was added in 1.1 (#1139), as stability.md allows a 1.x to add a string:
+#: Clean Structured Content's removal of a content item.
+FROZEN_PROPOSAL_ACTION_TYPES = {"REMOVE_TAG", "REPLACE_TAG", "SHIFT_DATE",
+                                "REMOVE_ITEM"}
 
 #: Report exception categories. Synthesised at report time into the
 #: `exceptions` list; never written to the audit table at all. Both
@@ -2187,7 +2190,7 @@ def test_the_batch_buffer_is_read_through_an_allow_list(use):
         _audit_buffer_words(tree, {}, parents, "synthetic")
 
 
-def test_the_remediation_proposal_action_types_are_exactly_these_three():
+def test_the_remediation_proposal_action_types_are_exactly_these_four():
     """Pin B (#396): `PhiRemediation.action_type`, a different vocabulary.
 
     The page called these "the audit `action_type` strings" until #396.

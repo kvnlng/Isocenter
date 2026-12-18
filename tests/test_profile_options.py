@@ -11,8 +11,8 @@ The owner's rulings (X13 of 2026-12-14 and X13b v2 of 2026-12-16):
 
 - **Q4 A (v2).** Four options now: Retain Longitudinal Temporal
   Information Full Dates, Retain Patient Characteristics, Retain Device
-  Identity, Clean Descriptors. Clean Structured Content is X13b-2;
-  Modified Dates is deferred (#1255).
+  Identity, Clean Descriptors. Clean Structured Content is X13b-2
+  (`tests/test_sr_clean.py`); Modified Dates is deferred (#1255).
 - **Q1 A (v2).** A code is written only if every cell of its column is
   honoured: K by KEEP; C by a clean (SCRUB with Q7's kinds on text), or
   by `basic@2026c`'s rule where the option's own section allows removal
@@ -119,6 +119,12 @@ def test_every_cell_of_each_offered_column_has_an_allowed_action():
             if code == "K":
                 kind = "KEEP"
                 assert rule["action"] == "KEEP"
+            elif rule["action"] == "CLEAN":
+                # Clean Structured Content's own clean, the content-item
+                # walk (#1139), and on that option's cells only.
+                kind = "CLEAN"
+                assert option == "clean_structured_content"
+                assert rule == {"action": "CLEAN", "name": row["name"]}
             elif rule["action"] == "SCRUB":
                 kind = "SCRUB"
                 assert is_text(row, vrs[row["key"]])
@@ -131,6 +137,7 @@ def test_every_cell_of_each_offered_column_has_an_allowed_action():
     # Counted from the derivation and checked by hand against the 2026c
     # page's columns and pydicom 3.0.2's VRs (X13b-1).
     assert counts == {
+        "clean_structured_content": {"CLEAN": 4},
         "retain_long_full_dates": {"KEEP": 169},
         "retain_patient_characteristics": {"KEEP": 14, "SCRUB": 5},
         "retain_device_identity": {"KEEP": 48, "basic": 11},
@@ -194,8 +201,8 @@ def test_options_apply_over_the_floor_too(tmp_path):
      "a PS3.15 option this version does not apply (DCM 113110)"),
     ({"profile_options": ["retain_long_modified_dates"]},
      "a PS3.15 option this version does not apply (DCM 113107)"),
-    ({"profile_options": ["clean_structured_content"]},
-     "a PS3.15 option this version does not apply (DCM 113104)"),
+    ({"profile_options": ["clean_graphics"]},
+     "a PS3.15 option this version does not apply (DCM 113103)"),
     ({"profile_options": ["clean_descriptors", "clean_descriptors"]}, "twice"),
     ({"privacy_profile": "none", "profile_options": ["clean_descriptors"]},
      "'privacy_profile: none' names none"),
@@ -642,3 +649,56 @@ def test_every_cell_two_offered_options_share_has_one_rule():
                         tag, option, seen[tag][0])
             else:
                 seen[tag] = (option, rule)
+
+
+def _udi_only(ds):
+    """CT_small with none of Retain Device Identity's K cells but a UDI
+    Sequence (0018,100A)."""
+    for tag in annex_e_options.HONOUR["retain_device_identity"]:
+        number = int(tag.replace(",", ""), 16)
+        if number in ds:
+            del ds[number]
+    udi = pydicom.Dataset()
+    udi.UniqueDeviceIdentifier = "(01)00643169007222"
+    ds.UDISequence = pydicom.Sequence([udi])
+
+
+def test_retain_device_identity_keeps_a_udi_sequence_and_claims_113109(tmp_path):
+    """The pin beside the next test: the same source in one pass."""
+    ds = _run(tmp_path, {"privacy_profile": "basic",
+                         "profile_options": ["retain_device_identity"]},
+              source=_source(tmp_path / "in", edit=_udi_only))
+    assert ds.UDISequence[0].UniqueDeviceIdentifier == "(01)00643169007222"
+    assert _codes(ds) == _expected("retain_device_identity")
+
+
+@pytest.mark.parametrize("reopen", [False, True], ids=["same", "reopen"])
+def test_a_retain_options_code_is_withheld_over_a_sequence_an_earlier_pass_removed(
+        tmp_path, reopen):
+    """S3 of the review of X13b-2: Retain Device Identity's K cells include
+    UDI Sequence (0018,100A), which basic removes. The record of the
+    removal (#1139) withholds 113109 on the file, as D2 A asks. Every other
+    K cell of the option is taken out of the source, so the sequence is the
+    only thing the record can name."""
+    edit = _udi_only
+    out = tmp_path / "out"
+    db = str(tmp_path / "s.db")
+    second = {"privacy_profile": "basic", "profile_options": ["retain_device_identity"]}
+    with DicomSession(db) as session:
+        session.ingest(_source(tmp_path / "in", edit=edit))
+        session.load_config(_config(tmp_path, "a.yaml", privacy_profile="basic"))
+        session.anonymize(session.audit())
+        session.save(sync=True)
+        if not reopen:
+            session.load_config(_config(tmp_path, "b.yaml", **second))
+            session.anonymize(session.audit())
+            session.export(str(out), use_compression=False, show_progress=False)
+    if reopen:
+        with DicomSession(db) as session:
+            session.load_config(_config(tmp_path, "b.yaml", **second))
+            session.anonymize(session.audit())
+            session.export(str(out), use_compression=False, show_progress=False)
+    ds = _written(out)
+    assert "UDISequence" not in ds
+    assert _markers(ds)["removed"] == "YES", "setup: the file carries markers"
+    assert _codes(ds) is None

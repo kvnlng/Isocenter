@@ -499,6 +499,15 @@ _PHI_ACTIONS = frozenset({"KEEP", "REMOVE", "EMPTY", "REPLACE", "SHIFT", "JITTER
                           "SCRUB"})
 
 
+def _is_a_clean_rule(rule: Any) -> bool:
+    """Whether a rule mapping's action is `CLEAN`, in any case and with
+    surrounding spaces: the action only Clean Structured Content writes
+    (#1139). Not in `_PHI_ACTIONS`, so the refusals that list the actions
+    a file may write do not offer it."""
+    action = rule.get("action") if isinstance(rule, dict) else None
+    return isinstance(action, str) and action.strip().upper() == "CLEAN"
+
+
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
 
@@ -1105,8 +1114,65 @@ def _option_rules(options: tuple) -> Dict[str, Any]:
     """The rules `options` write, in the order given, deep-copied."""
     rules: Dict[str, Any] = {}
     for name in options:
-        rules.update(copy.deepcopy(annex_e_options.HONOUR[name]))
+        rules.update(_honoured_rules(name, options))
     return rules
+
+
+def _honoured_rules(name: str, options: tuple) -> Dict[str, Any]:
+    """Option `name`'s rules as `options` resolve them, deep-copied.
+
+    Each `CLEAN` rule of Clean Structured Content gains `with`: the other
+    options of `options` in code order (#1139). The walk reads a chosen
+    option's Table E.3.4-1 cell from it, and the v1 fingerprint hashes it
+    (owner ruling Q15 A on X13), so the item resolution is in the policy.
+
+    Args:
+        name (str): An offered option.
+        options (tuple): Every option the configuration names.
+
+    Returns:
+        Dict[str, Any]: `{tag: rule}`.
+    """
+    rules = copy.deepcopy(annex_e_options.HONOUR[name])
+    beside = [other for other in annex_e_options.OPTIONS
+              if other in options and other != name]
+    for rule in rules.values():
+        if rule.get("action") == annex_e_options.CLEAN:
+            rule["with"] = list(beside)
+    return rules
+
+
+def _clean_refused(tag: Any, rule: Dict[Any, Any]) -> Optional[str]:
+    """Why a `CLEAN` rule is not one Clean Structured Content writes, or
+    None (#1139).
+
+    `CLEAN` is written only by the option: on one of the four sequences
+    its column marks, with `with` a list of distinct options it applies
+    beside (`_honoured_rules`) and an optional string `name`.
+
+    Args:
+        tag: The rule's key.
+        rule (dict): A rule whose action is `CLEAN` in any case.
+
+    Returns:
+        Optional[str]: The refusal, or None.
+    """
+    option = annex_e_options.CLEAN_STRUCTURED
+    said = (f"phi_tags[{tag!r}] is CLEAN, which only the "
+            f"{option!r} option writes; name it in profile_options")
+    beside = rule.get("with")
+    if (tag not in annex_e_options.HONOUR[option]
+            or annex_e_options.HONOUR[option][tag].get("action")
+            != annex_e_options.CLEAN
+            or rule.get("action") != annex_e_options.CLEAN
+            or set(rule) - {"action", "with", "name"}
+            or (rule.get("name") is not None and not isinstance(rule["name"], str))
+            or not isinstance(beside, list)
+            or len(set(map(repr, beside))) != len(beside)
+            or not all(isinstance(other, str) and other in annex_e_options.OPTIONS
+                       and other != option for other in beside)):
+        return said
+    return None
 
 
 def _is_an_options_scrub(tag: str, rule: Any) -> bool:
@@ -1168,13 +1234,15 @@ def claimed_profile_options(phi_tags: Any, options: Any) -> tuple:
             # element means the export does not stamp it (#554).
             departures[name] = _TEMPORAL_MARKER_TAG
             continue
-        for tag in sorted(annex_e_options.HONOUR[name]):
+        # The rules as this configuration resolves them: Clean Structured
+        # Content's `CLEAN` names the options beside it (#1139).
+        honoured = _honoured_rules(name, named)
+        for tag in sorted(honoured):
             # `None` before the comparison: `_rule_apart_from_name` reads a
             # missing rule as REPLACE, which a REPLACE cell would equal.
             rule = _rule_for(held, tag)
             if rule is None or (_rule_apart_from_name(rule)
-                                != _rule_apart_from_name(
-                                    annex_e_options.HONOUR[name][tag])):
+                                != _rule_apart_from_name(honoured[tag])):
                 departures[name] = tag
                 break
         else:
@@ -1355,6 +1423,14 @@ def _validated_phi_tags(tags: Any, source: str) -> Dict[str, Any]:
                 f"'0009,\"GEMS_IDEN_01\",27'; the scan reads no tag by that "
                 f"key, so the rule would never run")
         if isinstance(rule, dict):
+            # `CLEAN` is the option's, never a file's (#1139): refused
+            # whatever else the rule holds, before its `with` is named as
+            # an unknown key.
+            if _is_a_clean_rule(rule):
+                raise ValueError(
+                    f"{source}: phi_tags[{tag!r}] is CLEAN, which only the "
+                    f"{annex_e_options.CLEAN_STRUCTURED!r} option writes; "
+                    f"name it in profile_options")
             # Here as well as in `_refused_phi_rule`: that one judges the
             # merged policy, where a configuration's rule for a tag
             # replaces an external profile's, so a typo in the profile's
@@ -1773,6 +1849,10 @@ def _refused_phi_rule(tag: Any, rule: Any) -> Optional[str]:
                 f"digits, a comma, four hex digits, such as '0010,0010'); the "
                 f"scan reads no tag by that key, so the rule would never run")
     if isinstance(rule, dict):
+        if _is_a_clean_rule(rule):
+            # The option's rule, as it resolved, or nothing (#1139): its
+            # `with` is a key no other rule may hold.
+            return _clean_refused(tag, rule)
         shape = _phi_rule_shape_refused(tag, rule)
         if shape is not None:
             return shape

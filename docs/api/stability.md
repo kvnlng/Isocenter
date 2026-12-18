@@ -844,8 +844,9 @@ list.
   a proposal, or fails to.
 - The **remediation-proposal `action_type` strings**, carried on
   `PhiFinding.remediation_proposal`: `REMOVE_TAG`, `REPLACE_TAG`,
-  `SHIFT_DATE`. These say what a proposal *will* do and are never an
-  audit row.
+  `SHIFT_DATE`, and since 1.1 `REMOVE_ITEM`, the Clean Structured
+  Content option's removal of a content item. These say what a proposal
+  *will* do and are never an audit row.
 - The **report exception categories** `COMPLIANCE_CHECK` and
   `AUDIT_DROP`. The report synthesises them into its `exceptions` list
   at report time, and never writes them to the audit table. The second

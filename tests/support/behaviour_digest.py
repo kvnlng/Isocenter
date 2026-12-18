@@ -445,13 +445,16 @@ def _leaks_on_the_synthetic_image(session):
 UID_ROOT_CONFIG = ('privacy_profile: basic\n'
                    'uid_root: "2.999.858."\n')
 
-#: The profile options scenario (#1135, 2.1): the four options X13b-1
-#: offers, over `basic`, so the digest sees what their rules find and
-#: write. The `(0012,0064)` codes and `(0028,0303) UNMODIFIED` are
-#: written at export, which the digest does not read.
+#: The profile options scenario (#1135, 2.1): the five options X13b-1
+#: and X13b-2 offer, over `basic`, so the digest sees what their rules
+#: find and write. The `(0012,0064)` codes and `(0028,0303) UNMODIFIED`
+#: are written at export, which the digest does not read. It reads the
+#: opt-in inputs too, so Clean Structured Content's walk keeps the SR's
+#: tree, whose items Table E.3.4-1 does not list (#1139).
 OPTIONS_CONFIG = ('privacy_profile: basic\n'
-                  'profile_options: [clean_descriptors, retain_long_full_dates, '
-                  'retain_patient_characteristics, retain_device_identity]\n')
+                  'profile_options: [clean_structured_content, clean_descriptors, '
+                  'retain_long_full_dates, retain_patient_characteristics, '
+                  'retain_device_identity]\n')
 
 
 def _scenario(root, name, configure, redact=False, inspect=None, more_inputs=None):
@@ -553,9 +556,10 @@ def behaviour(root):
         # Replacement UIDs minted under a configuration's root, and
         # recognised by the second pass (#858, 2.1).
         "uid-root": _scenario(root, "uid-root", _load(UID_ROOT_CONFIG)),
-        # The four Annex E options over basic (#1135, 2.1).
+        # The five Annex E options over basic (#1135, #1139, 2.1).
         "profile-options": _scenario(root, "profile-options",
-                                     _load(OPTIONS_CONFIG)),
+                                     _load(OPTIONS_CONFIG),
+                                     more_inputs=_opt_in_inputs),
     }
 
 

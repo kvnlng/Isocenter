@@ -735,6 +735,34 @@ class DicomItem(TrackedEntity):
         self.mark_modified()
         return True
 
+    def _remove_sequence_item(self, tag: str, item: 'DicomItem') -> bool:
+        """Removes `item` from the sequence at `tag`, found by identity.
+
+        This is what Clean Structured Content does to a content item its
+        table cell removes (#1139). It calls `mark_modified()` only when
+        the item was there, and it is the only writer that takes one item
+        out: a write to `items` directly bumps no revision, so the next
+        save would skip the instance (#173's shape).
+
+        Args:
+            tag (str): The DICOM tag for the sequence. Case-insensitive.
+            item (DicomItem): The item, compared with `is`, never `==`:
+                two items holding the same values are two items.
+
+        Returns:
+            bool: True when the item was removed.
+        """
+        sequence = self.sequences.get(_canonical_tag(tag))
+        if sequence is None:
+            return False
+        for index, held in enumerate(sequence.items):
+            if held is item:
+                del sequence.items[index]
+                self.mark_modified()
+                item._parent = None
+                return True
+        return False
+
     def mark_subtree_persisted(self):
         """Marks this item and every item nested in its sequences as stored."""
         self._persisted_revision = self._revision
@@ -857,6 +885,32 @@ def iter_item_tree(item: 'DicomItem', path: tuple = ()):
     for tag, sequence in item.sequences.items():
         for index, nested in enumerate(sequence.items):
             yield from iter_item_tree(nested, path + ((tag, index),))
+
+
+def _live_item_path(item) -> Optional[tuple]:
+    """The path of `item` in the instance holding it, as the graph stands,
+    walked up through `_parent`.
+
+    Args:
+        item (DicomItem): A nested item.
+
+    Returns:
+        Optional[tuple]: `(root, ((sequence tag, index), ...))`, or None
+        when a parent does not hold the item it is named for.
+    """
+    steps = []
+    while item._parent is not None:  # pylint: disable=protected-access
+        parent = item._parent  # pylint: disable=protected-access
+        for tag, sequence in parent.sequences.items():
+            index = next((n for n, held in enumerate(sequence.items)
+                          if held is item), None)
+            if index is not None:
+                steps.append((tag, index))
+                break
+        else:
+            return None
+        item = parent
+    return item, tuple(reversed(steps))
 
 
 def resolve_item_path(root: 'DicomItem', path: tuple) -> Optional['DicomItem']:
@@ -1636,6 +1690,18 @@ class Instance(DicomItem):
     # element is blank either way.
     _remediated_held_nothing: Optional[str] = field(
         default=None, init=False, repr=False)
+    # Each content item a pass removed (#1139), in the order removed: the
+    # item's path as it stood at that moment, a tuple of
+    # `(sequence tag, index)` steps. A removal moves every later item of
+    # its sequence up by one, so an address a report recorded before it
+    # names a sibling afterwards; this log is what translates such an
+    # address, exactly (`Session._translated_path`), where the content at
+    # the address cannot tell two items apart (re-review of X13b-2).
+    # Persisted as `__remediated__["removed_items"]` only when set, so
+    # `_STORE_FORMAT` does not move; nothing is back-filled, and a row
+    # without it held no removal, since no release before it wrote one.
+    # Reassigned, never mutated, as the records above are.
+    _removed_items: Optional[tuple] = field(default=None, init=False, repr=False)
 
     # The sha256 hex digest of the identity token this store embedded
     # here, or None. The record's sibling for the lock: the two
@@ -1710,6 +1776,19 @@ class Instance(DicomItem):
         if word not in words:
             # Reassigned, never mutated: a background save reads it whole.
             self._remediated_blank = " ".join(words + [word])
+
+    def _record_item_removed(self, path) -> None:
+        """Records that the content item at `path` is about to be removed.
+
+        Call it immediately before the removal, which advances the
+        revision.
+
+        Args:
+            path (tuple): The item's path in this instance as it stands,
+                `((sequence tag, index), ...)`.
+        """
+        entry = tuple((str(tag), int(index)) for tag, index in path)
+        self._removed_items = (self._removed_items or ()) + (entry,)
 
     def _note_held_nothing(self, tag: str, recorded, words, held_a_value) -> None:
         """`record_remediation`'s half for `_remediated_held_nothing`

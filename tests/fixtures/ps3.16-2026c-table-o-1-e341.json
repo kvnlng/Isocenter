@@ -1,0 +1,65 @@
+{
+ "edition": "2026c",
+ "table": "PS3.16 Annex O, Table O-1 SNOMED Concept ID to SNOMED ID Mapping: the rows whose Concept ID is an SCT code of PS3.15 Table E.3.4-1",
+ "source": "https://dicom.nema.org/medical/dicom/2026c/output/chtml/part16/chapter_O.html#table_O-1",
+ "fetched": "2026-12-16",
+ "columns": {
+  "concept_id": "Concept ID (SCT)",
+  "snomed_id": "SNOMED ID (SRT)",
+  "fully_specified_name": "SNOMED Fully Specified Name"
+ },
+ "notes": "Table O-1 holds 8162 rows in 2026c; only the rows for the 10 distinct SCT Code Values of Table E.3.4-1 (11 rows, 371524004 twice) are vendored, in ascending Concept ID order. Each Concept ID and each SNOMED ID occurs once in the whole 2026c table. PS3.15 E.3.4 names SRT, SNM3 and 99SDM as the Coding Scheme Designators the SNOMED ID was sent under.",
+ "table_rows": 8162,
+ "rows": [
+  {
+   "concept_id": "116224001",
+   "snomed_id": "DD-60002",
+   "fully_specified_name": "Complication of procedure (disorder)"
+  },
+  {
+   "concept_id": "160476009",
+   "snomed_id": "F-02455",
+   "fully_specified_name": "Social / personal history observable (observable entity)"
+  },
+  {
+   "concept_id": "271921002",
+   "snomed_id": "F-00033",
+   "fully_specified_name": "Electrocardiogram finding (observable entity)"
+  },
+  {
+   "concept_id": "363698007",
+   "snomed_id": "G-C0E3",
+   "fully_specified_name": "Finding site (attribute)"
+  },
+  {
+   "concept_id": "371524004",
+   "snomed_id": "R-42B89",
+   "fully_specified_name": "Clinical report (record artifact)"
+  },
+  {
+   "concept_id": "397898000",
+   "snomed_id": "G-D320",
+   "fully_specified_name": "Stop time (qualifier value)"
+  },
+  {
+   "concept_id": "398164008",
+   "snomed_id": "DF-0070B",
+   "fully_specified_name": "Anesthesia finish time (observable entity)"
+  },
+  {
+   "concept_id": "398201009",
+   "snomed_id": "G-D321",
+   "fully_specified_name": "Start time (qualifier value)"
+  },
+  {
+   "concept_id": "398325003",
+   "snomed_id": "DF-0068E",
+   "fully_specified_name": "Anesthesia start time (observable entity)"
+  },
+  {
+   "concept_id": "440252007",
+   "snomed_id": "PA-30029",
+   "fully_specified_name": "Administration of radiopharmaceutical (procedure)"
+  }
+ ]
+}
