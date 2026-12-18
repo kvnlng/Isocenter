@@ -4625,8 +4625,9 @@ class DicomSession:
         Each patient, study and instance gets IDENTIFIED where a finding names
         it and CLEARED otherwise, at its current revision, so a later edit
         invalidates it. An instance also reads IDENTIFIED while its Series has
-        a finding. Replaces the session's scan tally. Call it after
-        rehydration: it needs the live objects, not worker copies.
+        a finding; one with no finding of its own is named on the tally's
+        carried-only map (#777). Replaces the session's scan tally. Call it
+        after rehydration: it needs the live objects, not worker copies.
 
         Args:
             findings (List[PhiFinding]): The rehydrated findings.
@@ -4656,6 +4657,12 @@ class DicomSession:
                 PhiStatus.IDENTIFIED if carried or uid in identified
                 else PhiStatus.CLEARED, policy=policy)
 
+        # The instances recorded IDENTIFIED by their Series alone, by the
+        # audit-time UIDs (#777): read from `identified`, which counts every
+        # finding, and never from the tally, which skips a finding with no
+        # proposal. The pass end may complete these, and only these, when it
+        # completes their Series (`RemediationService._promote_carried_only`).
+        carried_only = {}
         for patient in self.store.patients:
             record(patient, patient.patient_id)
             for study in patient.studies:
@@ -4664,6 +4671,11 @@ class DicomSession:
                     carried = series.series_instance_uid in series_identified
                     for instance in series.instances:
                         record(instance, instance.sop_instance_uid, carried)
+                        if (carried and instance.sop_instance_uid is not None
+                                and instance.sop_instance_uid not in identified):
+                            carried_only[instance.sop_instance_uid] = (
+                                series.series_instance_uid)
+        self._scan_tally._carried_only = carried_only
 
     def scan_pixel_content(self, serial_number: str = None) -> "PhiReport":
         """

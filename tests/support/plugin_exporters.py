@@ -227,3 +227,23 @@ class OptionNamedItem(exporters.Exporter):
 
     def write(self, dataset, item, folder, **options):
         return None
+
+
+class Mutating(exporters.Exporter):
+    """Edits every part of the dataset it is handed, in place (#1200): a
+    top-level element, a sequence item, the item list, the pixels, a new
+    private element, and a multi-valued element appended to. The graph
+    the dataset was built from must not see any of it."""
+
+    def write(self, dataset, item, folder, **options):
+        dataset.PatientName = "CHANGED^BY^PLUGIN"
+        dataset.ContentSequence[0].CodeValue = "MUTATED"
+        dataset.ContentSequence.append(type(dataset.ContentSequence[0])())
+        dataset.PixelData = bytes(len(dataset.PixelData))
+        dataset.add_new(0x00091010, "LO", "added")
+        dataset.ImageType.append("MUTATED")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, f"{item.sop_instance_uid}.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("{}")
+        return path

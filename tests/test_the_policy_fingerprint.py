@@ -271,9 +271,13 @@ def test_one_policy_under_one_config_version_is_one_policy(monkeypatch):
 # each of these stays as measured and is pinned as it is. None is a
 # recommendation: a `set` value is a policy no second process can match.
 #
-# One input is deliberately not pinned: a rule value that is a mapping with
-# keys of two types raises `TypeError` (#962). An input that raises has no
-# stored fingerprint, so it can be given one later without moving another.
+# A rule value holding a mapping whose keys `json` cannot sort or hold
+# (keys of two types, a tuple, a date, None beside a str) raised `TypeError`
+# until #962. An input that raised had no stored fingerprint, so #962 gave
+# it one without moving another (owner ruling Q2 A): the first arm is the
+# form as it was, and only an input it raises on takes a second, typed-keys
+# encoding marked by a top-level `mapping_keys`. The tests at the end of
+# this file pin both halves.
 
 def _canonical(tags, remove_private_tags=True):
     return _canonical_policy_v1(tags, remove_private_tags)
@@ -503,3 +507,123 @@ def test_a_nested_mapping_is_sorted_and_nan_is_written(pinned_version):
         b'"0010,0010":{"value":{"a":2,"b":1}}'), NEVER_CHANGE_V1
     assert _canonical({NAME: {"value": float("nan")}}) == _rules(
         b'"0010,0010":{"value":NaN}'), NEVER_CHANGE_V1
+
+
+# --- a mapping whose keys `json` cannot sort or hold (#962) ----------------
+
+RAISED_BEFORE_962 = {
+    "mixed": {NAME: {"value": {1: "a", "b": 2}}},
+    "tuple": {NAME: {"value": {(1, 2): "a"}}},
+    "date": {NAME: {"value": {datetime.date(2020, 1, 2): "a"}}},
+    "none-and-str": {NAME: {"value": {None: "a", "b": 2}}},
+    "in-a-list": {NAME: {"value": [{1: "a", "b": 2}]}},
+    "another-rule-key": {NAME: {"extra": {1: "a", "b": 2}}},
+}
+
+
+@pytest.mark.parametrize("shape", sorted(RAISED_BEFORE_962))
+def test_a_mapping_with_keys_json_cannot_sort_is_hashed(shape):
+    """Each raised `TypeError` from `json` before #962, at `audit()`,
+    `export()`, `generate_report()` and the locks. Kills: the second arm
+    removed, or not reaching a list or a rule key other than `value`."""
+    fingerprint = _fp(RAISED_BEFORE_962[shape])
+    assert fingerprint.startswith("v1:") and len(fingerprint) == 3 + 64
+    int(fingerprint[3:], 16)
+
+
+def test_the_typed_keys_form_is_pinned(pinned_version):
+    """The second arm's bytes are as permanent as the first's: a status
+    recorded under such a policy carries them. Kills: either `__items__`
+    key name; `str` for `repr`; the type's qualified name; the items not
+    sorted by type name then repr; the marker's name or value."""
+    assert _canonical({NAME: {"value": {"b": 2, 1: "a"}}}) == (
+        b'{"config_version":"2.0","mapping_keys":"typed","phi_tags":'
+        b'{"0010,0010":{"value":{"__items__":['
+        b'[{"__repr__":"1","__type__":"int"},"a"],'
+        b'[{"__repr__":"\'b\'","__type__":"str"},2]],'
+        b'"__type__":"dict"}}},"remove_private_tags":true}'), NEVER_CHANGE_V1
+
+
+def test_a_typed_keys_document_never_equals_a_first_arm_one(pinned_version):
+    """`{1: "a", "1": "b"}` raises in the first arm; `{"1": "b"}` does not.
+    Folded to text they would be one policy, and they scan differently.
+    Kills: the marker dropped (two arms could then meet), and a key folded
+    to its `str` in the second arm (`1` and `"1"` one key again)."""
+    typed = _canonical({NAME: {"value": {1: "a", "1": "b"}}})
+    plain = _canonical({NAME: {"value": {"1": "b"}}})
+    assert b'"mapping_keys":"typed"' in typed
+    assert b"mapping_keys" not in plain
+    assert typed != plain
+    assert _fp({NAME: {"value": {1: "a", "1": "b"}}}) != _fp(
+        {NAME: {"value": {"1": "a"}}})
+    # Both keys are kept: neither the int nor the text is lost.
+    assert b'{"__repr__":"1","__type__":"int"},"a"' in typed
+    assert b'{"__repr__":"\'1\'","__type__":"str"},"b"' in typed
+
+
+def test_one_mapping_in_two_orders_is_one_policy():
+    """A dict's insertion order is not part of what it is. Kills: the
+    items left in insertion order."""
+    one = {NAME: {"value": {1: "a", "b": 2, (3, 4): "c"}}}
+    other = {NAME: {"value": {(3, 4): "c", "b": 2, 1: "a"}}}
+    assert one == other
+    assert _fp(one) == _fp(other)
+
+
+def test_every_shape_that_hashed_before_is_unchanged(pinned_version):
+    """Green before #962 and after: a mapping `json` sorts before it
+    coerces its keys keeps exactly those bytes (`{10: .., 2: ..}` is
+    written `"2"` then `"10"`, and `True` is `"true"`). Kills: the two arms
+    folded into one (every input typed), which would move a fingerprint a
+    store already holds."""
+    def value(v):
+        return _canonical({NAME: {"value": v}})
+    assert value({10: "a", 2: "b"}) == _rules(
+        b'"0010,0010":{"value":{"2":"b","10":"a"}}'), NEVER_CHANGE_V1
+    assert value({True: "a", 2: "b"}) == _rules(
+        b'"0010,0010":{"value":{"true":"a","2":"b"}}'), NEVER_CHANGE_V1
+    assert value({1.5: "a", 2: "b"}) == _rules(
+        b'"0010,0010":{"value":{"1.5":"a","2":"b"}}'), NEVER_CHANGE_V1
+    assert value({None: "a"}) == _rules(
+        b'"0010,0010":{"value":{"null":"a"}}'), NEVER_CHANGE_V1
+    assert value({"x": {3: 1, 1: 2}}) == _rules(
+        b'"0010,0010":{"value":{"x":{"1":2,"3":1}}}'), NEVER_CHANGE_V1
+
+
+#: The fourteen shapes the #962 design was measured against, each with the
+#: bytes it hashed to before #962 (under PINNED_VERSION): mappings `json`
+#: sorts, a list of them, two rule keys with one repr, NaN, a set, a date,
+#: no policy, an empty one, a string rule, a rule that is None.
+HASHED_BEFORE_962 = [
+    ({NAME: {"value": {10: "a", 2: "b"}}},
+     b'"0010,0010":{"value":{"2":"b","10":"a"}}'),
+    ({NAME: {"value": {True: "a", 2: "b"}}},
+     b'"0010,0010":{"value":{"true":"a","2":"b"}}'),
+    ({NAME: {"value": {None: "a"}}}, b'"0010,0010":{"value":{"null":"a"}}'),
+    ({NAME: {"value": {1.5: "a", 2: "b"}}},
+     b'"0010,0010":{"value":{"1.5":"a","2":"b"}}'),
+    ({NAME: {"value": {"b": 1, "a": 2}}},
+     b'"0010,0010":{"value":{"a":2,"b":1}}'),
+    ({NAME: {"value": [{"x": {3: 1, 1: 2}}]}},
+     b'"0010,0010":{"value":[{"x":{"1":2,"3":1}}]}'),
+    ({NAME: {1: "x", "1": "y"}}, b'"0010,0010":{"1":"y"}'),
+    ({NAME: {"value": float("nan")}}, b'"0010,0010":{"value":NaN}'),
+    ({NAME: {"value": {"x"}}},
+     b'"0010,0010":{"value":{"__str__":"{\'x\'}","__type__":"set"}}'),
+    ({NAME: {"value": datetime.date(2020, 1, 2)}},
+     b'"0010,0010":{"value":{"__str__":"2020-01-02","__type__":"date"}}'),
+    (None, b""),
+    ({}, b""),
+    ({NAME: "PatientName"}, b'"0010,0010":{"__form__":"string"}'),
+    ({NAME: None},
+     b'"0010,0010":{"__form__":{"__str__":"None","__type__":"NoneType"}}'),
+]
+
+
+@pytest.mark.parametrize("index", range(len(HASHED_BEFORE_962)))
+def test_the_fourteen_shapes_keep_their_bytes(index, pinned_version):
+    """Owner ruling on #962 (Q2 A): no fingerprint a store holds may move.
+    Green before #962 and after. Kills: the first arm edited; any input
+    the first arm takes sent to the second."""
+    tags, body = HASHED_BEFORE_962[index]
+    assert _canonical(tags) == _rules(body), NEVER_CHANGE_V1

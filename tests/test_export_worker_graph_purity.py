@@ -134,6 +134,45 @@ def test_a_plugin_writer_leaves_the_graph_exactly_as_it_found_it(tmp_path):
     assert inst._revision == revision_before
 
 
+def test_a_mutating_plugin_writer_leaves_the_graph_exactly_as_it_found_it(
+        tmp_path):
+    """#1200: the plugin above only reads what it is handed. This one edits
+    the dataset in place everywhere it can (`plugin_exporters.Mutating`),
+    and the graph is compared with a deep copy taken before: a dataset that
+    shared a list, an item or an array with the graph would carry the edit
+    back. Called in process, so `ctx.instance` is the caller's object, as
+    under threads."""
+    import copy
+
+    from support.plugin_exporters import Mutating
+
+    inst = _pixel_instance()
+    inst.set_attr("0008,0008", ["ORIGINAL", "PRIMARY"])
+    attrs_before = copy.deepcopy(inst.attributes)
+    items = inst.sequences["0040,a730"].items
+    item_attrs_before = [copy.deepcopy(item.attributes) for item in items]
+    items_before = len(items)
+    pixels_before = inst.get_pixel_data().tobytes()
+    revision_before = inst._revision
+
+    ctx = _ctx(inst, str(tmp_path / "unused.dcm"))
+    ctx.writer = Mutating
+    ctx.writer_options = {}
+    ctx.export_folder = str(tmp_path / "out")
+    ctx.folder_names = ("Subject_P1", "Study_1", "Series_1")
+    ctx.exported_patient_id = "P1"
+    outcome = _export_instance_worker(ctx)
+    assert outcome.ok, outcome.error
+
+    assert inst.attributes == attrs_before
+    assert inst.attributes["0008,0008"] == ["ORIGINAL", "PRIMARY"]
+    items = inst.sequences["0040,a730"].items
+    assert len(items) == items_before
+    assert [item.attributes for item in items] == item_attrs_before
+    assert inst.get_pixel_data().tobytes() == pixels_before
+    assert inst._revision == revision_before
+
+
 def test_repeated_exports_write_byte_identical_files(tmp_path):
     """The accumulation, pinned at the artefact: 1 -> 1 -> 1, not 1 -> 2 -> 3.
 

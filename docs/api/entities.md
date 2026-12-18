@@ -45,8 +45,9 @@ when it is saved. `export()` writes such a number as the Python number
 it equals, whether or not it was saved. So the file is the same before
 and after a save and a reopen. `export()` also writes a `tuple` as the
 list it equals, and a finite `Decimal` that a float can hold as the
-`float` it equals. Under a standard element whose VR is `AT`, there is
-one exception. `export()` writes a `tuple` of exactly two integers, or
+`float` it equals. Under an element whose VR is `AT` (a standard
+element, or a private element whose source stated `AT`), there is one
+exception. `export()` writes a `tuple` of exactly two integers, or
 of exactly two `str`, as one tag, as pydicom reads it (#1009). The pair
 must still be a `tuple` when the export reads it. After `set_attr()`, a
 `tuple` that holds a numpy number is still a `tuple` (above), so a pair
@@ -56,10 +57,11 @@ tags, as the `list` it equals is. A `list` of two integers is
 two tags. A store that was saved and opened again holds every other
 `tuple` as a `list`
 ([#1003](https://github.com/kvnlng/Isocenter/issues/1003)). The pair
-under a standard `AT` element is the one exception: the save stores it
-as the one tag it names, as an `int`, so the export after a reopen
-writes the same tag
-([#1016](https://github.com/kvnlng/Isocenter/issues/1016)). The
+under an `AT` element, standard or private, is the one exception: the
+save stores it as the one tag it names, as an `int`, so the export after
+a reopen writes the same tag
+([#1016](https://github.com/kvnlng/Isocenter/issues/1016),
+[#1201](https://github.com/kvnlng/Isocenter/issues/1201)). The
 save refuses a `Decimal`, and only a value written straight into
 `attributes`, or a graph built by hand, can hold one. `export()` writes
 a `bytearray` as the `bytes` it equals. `export()` changes none of these

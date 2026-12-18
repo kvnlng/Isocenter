@@ -1143,11 +1143,13 @@ def test_a_two_tuple_of_basetags_under_at_is_the_two_tags_its_list_is():
     assert raw(AT_TAG) == ("AT", _ONE + _OTHER) and losses == []
 
 
-def test_a_two_tuple_under_a_private_tag_recorded_as_at_is_as_it_was():
-    """Recorded `AT`, the gate in front of a recorded VR still refuses the
-    tuple, as on `main`: text under `LO`, with the re-VR sentence."""
+def test_a_two_tuple_under_a_private_tag_recorded_as_at_is_one_tag():
+    """Recorded `AT`: since #1201 (owner ruling Q3 A) a pair naming one tag
+    is that tag, as under a standard AT, handed to the recorded-VR gate as
+    its `int` (the gate refuses a tuple). Before, it was text under `LO`
+    with the re-VR sentence."""
     assert _under_a_recorded_vr((0x0018, 0x1063), "AT") == (
-        ("LO", _typed(["24", "4195"])), [], [("AT", "LO")])
+        ("AT", _typed("(0018,1063)")), [], [])
 
 
 @pytest.mark.parametrize("route, pair", [
@@ -1217,35 +1219,29 @@ def test_every_numpy_pair_set_under_at_exports_as_its_tuple(
         assert details.endswith(_OUT_OF_AT), details
 
 
-@pytest.mark.parametrize("pair, text", [
-    pytest.param((np.uint16(0x0018), np.uint16(0x1063)), b"24\\4195 ",
+@pytest.mark.parametrize("pair, written", [
+    pytest.param((np.uint16(0x0018), np.uint16(0x1063)), _ONE,
                  id="numpy-pair"),
-    # Review of X5: a pair of full tags under a private tag recorded AT
-    # keeps the old route too (owner ruling Q5b, #1201). The branch first
-    # wrote it AT as two tags with no row; the 16-bit bound that does so
-    # is the standard arm's alone.
+    # A pair of full tags names no one tag (each half past 0xFFFF), so it
+    # is the list it equals: two tags, as under a standard AT (#1026).
     pytest.param((np.uint32(0x00181063), np.uint32(0x00181064)),
-                 b"1577059\\1577060 ", id="numpy-pair-of-full-tags"),
+                 _ONE + _OTHER, id="numpy-pair-of-full-tags"),
 ])
-def test_a_numpy_pair_set_under_a_private_tag_recorded_as_at_is_text(
-        tmp_path, pair, text):
-    """#1173: on `main` the list of twins was written under the recorded
-    `AT`. As a tuple it meets the gate in front of a recorded VR, which
-    refuses a tuple, and it is written as text under `LO`, as the
-    plain-int tuple already was
-    (`test_a_two_tuple_under_a_private_tag_recorded_as_at_is_as_it_was`),
-    under the one re-VR WARNING row that names the two VRs."""
+def test_a_numpy_pair_set_under_a_private_tag_recorded_as_at_is_at(
+        tmp_path, pair, written):
+    """#1173 kept a numpy pair the tuple it was set as. Under a private tag
+    recorded `AT` it was then written as text under `LO`, with the re-VR
+    row, until #1201 (owner ruling Q3 A): one AT rule for a standard tag
+    and a private tag recorded AT, so it is written as the standard arm
+    writes it, with no row."""
     def source(given):
         given[0x00111001] = pydicom.DataElement(0x00111001, "AT", 0x00181063)
 
     result = _run(tmp_path / "live", _through_set_attr(PRIVATE, pair),
                   source=source)
     assert result["written"] == 1, result["written"]
-    assert _element(result, PRIVATE) == ("LO", text)
-    ((action, scope, details),) = result["rows"]
-    assert (action, scope) == ("WARNING", None)
-    assert details.startswith(
-        "Private element (0011,1001) recorded AT, written LO. "), details
+    assert _element(result, PRIVATE) == ("AT", written)
+    assert result["rows"] == [] and result["grade"] == _PASS
 
 
 # -- An array of text under a text VR is text ---------------------------------

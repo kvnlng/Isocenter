@@ -57,8 +57,8 @@ from isocenter.entities import DicomItem
 from isocenter.io_handlers import DicomExporter
 from support import plugin_exporters as plugins
 from test_the_exporter_writes_the_python_value import (
-    _ONE, _OTHER, _PASS, AT_TAG, PRIVATE, SEQ, TEXT_TAGS, _around, _element,
-    _merged, _numbers, _run, _through_set_attr)
+    _ONE, _OTHER, _PASS, _REVIEW, AT_TAG, PRIVATE, SEQ, TEXT_TAGS, _around,
+    _element, _merged, _numbers, _run, _through_set_attr)
 
 
 @pytest.fixture(autouse=True)
@@ -808,48 +808,233 @@ def test_the_store_and_the_exporter_ask_one_question():
         assert entities._one_tag_of(value) is None, value
 
 
-def test_a_private_tag_recorded_at_keeps_its_pair_as_a_list(tmp_path):
-    """Owner ruling Q5b: the private recorded-AT pair is filed separately
-    and not changed here."""
-    def source(given):
-        given[0x00111001] = pydicom.DataElement(0x00111001, "AT", 0x00100010)
+# -- #1201: one AT rule for a standard tag and a private tag recorded AT --------
+#
+# Measured at 409b4ad6 on 3.12.14 and 3.14.7t (X16 brief, section 4): under
+# a private tag whose source stated AT, every 2-tuple was written LO text
+# under a re-VR WARNING live, and after a save and a reopen the store held
+# its list and the export wrote two group-0000 tags under AT with no row,
+# graded PASS in a store with no earlier WARNING. A digit-only `str` (which
+# a configured REPLACE value reaches) reopened as a decimal integer and was
+# written as a tag no one wrote, `(0002,C347)`. Owner rulings Q3 and Q4 A.
+
+def _private_at(given):
+    given[0x00111001] = pydicom.DataElement(0x00111001, "AT", 0x00100010)
+
+
+def _live_and_reopened(tmp_path, edit, source=_private_at):
+    return (_run(tmp_path / "live", edit, source=source),
+            _run(tmp_path / "reopened", edit, reopen=True, source=source))
+
+
+@pytest.mark.parametrize("pair", [
+    pytest.param((0x0018, 0x1063), id="int-pair"),
+    pytest.param((np.uint16(0x0018), np.uint16(0x1063)), id="numpy-pair"),
+    pytest.param(("0018", "1063"), id="str-pair"),
+])
+def test_one_tag_under_a_private_tag_recorded_at_is_one_tag_live_and_reopened(
+        tmp_path, pair):
+    """A pair naming one tag is that tag under a private AT, as under a
+    standard one. Before: LO `24\\4195` plus the re-VR row live, and
+    `(0000,0018)\\(0000,1063)` with no row reopened (`(0000,0012)\\
+    (0000,0427)` for the str pair, read as decimals). Kills: the exporter
+    leaving a private pair a tuple (the recorded-VR gate refuses one);
+    the store saving it as its list."""
+    for result in _live_and_reopened(tmp_path, _through_set_attr(PRIVATE, pair)):
+        assert result["written"] == 1, result["written"]
+        assert _element(result, PRIVATE) == ("AT", _ONE)
+        assert result["rows"] == [] and result["grade"] == _PASS
+
+
+@pytest.mark.parametrize("pair, written", [
+    pytest.param((BaseTag(0x00181063), BaseTag(0x00181064)), _ONE + _OTHER,
+                 id="full-tags"),
+    pytest.param((0x18, 0x10000), b"\x00\x00\x18\x00\x01\x00\x00\x00",
+                 id="half-overflow"),
+])
+def test_a_pair_that_names_no_one_tag_under_a_private_at_is_its_list_live_and_reopened(
+        tmp_path, pair, written):
+    """Any other pair is the list it equals, two tags, as under a standard
+    AT (#1026). Before: LO plus the re-VR row live, two tags with no row
+    reopened. Kills: the 16-bit bound left out of the private arm (the
+    pair taken for one tag); the private arm keeping a tuple."""
+    live, reopened = _live_and_reopened(tmp_path,
+                                        _through_set_attr(PRIVATE, pair))
+    for result in (live, reopened):
+        assert result["written"] == 1, result["written"]
+        assert _element(result, PRIVATE) == ("AT", written)
+        assert result["rows"] == [] and result["grade"] == _PASS
+
+
+def _private_at_in_an_item(given):
+    item = Dataset()
+    item.ReferencedSOPClassUID = given.SOPClassUID
+    item.ReferencedSOPInstanceUID = "1.2.826.0.1.3680043.10.9999.1201"
+    item.add_new(0x00110010, "LO", "X16")
+    item[0x00111001] = pydicom.DataElement(0x00111001, "AT", 0x00100020)
+    given.add_new(0x00081140, "SQ", pydicom.sequence.Sequence([item]))
+
+
+def test_a_pair_in_an_item_under_a_private_at_is_one_tag_after_a_reopen(
+        tmp_path):
+    """The item's home in the store (`_serialize_dicom_item`), which reads
+    the item's own recorded VRs. Before: LO live, `(0000,0018)\\
+    (0000,1063)` reopened. Kills: the item serializer not handed the
+    item's `attribute_vrs`."""
+    edit = _through_set_attr(PRIVATE, (0x0018, 0x1063), nested=True)
+    for result in _live_and_reopened(tmp_path, edit,
+                                     source=_private_at_in_an_item):
+        assert result["written"] == 1, result["written"]
+        assert _element(result, PRIVATE, nested=True) == ("AT", _ONE)
+        assert result["rows"] == [] and result["grade"] == _PASS
+
+
+def test_the_store_saves_a_private_at_pair_as_its_tag(tmp_path):
+    """The vertical table's row is the tag's decimal integer, and the
+    reopened graph holds the `int`; the live graph keeps its tuple
+    (#1173). Kills: a fix in the exporter alone, which leaves the store
+    saving `[24, 4195]`."""
+    import sqlite3
+    from isocenter.session import DicomSession
 
     result = _run(tmp_path / "out",
                   _through_set_attr(PRIVATE, (0x0018, 0x1063)), reopen=True,
-                  source=source)
-    assert _element(result, PRIVATE) == (
-        "AT", b"\x00\x00\x18\x00\x00\x00\x63\x10")
+                  source=_private_at)
+    with sqlite3.connect(str(tmp_path / "out" / "s.db")) as conn:
+        rows = conn.execute(
+            "SELECT atom_index, value_rep, value_text, value_count FROM "
+            "instance_attributes WHERE group_id = '0011' AND element_id = "
+            "'1001'").fetchall()
+    assert rows == [(0, "AT", "1577059", None)]
+    assert result["instance"].attributes[PRIVATE] == 0x00181063
+    session = DicomSession(str(tmp_path / "out" / "s.db"))
+    try:
+        (patient,) = session.store.patients
+        inst = patient.studies[0].series[0].instances[0]
+        assert type(inst.attributes[PRIVATE]) is int
+    finally:
+        session.close()
 
 
-@pytest.mark.parametrize("pair, text", [
-    pytest.param((0x18, 0x1063), b"24\\4195 ", id="one-tag"),
-    pytest.param((BaseTag(0x00181063), BaseTag(0x00181064)),
-                 b"(0018,1063)\\(0018,1064) ", id="full-tags"),
-    pytest.param((0x18, 0x10000), b"24\\65536", id="half-overflow"),
+def test_a_list_of_two_integers_under_a_private_at_is_two_tags(tmp_path):
+    """Owner ruling Q4 of X5, held for a private tag too: a list is two
+    group-0000 tags, live and reopened, with no row."""
+    edit = _through_set_attr(PRIVATE, [0x18, 0x1063])
+    for result in _live_and_reopened(tmp_path, edit):
+        assert _element(result, PRIVATE) == (
+            "AT", b"\x00\x00\x18\x00\x00\x00\x63\x10")
+        assert result["rows"] == []
+
+
+_RE_VR = "Private element (0011,1001) recorded AT, written LO. "
+
+
+@pytest.mark.parametrize("value, text", [
+    pytest.param("00181063", b"00181063", id="str"),
+    pytest.param(["0018", "1063"], b"0018\\1063", id="str-list"),
+    pytest.param(True, b"True", id="bool"),
 ])
-def test_a_live_pair_under_a_private_tag_recorded_at_is_text_as_before(
-        pair, text):
-    """Owner ruling Q5b and brief section 8 item 5: a 2-tuple under a
-    private tag recorded AT is unchanged by X5 (#1201 holds it). Every
-    2-tuple of integers stays the tuple there, whatever its halves, and
-    the recorded-VR gate writes it as LO text under the re-VR row, as at
-    ea3fb12c. The standard arm's 16-bit bound (#1026) does not reach it:
-    with the bound, the last two were written as AT with no re-VR row
-    (X5 review)."""
-    ds, losses, revrs = Dataset(), [], []
-    ds.add_new(0x00090010, "LO", "CREATOR")
-    DicomExporter._merge(ds, {"0009,1010": pair}, losses,
-                         {"0009,1010": "AT"}, revrs=revrs, corrections=[],
-                         warnings=[])
-    assert losses == []
-    assert (ds[0x00091010].VR, [(r.recorded, r.written) for r in revrs]) == (
-        "LO", [("AT", "LO")])
-    ds.file_meta = FileMetaDataset()
-    ds.file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
-    out = io.BytesIO()
-    pydicom.dcmwrite(out, ds, enforce_file_format=False)
-    out.seek(0)
-    assert pydicom.dcmread(out, force=True).get_item(0x00091010).value == text
+def test_a_hex_string_under_a_private_at_reads_alike_live_and_reopened(
+        tmp_path, value, text):
+    """Q4 A: under AT only an `int` is stored as a number; anything else
+    is stored as JSON text and read back as text, so the reopened export
+    is the live one: LO plus the re-VR row. Before, the store wrote
+    `str(int(atom))` and read `int`: the reopened export was
+    `(0002,C347)`, `(0000,0012)\\(0000,0427)` and `(0000,0001)`, with no
+    row and PASS."""
+    live, reopened = _live_and_reopened(tmp_path,
+                                        _through_set_attr(PRIVATE, value))
+    for result in (live, reopened):
+        assert result["written"] == 1, result["written"]
+        written = _element(result, PRIVATE)
+        assert written[0] == "LO" and written[1].rstrip(b" ") == text
+        ((action, scope, details),) = result["rows"]
+        assert (action, scope) == ("WARNING", None)
+        assert details.startswith(_RE_VR), details
+        assert result["grade"] == _REVIEW
+    assert reopened["rows"] == live["rows"]
+
+
+def test_a_rule_value_under_a_private_at_reads_alike_after_a_reopen(tmp_path):
+    """The configuration route to Q4: a creator-keyed REPLACE `value` is a
+    `str`. Before, the reopened store held `181063` and wrote AT
+    `(0002,C347)` with no row, graded PASS. Kills: the store fix reaching
+    `set_attr`'s route and not a pass's."""
+    import shutil
+    from pydicom.data import get_testdata_file
+    from isocenter.session import DicomSession
+
+    (tmp_path / "in").mkdir()
+    given = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    _private_at(given)
+    given.save_as(str(tmp_path / "in" / "a.dcm"))
+    config = tmp_path / "c.yaml"
+    config.write_text(
+        "remove_private_tags: false\nphi_tags:\n"
+        "  '0011,\"GEMS_PATI_01\",01': {action: REPLACE, value: '00181063'}\n",
+        encoding="utf-8")
+    db = str(tmp_path / "s.db")
+    with DicomSession(db) as session:
+        session.load_config(str(config))
+        session.ingest(str(tmp_path / "in"))
+        session.anonymize(session.audit())
+        session.save(sync=True)
+    with DicomSession(db) as session:
+        session.load_config(str(config))
+        (patient,) = session.store.patients
+        inst = patient.studies[0].series[0].instances[0]
+        assert inst.attributes[PRIVATE] == "00181063"
+        session.export(str(tmp_path / "out"), show_progress=False)
+        session.generate_report(str(tmp_path / "report.md"))
+    (path,) = list((tmp_path / "out").rglob("*.dcm"))
+    element = pydicom.dcmread(str(path))[0x00111001]
+    assert (element.VR, element.value) == ("LO", "00181063")
+    assert "**REVIEW_REQUIRED**" in (tmp_path / "report.md").read_text(
+        encoding="utf-8")
+
+
+def test_the_store_reads_a_tag_row_written_before_the_fix_as_a_tag(tmp_path):
+    """A store saved before Q4 holds a tag as its decimal text, and reads
+    as before: a row put in by hand, as a 1.0 store wrote it. Kills: a
+    reader that drops the `int` arm. And the one rendering: an `int`
+    (never a `bool`; a `BaseTag`, which ingest reads a source AT as, is
+    one) as its decimal, anything else as JSON text, each read back as it
+    was given."""
+    import sqlite3
+    from isocenter.persistence import (SqliteStore, _vertical_atom_text,
+                                       _vertical_atom_value)
+
+    db = str(tmp_path / "s.db")
+    SqliteStore(db).stop()
+    with sqlite3.connect(db) as conn:
+        conn.executemany(
+            "INSERT INTO instance_attributes (instance_uid, group_id, "
+            "element_id, atom_index, value_rep, value_text, value_count) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [("I1201", "0011", "1001", 0, "AT", "1577059", None),
+             ("I1201", "0011", "1003", 0, "AT", "181063", None)])
+    store = SqliteStore(db)
+    try:
+        loaded = store.load_vertical_attributes("I1201")
+    finally:
+        store.stop()
+    # The second is a 1.0 store's misread digit string: not migrated.
+    assert loaded == {("0011", "1001"): 0x00181063,
+                      ("0011", "1003"): 181063}
+
+    assert _vertical_atom_value("AT", "1577059") == 0x00181063
+    assert _vertical_atom_text("AT", BaseTag(0x00100020)) == "1048608"
+    assert _vertical_atom_text("AT", 0x00181063) == "1577059"
+    assert _vertical_atom_text("AT", np.uint32(0x00181063)) == "1577059"
+    assert _vertical_atom_text("AT", "00181063") == '"00181063"'
+    assert _vertical_atom_text("AT", True) == '"True"'
+    for given, held in [("00181063", "00181063"), (True, "True"),
+                        ("", ""), ('"q"', '"q"')]:
+        assert _vertical_atom_value(
+            "AT", _vertical_atom_text("AT", given)) == held
+    # Another VR is untouched: its text is never read as JSON.
+    assert _vertical_atom_text("LO", "00181063") == "00181063"
+    assert _vertical_atom_value("LO", '"x"') == '"x"'
 
 
 # -- T12: the US-or-SS arm re-raises a TypeError; the deciders do not ----------

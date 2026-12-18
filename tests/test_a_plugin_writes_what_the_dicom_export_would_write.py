@@ -617,3 +617,155 @@ def test_register_refuses_a_class_under_a_scripts_main_guard(
         assert "an export worker process could not import it" in done.stdout
     else:
         assert done.stdout.strip() == "REGISTERED", done.stdout
+
+
+# --- which binding of the name a spawned worker ends with (#1200) ----------
+#
+# Registering alone cannot see a false accept: the class is accepted, and
+# the worker, which imports the script under another name, runs whatever
+# the file binds the name to there. So each script below registers, then
+# exports CT_small through the class, and the file it writes says which
+# `write()` ran.
+
+_HEAD = '''\
+import os
+import shutil
+import sys
+
+from isocenter import exporters
+
+
+def _writer(label):
+    def write(self, dataset, item, folder, **options):
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "which.txt")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(label)
+        return path
+    return write
+
+
+'''
+
+_RUN = '''
+
+if __name__ == "__main__":
+    from pydicom.data import get_testdata_file
+    from isocenter.session import DicomSession
+    os.makedirs("in")
+    shutil.copy(get_testdata_file("CT_small.dcm"), os.path.join("in", "a.dcm"))
+    try:
+        exporters.register("probe", {target})
+    except TypeError as error:
+        print("REFUSED", error)
+        sys.exit(0)
+    print("REGISTERED")
+    with DicomSession("s.db") as session:
+        session.ingest("in")
+        session.export("out", format="probe")
+    with open(os.path.join("out", "which.txt"), encoding="utf-8") as handle:
+        print("RAN", handle.read())
+'''
+
+_GUARD = 'if __name__ == "__main__":\n'
+
+
+def _class(name, label, indent=""):
+    return (f"{indent}class {name}(exporters.Exporter):\n"
+            f"{indent}    write = _writer({label!r})\n")
+
+
+def _run_script(tmp_path, body, target):
+    import subprocess
+    import sys
+
+    script = tmp_path / "script.py"
+    script.write_text(_HEAD + body + _RUN.format(target=target),
+                      encoding="utf-8")
+    done = subprocess.run([sys.executable, str(script)], cwd=str(tmp_path),
+                          capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr
+    # The session prints its progress; only the script's own lines count.
+    return [line for line in done.stdout.splitlines()
+            if line.startswith(("REFUSED", "REGISTERED", "RAN"))]
+
+
+def _refused(lines):
+    assert len(lines) == 1 and lines[0].startswith("REFUSED"), lines
+    assert "an export worker process could not import it" in lines[0]
+
+
+def test_register_admits_a_nested_class_at_the_top_of_a_script(tmp_path):
+    """`Outer.Inner` is a top-level class inside a top-level class: a
+    worker's import defines it. It was refused, because a whole qualname
+    was compared with top-level class names. Kills: the qualname not
+    walked part by part."""
+    body = ("class Outer:\n"
+            + _class("Inner", "Outer.Inner", indent="    "))
+    assert _run_script(tmp_path, body, "Outer.Inner") == [
+        "REGISTERED", "RAN Outer.Inner"]
+
+
+def test_register_refuses_a_guarded_class_shadowing_a_top_level_one(tmp_path):
+    """The class registered is the guarded one; a worker imports the file
+    under another name, its guard does not run, and the name there is the
+    top-level class. Measured before #1200: REGISTERED, and the worker ran
+    the top-level class's `write()`, with no error. Kills: the last direct
+    class statement taken as the binding without asking what follows."""
+    body = (_class("Shadow", "top-level") + "\n\n" + _GUARD
+            + _class("Shadow", "guarded", indent="    "))
+    _refused(_run_script(tmp_path, body, "Shadow"))
+
+
+def test_register_admits_a_top_level_class_rebound_by_a_plain_statement(
+        tmp_path):
+    """A simple statement after the class runs in both processes, and the
+    pickle round trip proves the name is the class here. Kills: any second
+    binding refused."""
+    body = _class("Shadow", "top-level") + "\n\nShadow = Shadow\n"
+    assert _run_script(tmp_path, body, "Shadow") == [
+        "REGISTERED", "RAN top-level"]
+
+
+def test_register_admits_a_guarded_class_defined_before_the_top_level_one(
+        tmp_path):
+    """The top-level class statement after the guard rebinds the name in
+    both processes. Kills: a compound statement binding the name refused
+    wherever it is in the file."""
+    body = (_GUARD + _class("Shadow", "guarded", indent="    ") + "\n\n"
+            + _class("Shadow", "top-level"))
+    assert _run_script(tmp_path, body, "Shadow") == [
+        "REGISTERED", "RAN top-level"]
+
+
+def test_register_refuses_a_nested_class_under_a_guarded_outer(tmp_path):
+    """A guarded `Outer` after a top-level `Outer`: the class registered is
+    the guarded one's `Inner`. Kills: the shadow rule asked only at the
+    last part of the qualname."""
+    body = ("class Outer:\n" + _class("Inner", "top-level", indent="    ")
+            + "\n\n" + _GUARD + "    class Outer:\n"
+            + _class("Inner", "guarded", indent="        "))
+    _refused(_run_script(tmp_path, body, "Outer.Inner"))
+
+
+def test_register_refuses_a_nested_class_inside_an_if_in_the_class_body(
+        tmp_path):
+    """A part of the qualname defined under a condition in a class body is
+    read, not run, as at the top level. Kills: the walk descending into a
+    compound statement for a part."""
+    body = ("class Outer:\n    if True:\n"
+            + _class("Inner", "guarded", indent="        "))
+    _refused(_run_script(tmp_path, body, "Outer.Inner"))
+
+
+def test_register_admits_a_top_level_class_defined_again_after_a_guard(
+        tmp_path):
+    """Two top-level `class Shadow` statements with a guarded one between:
+    the last top-level statement binds the name in both processes, and
+    nothing after it rebinds it. Kills: the first direct class statement
+    taken as the binding (the guard after it would refuse)."""
+    body = (_class("Shadow", "first") + "\n\n" + _GUARD
+            + _class("Shadow", "guarded", indent="    ") + "\n\n"
+            + _class("Shadow", "last"))
+    assert _run_script(tmp_path, body, "Shadow") == [
+        "REGISTERED", "RAN last"]

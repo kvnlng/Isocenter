@@ -121,14 +121,10 @@ def test_an_edit_saved_and_reopened_still_grades(tmp_path, shape):
         assert _edited(reasons) == [line], reasons
         assert carries(ds)
         assert "PatientIdentityRemoved" not in ds
+        # One round for every shape, the Series set back included: the
+        # re-audit raises the Series finding alone, and since #777 its pass
+        # settles the instance it carried.
         session.anonymize(session.audit())
-        if shape == "series_uid_set_back":
-            # #544 as it stands, on main as here, reopened or not: the
-            # re-audit raises the Series finding alone, and its pass leaves
-            # the instance IDENTIFIED until a second round reads the copy
-            # the Series wrote (a Series handed in late, Q-C5). Filed as
-            # #777; when it is fixed, this second round goes.
-            session.anonymize(session.audit())
         reasons, passed, ds = _graded(session, tmp_path, "reaudited")
     assert passed and reasons == [], reasons
     assert ds.PatientIdentityRemoved == "YES"

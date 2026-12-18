@@ -92,16 +92,77 @@ def _install_built_in(name: str, exporter_cls) -> None:
     _REGISTRY[name] = exporter_cls
 
 
-def _defined_at_the_top_of(path, name) -> bool:
-    """Whether the file at `path` defines class `name` as a top-level
-    statement, which a spawned worker runs when it imports the file."""
+#: The compound statements whose bodies run only on a condition a file
+#: read without running it cannot judge (#1200). `TryStar` is 3.11+.
+_COMPOUND = (ast.If, ast.Try, ast.With, ast.AsyncWith, ast.For,
+             ast.AsyncFor, ast.While, ast.Match) + (
+                 (ast.TryStar,) if hasattr(ast, "TryStar") else ())
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
+
+
+def _binds(statement, name) -> bool:
+    """Whether `statement`, or anything in it outside a nested scope, binds
+    `name` in the scope the statement runs in."""
+    stack = [statement]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                             ast.ClassDef)) and node.name == name:
+            return True
+        if (isinstance(node, ast.Name) and node.id == name
+                and isinstance(node.ctx, (ast.Store, ast.Del))):
+            return True
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and any(
+                (alias.asname or alias.name.split(".")[0]) == name
+                for alias in node.names):
+            return True
+        if isinstance(node, ast.ExceptHandler) and node.name == name:
+            return True
+        if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name == name:
+            return True
+        if isinstance(node, ast.MatchMapping) and node.rest == name:
+            return True
+        # A function, class or lambda body binds in its own scope. The
+        # definition's own name was asked above.
+        if node is not statement and isinstance(node, _SCOPES):
+            continue
+        stack.extend(ast.iter_child_nodes(node))
+    return False
+
+
+def _defined_for_a_worker(path, qualname) -> bool:
+    """Whether a process that imports the file at `path` binds `qualname`
+    to a class that `class` statements define, each directly in the
+    module or in the class before it, with no `if`, `try`, `with`, loop or
+    `match` block after one of them binding its name again (#1200)."""
+    # Read, not run: a spawned worker imports the script under another
+    # name, so its main guard is false there, and no condition in the
+    # file can be judged here. At each level the last direct `class`
+    # statement of the part is the binding a worker ends with, unless a
+    # compound statement after it may bind the name again. One before it
+    # is overridden in both processes. A simple statement after it
+    # (`X = decorate(X)`) runs in both, and the pickle round trip has
+    # already proved the name is the class in this process. Two shapes
+    # were judged wrong by a whole-qualname match (#1200): `Outer.Inner`
+    # was refused, and a guarded `class X` after a top-level one was
+    # admitted while the worker ran the top-level class's `write()`.
     try:
         with open(path, "rb") as handle:
-            tree = ast.parse(handle.read())
+            body = ast.parse(handle.read()).body
     except (OSError, SyntaxError, ValueError):
         return False
-    return any(isinstance(node, ast.ClassDef) and node.name == name
-               for node in tree.body)
+    for part in qualname.split("."):
+        direct = [index for index, statement in enumerate(body)
+                  if isinstance(statement, ast.ClassDef)
+                  and statement.name == part]
+        if not direct:
+            return False
+        last = direct[-1]
+        if any(isinstance(statement, _COMPOUND) and _binds(statement, part)
+               for statement in body[last + 1:]):
+            return False
+        body = body[last].body
+    return True
 
 
 def _importable_by_a_worker(exporter_cls) -> bool:
@@ -113,17 +174,25 @@ def _importable_by_a_worker(exporter_cls) -> bool:
     worker, and so does one in a `__main__` that has no file (the
     interactive prompt, a notebook).
 
-    A class in the `__main__` of a script must also be a top-level
-    statement of that file. A spawned worker imports the script under
-    another name, so the block under the script's main guard does not run
-    there: a class defined in it is missing, and the pool fails with
-    `BrokenProcessPool` (review of #1197). The round trip cannot see that,
-    because in this process the class is there. A class under any other
-    statement (`if`, `try`, `with`) is refused too: the file is read, not
-    run, so its condition cannot be judged.
+    A class in the `__main__` of a script is admitted when the script
+    defines it by a top-level `class` statement, or nested only in such
+    classes, and no `if`, `try`, `with`, loop or `match` block after it in
+    the file binds the name again (`_defined_for_a_worker`). A spawned
+    worker imports the script under another name, so the block under the
+    script's main guard does not run there: a class defined in it is
+    missing, and the pool fails with `BrokenProcessPool` (review of #1197),
+    or the name is another class, whose `write()` the worker runs with no
+    error (#1200). The round trip cannot see either, because in
+    this process the name is the class. A class under any other compound
+    statement is refused too: the file is read, not run, so its condition
+    cannot be judged.
 
     Not covered: a module this process imports through a `sys.path` entry
-    that a worker does not get.
+    that a worker does not get; a rebinding through `global` in a
+    function or through `globals()`; a conditional expression
+    (`X = A if c else B`, a simple statement, admitted, though the round
+    trip proves only this process's binding); an attribute assignment
+    (`Outer.Inner = ...`).
     """
     try:
         same = pickle.loads(pickle.dumps(exporter_cls)) is exporter_cls
@@ -131,7 +200,7 @@ def _importable_by_a_worker(exporter_cls) -> bool:
         return False
     if same and exporter_cls.__module__ == "__main__":
         path = getattr(sys.modules.get("__main__"), "__file__", None)
-        return bool(path) and _defined_at_the_top_of(
+        return bool(path) and _defined_for_a_worker(
             path, exporter_cls.__qualname__)
     return same
 
@@ -160,7 +229,11 @@ def register(name: str, exporter_cls) -> None:
             `export()` takes itself, or names `dataset`, `item` or
             `folder`; or if an export worker process could not import it
             (a class defined in a function, a notebook cell, the
-            interactive prompt, or under a script's main guard).
+            interactive prompt, or under a script's main guard). A class
+            in a script's `__main__` is admitted when the script defines
+            it by a top-level `class` statement, or nested only in such
+            classes, and no `if`, `try`, `with`, loop or `match` block
+            after it in the file binds the name again.
     """
     if name in _BUILT_IN_NAMES:
         # #783. No issue number in the text: a user cannot act on one (#811).

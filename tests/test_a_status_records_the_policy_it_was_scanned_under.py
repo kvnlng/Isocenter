@@ -1194,3 +1194,36 @@ def test_only_a_status_the_pass_recorded_adopts_the_reports_policy(tmp_path):
         assert touched.phi_status_policy == policy
         assert untouched.phi_status is PhiStatus.REMEDIATED
         assert untouched.phi_status_policy is None
+
+
+# --- a mapping value the fingerprint could not hash (#962) -----------------
+#
+# Only a direct `phi_tags` assignment holds one: the loader refuses a
+# mapping `value` by name. Before #962 the fingerprint raised a bare
+# `TypeError` from `json` at every door that hashes the policy in force.
+
+def _with_a_mapping_value(tmp_path):
+    session = DicomSession(str(tmp_path / "s.db"))
+    session.ingest(_input(tmp_path, "CT_small.dcm"))
+    session.configuration.phi_tags["0010,0010"] = {
+        "action": "REPLACE", "value": {1: "a", "b": 2}}
+    return session
+
+
+def test_audit_names_a_mapping_value_after_the_form_stops_raising(tmp_path):
+    """`audit()` hashes the policy before it validates it, so it raised
+    the fingerprint's `TypeError`; now the validator speaks. Kills: the
+    second arm removed (the `TypeError` again)."""
+    with _with_a_mapping_value(tmp_path) as session:
+        with pytest.raises(ValueError, match="value must be a string, got dict"):
+            session.audit()
+
+
+def test_export_and_the_report_complete_under_a_mapping_value(tmp_path):
+    """`export()` and `generate_report()` hash the policy in force with no
+    validator in front; both raised `TypeError`. Kills: the second arm
+    removed."""
+    with _with_a_mapping_value(tmp_path) as session:
+        session.export(str(tmp_path / "out"))
+        assert list((tmp_path / "out").rglob("*.dcm"))
+        assert "Validation Status" in _grade(session, tmp_path)

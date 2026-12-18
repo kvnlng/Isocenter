@@ -157,7 +157,11 @@ It does not read back what `write()` wrote.
 5. **Define your class in an importable module**, at its top level.
    Not in a function, a notebook cell or the prompt, and not under a
    script's `if __name__ == "__main__":`. A worker process does not run
-   that block, so `register()` refuses a class defined in it.
+   that block, so `register()` refuses a class defined in it. A class in
+   a script's `__main__` is admitted when the script defines it by a
+   top-level `class` statement, or nested only in such classes, and no
+   `if`, `try`, `with`, loop or `match` block after it in the file binds
+   the name again.
 6. **Name your options in `options`.** A name that `export()` itself
    takes (`patient_ids`, `subset`, `check_burned_in`,
    `check_reversibility`, `show_progress`) is refused by `register()`,

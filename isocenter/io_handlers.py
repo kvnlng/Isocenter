@@ -13613,15 +13613,12 @@ def _bytes_or_float_of(member):
     return bytes(member) if type(member) is bytearray else _float_of(member)
 
 
-def _one_tag(given, value, *, private=False):
+def _one_tag(given, value):
     """Under `AT`: `value`, or the 2-tuple `given` was when it names one tag.
 
     Args:
         given: The value as the graph holds it.
         value: `_export_value(given)`.
-        private: True for a private tag whose recorded VR is `AT`. There
-            any 2-tuple of two integers stays the tuple, with no 16-bit
-            bound, as before X5 (owner ruling Q5b; #1201).
 
     Returns:
         `tuple(value)` when `entities._one_tag_of(given)` names one tag:
@@ -13659,17 +13656,16 @@ def _one_tag(given, value, *, private=False):
     #   it always was: pydicom then raises inside `_merge`'s `try`.
     # - **Read from `value`**, so `(np.uint16(0x18), np.uint16(0x1063))`
     #   is the tag its twin is; pydicom refuses the numpy pair itself.
-    # - **A private tag recorded AT is not changed** (owner ruling Q5b,
-    #   filed as #1201; brief section 8 item 5). There every pair of two
-    #   integers stays the tuple, so the recorded-VR gate refuses it and
-    #   it is written as LO text under the re-VR row, as it always was.
-    #   The 16-bit bound is the standard arm's alone: shared, it wrote a
-    #   pair of full tags, or a pair with a half past 0xFFFF, under AT
-    #   with no row (X5 review).
+    # - **One rule for a standard tag and a private tag recorded AT**
+    #   (#1201, owner ruling Q3 A). Until then every pair of two integers
+    #   under a private AT stayed the tuple, was refused by the
+    #   recorded-VR gate and was written as LO text under the re-VR row,
+    #   while the store saved its list and a reopened export wrote two
+    #   group-0000 tags with no row. `_merge`'s private arm hands the gate
+    #   the `int` this keeps a tuple for, because the gate refuses a
+    #   tuple.
     if type(given) is not tuple or len(given) != 2 or type(value) is not list:
         return value
-    if private and all(isinstance(part, int) for part in value):
-        return tuple(value)
     if (_one_tag_of(given) is not None
             or all(isinstance(part, str) for part in value)):
         return tuple(value)
@@ -15591,9 +15587,15 @@ class DicomExporter:
                 # When it does not fit, the fallback encoder decides.
                 recorded = (vrs or {}).get(t)
                 if recorded == 'AT':
-                    # One tag stays the 2-tuple it was, here too; the
-                    # recorded-VR gate then refuses it as it always did.
-                    v = _one_tag(given, v, private=True)
+                    # The standard arm's rule (#1201): a pair naming one
+                    # tag is that tag, and any other tuple is the list it
+                    # equals. The tag goes to the gate below as its `int`,
+                    # which `_value_fits_vr` admits under AT, never as the
+                    # tuple, which it refuses (the old LO text and re-VR
+                    # row). A `str` pair pydicom cannot read stays a tuple
+                    # and takes the fallback, as it did.
+                    one = _one_tag_of(given)
+                    v = _one_tag(given, v) if one is None else one
                 if v is None or (isinstance(v, (list, tuple, MultiValue))
                                  and len(v) == 0):
                     # A zero-length element: the source asserted the
