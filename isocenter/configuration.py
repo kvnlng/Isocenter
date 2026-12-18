@@ -106,6 +106,42 @@ def _key(key):
     return key if isinstance(key, str) else repr(key)
 
 
+def _typed_keys(value):
+    """`value` with every mapping whose keys are not all `str` written as
+    a sorted list of typed key-value pairs (#962).
+
+    Args:
+        value (Any): A rule value, at any depth.
+
+    Returns:
+        Any: A mapping of `str` keys as a `dict` of its values so written;
+        any other mapping as `{"__type__": "dict", "__items__": [[{"__type__":
+        <key type name>, "__repr__": repr(key)}, value], ...]}`, sorted by
+        type name then `repr`; a list or tuple as a list of its members so
+        written; anything else unchanged.
+    """
+    # `1` and `"1"` stay two keys (where `_key` folds them into one), and
+    # the form does not depend on insertion order (the sort). Two known
+    # limits. A `str`-keyed mapping spelled like this form (`{"__type__":
+    # "dict", "__items__": [...]}`) is written as it stands, so in a policy
+    # that takes this arm it hashes equal to the mapping it spells (found
+    # in the X16 review; only a direct `phi_tags` assignment holds either,
+    # and `audit()` refuses both by name). And, as for a `set` value, two
+    # keys of one type with one `repr` (a class with the default `repr`,
+    # which holds `id()`) keep their insertion order, and that `repr`
+    # differs between processes.
+    if isinstance(value, dict):
+        if all(isinstance(key, str) for key in value):
+            return {key: _typed_keys(member) for key, member in value.items()}
+        items = [[{"__type__": type(key).__name__, "__repr__": repr(key)},
+                  _typed_keys(member)] for key, member in value.items()]
+        items.sort(key=lambda item: (item[0]["__type__"], item[0]["__repr__"]))
+        return {"__type__": "dict", "__items__": items}
+    if isinstance(value, (list, tuple)):
+        return [_typed_keys(member) for member in value]
+    return value
+
+
 def _canonical_policy_v1(phi_tags, remove_private_tags) -> bytes:
     """The v1 canonical form of a tag policy. Never change it (see above).
 
@@ -116,13 +152,47 @@ def _canonical_policy_v1(phi_tags, remove_private_tags) -> bytes:
 
     Returns:
         bytes: Sorted, compact ASCII JSON of the rules, the switch and
-        `config_manager.CONFIG_VERSION`.
+        `config_manager.CONFIG_VERSION`. A policy whose rule values hold a
+        mapping that `json` cannot sort or hold the keys of takes the
+        typed-keys form instead (`_typed_keys`), marked by a top-level
+        `"mapping_keys": "typed"`.
+    """
+    # #962, owner ruling Q2 A. The first arm is the form as 1.0 shipped
+    # it, byte for byte: every fingerprint a store holds was made by it,
+    # so it is tried first and never edited. `json` raised `TypeError` on
+    # a mapping whose keys it cannot sort (`{1: "a", "b": 2}`, None beside
+    # a str) or hold (a tuple, a date), at every door that hashes the
+    # policy in force: `audit()` (before its validator could name the
+    # value), `export()` and `generate_report()`. An input that raised
+    # had no fingerprint, so giving it one moves none. The marker key is
+    # in no first-arm document, so the two arms never meet. Do not fold
+    # the arms into one: a first-arm mapping with a key that is not a
+    # `str` would move (`{10: .., 2: ..}` is written sorted then coerced,
+    # `"2"` before `"10"`; `test_every_shape_that_hashed_before_is_unchanged`
+    # and `test_the_fourteen_shapes_keep_their_bytes`).
+    try:
+        return _canonical_document(phi_tags, remove_private_tags, typed=False)
+    except TypeError:
+        return _canonical_document(phi_tags, remove_private_tags, typed=True)
+
+
+def _canonical_document(phi_tags, remove_private_tags, typed) -> bytes:
+    """One arm of `_canonical_policy_v1`.
+
+    Args:
+        phi_tags (dict): The tag policy.
+        remove_private_tags (bool): The private-tag switch.
+        typed (bool): Write each rule value through `_typed_keys`, and the
+            marker beside the rules.
+
+    Returns:
+        bytes: The canonical document.
     """
     rules = {}
     for tag, rule in (phi_tags or {}).items():
         if isinstance(rule, dict):
-            rules[_key(tag)] = {_key(k): v for k, v in rule.items()
-                                if k != "name"}
+            rules[_key(tag)] = {_key(k): (_typed_keys(v) if typed else v)
+                                for k, v in rule.items() if k != "name"}
         elif isinstance(rule, str):
             # A string rule is REPLACE labelled with the string, except
             # that the configured-tag scan skips an empty one
@@ -135,6 +205,8 @@ def _canonical_policy_v1(phi_tags, remove_private_tags) -> bytes:
     # import: the bump is what moves every fingerprint.
     doc = {"config_version": config_manager.CONFIG_VERSION,
            "phi_tags": rules, "remove_private_tags": bool(remove_private_tags)}
+    if typed:
+        doc["mapping_keys"] = "typed"
     return json.dumps(doc, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=True, default=_tagged).encode("ascii")
 

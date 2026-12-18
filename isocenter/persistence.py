@@ -796,8 +796,9 @@ def _vertical_atom_text(vr: str, atom: Any) -> Optional[str]:
         atom: One value.
 
     Returns:
-        Optional[str]: None for None (stored as SQL NULL); the decimal
-        integer for an `AT` value; `str(atom)` otherwise.
+        Optional[str]: None for None (stored as SQL NULL); under `AT`, the
+        decimal integer for an `int` that is not a `bool`, and the JSON
+        text of `str(atom)` for anything else; `str(atom)` otherwise.
 
     Raises:
         TypeError: `atom` is not None, a `str`, an `int`, a `float` or a
@@ -828,13 +829,21 @@ def _vertical_atom_text(vr: str, atom: Any) -> Optional[str]:
     if atom is None:
         return None
     if vr == 'AT':
-        try:
+        # Only an `int` is a tag (a `BaseTag`, which ingest reads a source
+        # AT as, is one); a `bool` is not. Anything else is stored as the
+        # JSON text of its `str`, which `_vertical_atom_value` reads back
+        # as that text (#1201, owner ruling Q4 A). Until then a `str` was
+        # stored as `str(int(atom))` and read with `int`: `'00181063'`,
+        # which a configured REPLACE value under a private element
+        # recorded AT puts there, reopened as the decimal `181063` and was
+        # exported as the tag `(0002,C347)` with no row and PASS, where the
+        # live export wrote LO text under the re-VR row. A `bool` reopened
+        # as `1`, the tag `(0000,0001)`. Stored as text, the reopened
+        # export is the live one. A store saved before holds the misread
+        # number and is not migrated.
+        if isinstance(atom, int) and not isinstance(atom, bool):
             return str(int(atom))
-        except (TypeError, ValueError):
-            # A value that is no longer a tag. Stored as it reads and
-            # reloaded as text; `_value_fits_vr` refuses it at export
-            # and the fallback runs.
-            return str(atom)
+        return json.dumps(str(atom))
     return str(atom)
 
 
@@ -846,7 +855,8 @@ def _vertical_atom_value(vr: str, text: Optional[str]) -> Any:
         text (Optional[str]): The stored `value_text`.
 
     Returns:
-        None for NULL; an `int` or `float` for the VRs in
+        None for NULL; under `AT`, the text a JSON string holds when the
+        stored text is one; an `int` or `float` for the VRs in
         `_VERTICAL_VR_PARSERS` when the text parses; a `DSfloat` or `IS`
         holding the text for `DS` and `IS` when the text is ASCII and
         builds one (`_VERTICAL_TEXT_NUMBERS`, #737); the text otherwise.
@@ -877,6 +887,15 @@ def _vertical_atom_value(vr: str, text: Optional[str]) -> Any:
         try:
             return builder(text)
         except (TypeError, ValueError, OverflowError):
+            return text
+    if vr == 'AT' and text.startswith('"'):
+        # What `_vertical_atom_text` stores for an AT value that is not an
+        # `int` (#1201): its text, as JSON. A row a store wrote before
+        # that, which began with a quote and parses, reads as JSON too; one
+        # that does not parse is kept as it is.
+        try:
+            return json.loads(text)
+        except ValueError:
             return text
     parser = _VERTICAL_VR_PARSERS.get(vr)
     if parser is None:
@@ -909,12 +928,15 @@ def _is_private_tag(key) -> bool:
         return False
 
 
-def _pairs_as_the_tags_they_name(data: Dict[str, Any]) -> None:
-    """Replace, in `data`, each standard `AT` value that is a 2-tuple
-    naming one tag with that tag as an `int` (#1016).
+def _pairs_as_the_tags_they_name(data: Dict[str, Any],
+                                 vrs: Optional[Dict[str, str]] = None) -> None:
+    """Replace, in `data`, each `AT` value that is a 2-tuple naming one tag
+    with that tag as an `int` (#1016, #1201).
 
     Args:
         data (dict): A copy of an item's attributes, edited in place.
+        vrs (dict, optional): The item's recorded VRs (`attribute_vrs`).
+            A private tag is `AT` when its recorded VR is.
     """
     # Owner ruling Q5a (2026-11-22). JSON has no tuple, so the store
     # saved `(0x0018, 0x1063)` as `[24, 4195]`, which a reopened export
@@ -927,20 +949,29 @@ def _pairs_as_the_tags_they_name(data: Dict[str, Any]) -> None:
     #   `io_handlers._one_tag` asks), so the two cannot disagree.
     # - **The shape first**, then the dictionary: an exact 2-tuple is
     #   rare, and a dictionary lookup per attribute of every save is not.
-    # - **Standard tags only.** A private tag recorded `AT` keeps its
-    #   list (owner ruling Q5b: filed separately). A list is never
-    #   touched: `[24, 4195]` is how two group-0000 tags are spelled
-    #   (owner ruling Q4).
+    # - **A private tag recorded `AT` too** (#1201, owner ruling Q3 A):
+    #   the exporter's private arm writes a one-tag pair as its tag, so
+    #   the store saves it so. Before, its list was saved, and a reopened
+    #   export wrote two group-0000 tags with no row where the live one
+    #   wrote LO text under a row. The root's private values reach the
+    #   vertical table from this copy (`save_all` splits
+    #   `_serialize_item`'s result), so one edit serves both tiers. A
+    #   store saved before it holds the list, and is not migrated.
+    # - A list is never touched: `[24, 4195]` is how two group-0000 tags
+    #   are spelled (owner ruling Q4).
     for tag, value in data.items():
-        if type(value) is not tuple or len(value) != 2 \
-                or _is_private_tag(tag):
+        if type(value) is not tuple or len(value) != 2:
             continue
-        try:
-            group, element = (int(part, 16) for part in tag.split(","))
-            if dictionary_VR((group << 16) | element) != "AT":
+        if _is_private_tag(tag):
+            if (vrs or {}).get(tag) != "AT":
                 continue
-        except (KeyError, ValueError, AttributeError):
-            continue
+        else:
+            try:
+                group, element = (int(part, 16) for part in tag.split(","))
+                if dictionary_VR((group << 16) | element) != "AT":
+                    continue
+            except (KeyError, ValueError, AttributeError):
+                continue
         one = _one_tag_of(value)
         if one is not None:
             data[tag] = one
@@ -3422,7 +3453,8 @@ class SqliteStore:
             Dict[str, Any]: A new dict; the item is not modified.
         """
         data = item.attributes.copy()
-        _pairs_as_the_tags_they_name(data)
+        _pairs_as_the_tags_they_name(
+            data, getattr(item, "attribute_vrs", None))
         # The root `__vrs__` holds exactly the recorded VRs of the private
         # tags whose value is `bytes`: the set
         # `_split_core_and_private` keeps here in `attributes_json`, where
@@ -3517,7 +3549,8 @@ class SqliteStore:
         # `value_rep`, and a second copy could disagree with it after a
         # partial write.
         data = item.attributes.copy()
-        _pairs_as_the_tags_they_name(data)
+        _pairs_as_the_tags_they_name(
+            data, getattr(item, "attribute_vrs", None))
         if getattr(item, "attribute_vrs", None):
             data['__vrs__'] = dict(item.attribute_vrs)
         # The per-value date record, the same way. A nested date is the

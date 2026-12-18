@@ -55,12 +55,18 @@ def _environment(monkeypatch):
 
 def _write(path, number, big=False):
     """One CT of one fixed patient, study and series. `big` gives it a
-    512x512 frame, so its write takes longer than a 128x128 one's."""
+    512x512 frame, so its write takes longer than a 128x128 one's.
+
+    The plan is ingest order, which is the file names' order (`1`, `10`,
+    `11`, ... `2`). With a UID ending in `number` that is also the UIDs'
+    string order, so a list sorted by UID passed for one in plan order
+    (#1200). The UID ends in `100 - number`, whose string order is not the
+    plan's."""
     ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
     ds.PatientID = "PAT-999"
     ds.StudyInstanceUID = f"{ROOT}.1"
     ds.SeriesInstanceUID = f"{ROOT}.1.1"
-    ds.SOPInstanceUID = f"{ROOT}.1.1.{number}"
+    ds.SOPInstanceUID = f"{ROOT}.1.1.{100 - number}"
     ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
     ds.InstanceNumber = number
     if big:
@@ -122,6 +128,8 @@ def test_written_uids_follow_the_plan_whatever_finishes_first(
     _reversed_arrival(monkeypatch)
     with _session(tmp_path, 8) as session:
         planned = [i.sop_instance_uid for i in _plan(session)]
+        # Neither order the adversary could fall back on (#1200).
+        assert planned != sorted(planned)
         summary = session.export(str(tmp_path / "out"),
                                  use_compression=False, show_progress=False)
     assert summary.written_uids == planned

@@ -1806,6 +1806,13 @@ class RemediationService:
         completes its instances only when their own findings are handed in
         again or a re-audit runs.
 
+        **One promotion (#777): an instance the audit recorded IDENTIFIED
+        by its Series alone** (`_promote_carried_only`). Its stamp is held
+        with the satisfied ones (#989), so the demotions above net against
+        it. Before it, a Series set back to its source after a pass and
+        handed in alone left every instance under it IDENTIFIED until a
+        second round.
+
         **The entity's own UID is settled too.** Each resolved finding's
         live UID (`_live_uid`) is settled beside the uid it names, with the
         keys handled under it, so a hand-built finding naming the wrong uid
@@ -1862,6 +1869,7 @@ class RemediationService:
             # owner handed in late, the instance findings handed again, or
             # a re-audit, do. A uid this pass already settled is not asked
             # twice.
+            completed = []
             for series, uid in self._series_at_start:
                 if uid is None:
                     continue
@@ -1869,6 +1877,9 @@ class RemediationService:
                         else self._scan_tally.settle(uid, by_uid.get(uid, ())))
                 if done is False:
                     demote.append(series)
+                elif done is True:
+                    completed.append((series, uid))
+            self._promote_carried_only(completed, pending)
         # The same question asked of the Series as it stands, tally or
         # none. A Series has no stored status, so after a reopen its
         # finding survives only in a report, and a pass handed a plain list
@@ -1921,6 +1932,68 @@ class RemediationService:
             if (getattr(entity, "phi_status", None) is PhiStatus.REMEDIATED
                     or id(entity) in pending):
                 entity.record_phi_status(PhiStatus.IDENTIFIED)
+
+    def _promote_carried_only(self, completed, pending) -> None:
+        """Hold a REMEDIATED stamp for each instance the audit recorded
+        IDENTIFIED by its Series alone, when this pass completed the Series.
+
+        Positive evidence only (#777, owner ruling Q1 A). An instance is
+        added to `pending`, the held satisfied stamps (#989), when all of
+        these hold:
+
+        - **The tally's carried-only map** (`_ScanTally._carried_only`)
+          names the instance's pass-start SOP UID, mapped to its Series'
+          pass-start UID. The audit built it from every finding, so an
+          instance with any finding of its own is not in it, whatever
+          happened to its UID since. No tally, or a tally from before the
+          map, promotes nothing.
+        - **The Series' pass-start UID settled complete this pass**
+          (`completed`).
+        - **The Series reads closed now**: `privacy._owned_uid_is_open`
+          under `_series_policy` is False for its UID at the pass end.
+          Needs a policy and a secret, as the live arm does. Redundant with
+          the live arm, which demotes a held stamp under a Series still
+          open; reachable when two Series hold one UID and only one is
+          handed in (X16 review).
+        - **The instance read IDENTIFIED, current, at pass start**, and
+          still does.
+
+        Args:
+            completed (list): `(series, pass-start UID)` for each Series
+                the tally settled True this pass.
+            pending (dict): `id(entity) -> entity`, the held stamps; added
+                to in place.
+        """
+        # Why each gate, each failing closed: an instance with its own
+        # finding completes only when that finding is handed in again or a
+        # re-audit runs (Q-C5), and absence evidence ("nothing raised under
+        # this UID") fails open whenever the UID moved after the audit (a
+        # pass that minted the SOP UID with findings open, a `redact()`
+        # between the audit and the pass, a finding with no proposal). The
+        # map is keyed on the audit-time SOP UID, never on the instance
+        # object: after a `redact()` the instance is not the one the audit
+        # recorded under that UID, and it stays IDENTIFIED until a
+        # re-audit. This changes a status the audit recorded, which #750's
+        # rule ("a status recorded before the pass is not this pass's to
+        # change") forbids elsewhere: Q1 ruled it for this evidence alone.
+        carried = getattr(self._scan_tally, "_carried_only", None)
+        if (not carried or not completed or self._series_policy is None
+                or not self.project_secret):
+            return
+        from .privacy import _owned_uid_is_open  # pylint: disable=import-outside-toplevel
+        for series, uid in completed:
+            if _owned_uid_is_open(self._series_policy, "0020,000e",
+                                  getattr(series, "series_instance_uid", None),
+                                  self.project_secret):
+                continue
+            for instance in series.instances:
+                status, sop = self._instances_at_start.get(
+                    id(instance), (None, None))
+                if (status is PhiStatus.IDENTIFIED and sop is not None
+                        and carried.get(sop) == uid
+                        and getattr(instance, "phi_status", None)
+                        is PhiStatus.IDENTIFIED):
+                    pending[id(instance)] = instance
 
     def _live_uid(self, entity) -> Optional[str]:
         """The UID the scan files `entity`'s findings under.
@@ -2597,6 +2670,10 @@ class RemediationService:
     #: Each instance's status revision as the pass began, so the pass end
     #: can tell the statuses this pass recorded from the rest.
     _status_revisions_at_start = {}
+    #: `id(instance) -> (its status as the pass began, read through the
+    #: property, and its SOP Instance UID then)`, for the promotion arm
+    #: (#777).
+    _instances_at_start = {}
 
     def _use_series(self, series, phi_tags) -> None:
         """Snapshot each series and its UID before the pass can replace it,
@@ -2604,6 +2681,8 @@ class RemediationService:
         judged under at the pass end.
 
         Call it beside `_use_scan_tally`, before `apply_remediation`.
+        Each instance's status (read through the property) and SOP UID are
+        snapshotted too, for the promotion arm.
 
         Args:
             series: Every Series of the session's graph.
@@ -2614,6 +2693,12 @@ class RemediationService:
             (s, getattr(s, "series_instance_uid", None)) for s in series)
         self._status_revisions_at_start = self._MappingProxyType({
             id(instance): getattr(instance, "_phi_status_revision", None)
+            for s, _ in self._series_at_start for instance in s.instances})
+        # Read through the property, so a status an edit left stale reads
+        # UNSCANNED, and with the SOP UID the pass may replace (#777).
+        self._instances_at_start = self._MappingProxyType({
+            id(instance): (getattr(instance, "phi_status", None),
+                           getattr(instance, "sop_instance_uid", None))
             for s, _ in self._series_at_start for instance in s.instances})
         self._series_policy = phi_tags
 
@@ -3249,6 +3334,16 @@ class _ScanTally:
         self._raised = {uid: (len(keys), _key_digest(keys))
                         for uid, keys in raised.items()}
         self._partial = {}
+        # `{audit-time SOP Instance UID: its Series' audit-time UID}` for
+        # every instance the audit recorded IDENTIFIED by its Series alone,
+        # with no finding of its own (#777). Filled by the session
+        # (`Session._record_scan_results`), which sees every finding,
+        # including one with no proposal that `_raised` skips; never
+        # drained. A plain dict, because a report's tally is pickled.
+        # A tally pickled before it existed has no such attribute, and
+        # its reader (`RemediationService._settle_statuses`) then promotes
+        # nothing.
+        self._carried_only = {}
         # Which audit this is: what a session
         # keys its working copy of a kept report's tally by, so every
         # report from one audit -- `copy.copy`, `copy.deepcopy`, pickled,
@@ -3274,8 +3369,8 @@ class _ScanTally:
         IDENTIFIED.
 
         Returns:
-            _ScanTally: A fresh tally with the same raised counts and
-            token and no partial progress.
+            _ScanTally: A fresh tally with the same raised counts, token
+            and carried-only map, and no partial progress.
         """
         # Never hand out the session's own tally: it is drained as its
         # passes complete uids, and a report sharing it would name nothing
@@ -3283,6 +3378,8 @@ class _ScanTally:
         fresh = _ScanTally(())
         fresh._raised = dict(self._raised)
         fresh._audit = self._audit
+        # `getattr`: the tally of a report pickled before #777 has none.
+        fresh._carried_only = dict(getattr(self, "_carried_only", None) or {})
         return fresh
 
     def raised_under(self, uid) -> bool:
