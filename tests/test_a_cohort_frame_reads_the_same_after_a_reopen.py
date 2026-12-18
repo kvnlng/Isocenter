@@ -21,6 +21,7 @@ import sqlite3
 import warnings
 
 import pandas as pd
+import pyarrow.parquet
 import pydicom
 import pytest
 from pydicom.data import get_testdata_file
@@ -85,10 +86,9 @@ def test_the_csv_is_identical_before_and_after_a_reopen(tmp_path):
 
 
 def test_the_parquet_schema_is_identical_before_and_after_a_reopen(tmp_path):
-    pyarrow = pytest.importorskip("pyarrow.parquet")
     live, reopened = _frames(tmp_path, ".parquet")
     def fields(path):
-        schema = pyarrow.read_schema(str(path))
+        schema = pyarrow.parquet.read_schema(str(path))
         return sorted((f.name, str(f.type)) for f in schema)
 
     assert fields(live) == fields(reopened)
