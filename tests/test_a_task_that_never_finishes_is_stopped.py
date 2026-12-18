@@ -854,7 +854,7 @@ def test_a_peer_ingest_on_the_stopped_pool_loses_no_file(tmp_path,
 
 
 _CTRL_C_SCRIPT = textwrap.dedent("""
-    import functools, os, sys
+    import functools, os, signal, sys
     sys.path.insert(0, {tests!r})
     os.environ["ISOCENTER_MAX_WORKERS"] = "1"
     os.environ["ISOCENTER_SHOW_PROGRESS"] = "0"
@@ -863,6 +863,16 @@ _CTRL_C_SCRIPT = textwrap.dedent("""
     import test_a_task_that_never_finishes_is_stopped as t
 
     if __name__ == "__main__":
+        # A shell that starts a command in the background with job
+        # control off (`cmd &` in a script) starts it with SIGINT
+        # ignored. Every process it starts inherits that through `exec`,
+        # and Python installs its own handler only over the default, so
+        # this child ignored the Ctrl-C the test sends and waited on its
+        # wedged worker for good: red in the 1.1.0rc1 release's parallel
+        # shards, and red every time when pytest is started that way.
+        # The test is of Ctrl-C, so it puts Python's handler back, as the
+        # slot-pool test's `_LEFT_OPEN_AT_EXIT` does.
+        signal.signal(signal.SIGINT, signal.default_int_handler)
         init = functools.partial(t._die_or_wedge_reading, {flag!r})
         parallel.resolve_worker_initializer = lambda disable_gc=False: init
         from isocenter.session import DicomSession
