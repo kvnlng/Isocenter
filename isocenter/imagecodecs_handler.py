@@ -1832,13 +1832,12 @@ def _lossless_scans(codestream) -> Optional[LosslessScans]:
         Optional[LosslessScans]: The two facts.
     """
     data = bytes(codestream)
-    if _jpeg_frame_type(data) != 3:
-        return None
     declared, read, per_component, transformed = None, 0, False, False
     at = 2
     while True:
         # Walked, as every reader here walks, so a COM or APPn payload that
-        # holds `FF DA` is stepped over.
+        # holds `FF DA` is stepped over. Only an SOF3 header sets
+        # `declared`, so a stream of any other frame type ends here.
         scan = None
         for marker, pos in _jpeg_marker_segments(data, at):
             if marker == 0xC3 and declared is None and pos + 9 < len(data):
