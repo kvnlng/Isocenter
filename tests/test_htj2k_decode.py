@@ -9,7 +9,7 @@ fallback, the way JPEG 2000 is decoded when Pillow cannot.
 
 **`jpeg2k_decode`, never `htj2k_decode`.** openjpeg reads an HTJ2K
 codestream exactly, for every shape here, at imagecodecs 2024.6.1 (the
-floor) and 2026.8.16 (measured, dev-F1/htj2k_floor_2024.6.1.raw).
+floor then) and 2026.8.16 (measured, dev-F1/htj2k_floor_2024.6.1.raw).
 `htj2k_decode` (openjph) returns an RGB stream written without the colour
 transform *planar*, `(3, rows, cols)`, which is a different image in the
 same number of samples. So an HTJ2K syntax is a member of

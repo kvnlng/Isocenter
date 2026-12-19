@@ -69,7 +69,6 @@ names the frames, and pydicom reads by it.
 # ingest refuses, and a mismatch refusal inside the decoder would turn an
 # excess ingest means to drop into a rejected file.
 import copy
-import re
 import struct
 import sys
 from io import BytesIO
@@ -237,50 +236,17 @@ SUPPORTED_TRANSFER_SYNTAXES = [
 ]
 
 
-def _jpeg_codec_module(version) -> str:
-    """The extension module behind `imagecodecs.jpeg_decode`, by version.
-
-    imagecodecs 2026.11.11 renamed its JPEG8 codec to JPEG, and
-    `imagecodecs._jpeg8` with it to `imagecodecs._jpeg`. `install_requires`
-    admits both sides of the rename.
-
-    Args:
-        version (str): `imagecodecs.__version__`, or None where imagecodecs
-            did not import.
-
-    Returns:
-        str: `"_jpeg8"` before 2026.11.11, else `"_jpeg"`, which is also the
-        answer for a version that does not begin with three numbers.
-    """
-    # The version, and not a look at which of the two files is installed: a
-    # module can fail to load because its file is missing, and then neither
-    # is there to find. The version still says which one imagecodecs asks
-    # for. Not `find_spec` either: an import hook can refuse in it, in words
-    # that hold a path.
-    stated = re.match(r"(\d+)\.(\d+)\.(\d+)", version or "")
-    if stated and tuple(map(int, stated.groups())) < (2026, 11, 11):
-        return "_jpeg8"
-    return "_jpeg"
-
-
-#: The module JPEG Baseline and Extended are decoded with. `_decode_frame`
-#: calls `imagecodecs.jpeg_decode` for both. Before 2026.11.11 that is a
-#: Python function that calls `jpeg8_decode`, whose `ljpeg_decode` retry
-#: runs under `contextlib.suppress`, so `_jpeg8` is the one module that can
-#: fail it; from 2026.11.11 it is `_jpeg`'s own function, with no retry.
-_JPEG_CODEC_MODULE = _jpeg_codec_module(
-    getattr(imagecodecs, "__version__", None))
-
 #: The imagecodecs extension module each `SUPPORTED_TRANSFER_SYNTAXES`
 #: member is decoded with, by `_decode_frame`'s arm for it (#1092). This
 #: library's own table, read by syntax: never parsed out of an error's
 #: message (#623) and never read from imagecodecs' private `_ATTRIBUTES`
-#: (a test holds the two together).
+#: (a test holds the two together). `_jpeg` was `_jpeg8` before
+#: imagecodecs 2026.11.11, which `install_requires` does not admit.
 CODEC_MODULES = {
     JPEGLossless: "_ljpeg",
     JPEGLosslessSV1: "_ljpeg",
-    JPEGBaseline: _JPEG_CODEC_MODULE,
-    JPEGExtended: _JPEG_CODEC_MODULE,
+    JPEGBaseline: "_jpeg",
+    JPEGExtended: "_jpeg",
     JPEGLSLossless: "_jpegls",
     JPEGLSLossy: "_jpegls",
     **{syntax: "_jpeg2k" for syntax in J2K_SYNTAXES},

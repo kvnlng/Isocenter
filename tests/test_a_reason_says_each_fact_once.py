@@ -196,9 +196,9 @@ def test_the_fallback_rows_of_the_cohort_shapes_say_each_fact_once(tmp_path):
 
     path = get_testdata_file("JPEG2000-embedded-sequence-delimiter.dcm")
     row = ingest_worker(path)[-1]
-    # What the installed codec says of this frame, asked of it here: since
-    # imagecodecs 2026.11.11 openjpeg's own detail follows
-    # "opj_read_header failed", and Pillow's words differ by version too.
+    # What the installed codec says of this frame, asked of it here, so no
+    # version's words are pinned: since imagecodecs 2026.11.11 openjpeg's
+    # own detail follows "opj_read_header failed".
     frame = next(generate_frames(pydicom.dcmread(path).PixelData,
                                  number_of_frames=1))
     with pytest.raises(imagecodecs.Jpeg2kError) as refused:
