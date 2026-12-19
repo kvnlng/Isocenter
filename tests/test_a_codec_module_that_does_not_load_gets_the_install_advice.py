@@ -134,7 +134,7 @@ def _advice(module):
 
 @pytest.mark.parametrize("name, module", [
     ("JPEG-LL.dcm", "_ljpeg"),                    # .70
-    ("JPEG-lossy.dcm", "_jpeg8"),                 # .51, 12-bit
+    ("JPEG-lossy.dcm", "_jpeg"),                  # .51, 12-bit
     ("MR_small_jpeg_ls_lossless.dcm", "_jpegls"),  # .80
     ("JPEG2000.dcm", "_jpeg2k"),                  # .91
 ])
@@ -207,9 +207,7 @@ def test_the_codec_refusal_pickles_with_its_module():
 
 
 #: The inner codec function each module's arm of `_decode_frame` reaches.
-#: `jpeg_decode` is a Python dispatcher, not an extension attribute; it
-#: calls `jpeg8_decode`.
-_FUNCTION = {"_ljpeg": "ljpeg_decode", "_jpeg8": "jpeg8_decode",
+_FUNCTION = {"_ljpeg": "ljpeg_decode", "_jpeg": "jpeg_decode",
              "_jpegls": "jpegls_decode", "_jpeg2k": "jpeg2k_decode"}
 
 

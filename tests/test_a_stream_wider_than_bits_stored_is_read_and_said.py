@@ -53,6 +53,7 @@ from isocenter.io_handlers import _decode_pixels, _sample_beyond
 from isocenter.session import DicomSession
 from support.decode_doors import (J2K_LOSSLESS, JPEGLS, LJPEG, LJPEG_SV1,
                                   at_instance, dataset, write)
+from support.lossless_jpeg import under_declared_ljpeg
 
 JPEG_BASELINE = "1.2.840.10008.1.2.4.50"
 JPEG_EXTENDED = "1.2.840.10008.1.2.4.51"
@@ -341,8 +342,7 @@ def test_a_sample_beyond_a_stream_no_wider_than_bits_stored_writes_no_precision_
     is asserted -- with pylibjpeg installed pydicom masks the same file to
     4095, a split of its own (#671).
     """
-    stream = imagecodecs.ljpeg_encode((_XX * 700 + _YY * 10).astype(np.uint16),
-                                      bitspersample=12)
+    stream = under_declared_ljpeg(_XX * 700 + _YY * 10, 12)
     got = _run(tmp_path, _file(LJPEG_SV1, stream, bits_stored=12))
 
     assert not _precision_rows(got["rows"]), got["rows"]
