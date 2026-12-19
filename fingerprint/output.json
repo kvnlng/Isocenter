@@ -198065,6 +198065,726 @@
     "longitudinal-s2-3.dcm": "sha256:62c707a7be443fe5809ede1aae951b12b873aa08c585b3a5332bf661cb356e93"
    }
   },
+  "synthetic:lossless_jpeg_cut_short": {
+   "configs": {
+    "A": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/lossless_jpeg_cut_short-cut.dcm",
+        "Ingest failed for <src>/lossless_jpeg_cut_short-cut.dcm: Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom-j2k>",
+        "DICOM export to <out:A.dicom-j2k>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.dicom>",
+        "DICOM export to <out:A.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.reopened.dicom>",
+        "DICOM export to <out:A.reopened.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:A.wfdb>",
+        "WFDB export to <out:A.wfdb>: wrote 0 records, 0 instances failed.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "A.dicom": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29__26878/Series_1_CT__97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:06c81b4c'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.dicom-j2k": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29__26878/Series_1_CT__97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:06c81b4c'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.reopened.dicom": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29__26878/Series_1_CT__97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:06c81b4c'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "A.wfdb": {
+       "files": {},
+       "result": {
+        "returned": []
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "lossless_jpeg_cut_short-cut.dcm",
+         "Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok",
+      "redact": "redacted 0"
+     }
+    },
+    "B": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/lossless_jpeg_cut_short-cut.dcm",
+        "Ingest failed for <src>/lossless_jpeg_cut_short-cut.dcm: Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom-j2k>",
+        "DICOM export to <out:B.dicom-j2k>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:B.dicom>",
+        "DICOM export to <out:B.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "B.dicom": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29__26878/Series_1_CT__97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:7b174a6d'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      },
+      "B.dicom-j2k": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29__26878/Series_1_CT__97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO ''",
+          "0008,103e": "LO ''",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:7b174a6d'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OB <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [188]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.4.90'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "lossless_jpeg_cut_short-cut.dcm",
+         "Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    },
+    "C": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/lossless_jpeg_cut_short-cut.dcm",
+        "Ingest failed for <src>/lossless_jpeg_cut_short-cut.dcm: Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:C.dicom>",
+        "DICOM export to <out:C.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "C.dicom": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29_Chest_26878/Series_1_CT_Axial_97554/2.25.138176261291079736687849486506213942513.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.25.138176261291079736687849486506213942513'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:b0f6e08f'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'ANONYMIZED'",
+          "0020,000d": "UI '2.25.33470793701215560044563796659837126878'",
+          "0020,000e": "UI '2.25.295652914075117693845489717294678497554'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.25.29471609902566113995640108224790045585'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [186]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.25.138176261291079736687849486506213942513'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "lossless_jpeg_cut_short-cut.dcm",
+         "Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok"
+     }
+    },
+    "D": {
+     "accounting": {
+      "columns": [
+       "action_type",
+       "entity_uid",
+       "details",
+       "loss_scope",
+       "element_tag"
+      ],
+      "rows": [
+       [
+        "ERROR",
+        "<src>/lossless_jpeg_cut_short-cut.dcm",
+        "Ingest failed for <src>/lossless_jpeg_cut_short-cut.dcm: Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold",
+        null,
+        null
+       ],
+       [
+        "EXPORT",
+        "<out:D.dicom>",
+        "DICOM export to <out:D.dicom>: wrote 1 of 1 planned instances from 1 patients.",
+        null,
+        null
+       ]
+      ]
+     },
+     "arms": {
+      "D.dicom": {
+       "files": {
+        "Subject_ANON_d5fab23e8cf7caa742b72d71/Study_2022-10-29_Chest_75461/Series_1_CT_Axial_04739/2.999.9999.138176261291079963361440663989059978224.dcm": {
+         "elements": {
+          "0008,0005": "CS 'ISO_IR 100'",
+          "0008,0016": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0008,0018": "UI '2.999.9999.138176261291079963361440663989059978224'",
+          "0008,0020": "DA '20221029'",
+          "0008,0021": "DA '19000101'",
+          "0008,0022": "DA ''",
+          "0008,0023": "DA '19000101'",
+          "0008,0030": "TM ''",
+          "0008,0031": "TM '000000'",
+          "0008,0050": "SH ''",
+          "0008,0060": "CS 'CT'",
+          "0008,0070": "LO 'Acme'",
+          "0008,0080": "LO 'ANONYMIZED'",
+          "0008,0090": "PN ''",
+          "0008,1030": "LO 'Chest'",
+          "0008,103e": "LO 'Axial'",
+          "0008,1090": "LO 'Golden'",
+          "0010,0010": "PN 'ANONYMIZED'",
+          "0010,0020": "LO 'ANON_d5fab23e8cf7caa742b72d71'",
+          "0010,0030": "DA ''",
+          "0010,0040": "CS 'F'",
+          "0010,1010": "AS '063Y'",
+          "0012,0062": "CS 'YES'",
+          "0012,0063": "LO 'isocenter/<isocenter-version>; basic@2026c; v1:554cde45'",
+          "0012,0064": "SQ items=4",
+          "0012,0064[0]>0008,0100": "SH '113104'",
+          "0012,0064[0]>0008,0102": "SH 'DCM'",
+          "0012,0064[0]>0008,0104": "LO 'Clean Structured Content Option'",
+          "0012,0064[1]>0008,0100": "SH '113105'",
+          "0012,0064[1]>0008,0102": "SH 'DCM'",
+          "0012,0064[1]>0008,0104": "LO 'Clean Descriptors Option'",
+          "0012,0064[2]>0008,0100": "SH '113108'",
+          "0012,0064[2]>0008,0102": "SH 'DCM'",
+          "0012,0064[2]>0008,0104": "LO 'Retain Patient Characteristics Option'",
+          "0012,0064[3]>0008,0100": "SH '113109'",
+          "0012,0064[3]>0008,0102": "SH 'DCM'",
+          "0012,0064[3]>0008,0104": "LO 'Retain Device Identity Option'",
+          "0018,0050": "DS '1.000000'",
+          "0018,0060": "DS '120'",
+          "0018,1000": "LO 'GOLD-SN-1'",
+          "0020,000d": "UI '2.999.9999.33470793701215031139517716097988575461'",
+          "0020,000e": "UI '2.999.9999.295652914075117769394130071208205304739'",
+          "0020,0010": "SH ''",
+          "0020,0011": "IS '1'",
+          "0020,0013": "IS '1'",
+          "0020,0032": "DS '0\\\\0\\\\1.000000'",
+          "0020,0037": "DS '1\\\\0\\\\0\\\\0\\\\1\\\\0'",
+          "0020,0052": "UI '2.999.9999.29471609902565811768796891301570757772'",
+          "0028,0002": "US [1]",
+          "0028,0004": "CS 'MONOCHROME2'",
+          "0028,0008": "IS '1'",
+          "0028,0010": "US [4]",
+          "0028,0011": "US [4]",
+          "0028,0030": "DS '0.500000\\\\0.5'",
+          "0028,0100": "US [8]",
+          "0028,0101": "US [8]",
+          "0028,0102": "US [7]",
+          "0028,0103": "US [0]",
+          "0028,0303": "CS 'MODIFIED'",
+          "7fe0,0010": "OW <pixels>"
+         },
+         "meta": {
+          "0002,0000": "UL [192]",
+          "0002,0001": "OB sha256:b413f47d13ee2fe6 len=2",
+          "0002,0002": "UI '1.2.840.10008.5.1.4.1.1.2'",
+          "0002,0003": "UI '2.999.9999.138176261291079963361440663989059978224'",
+          "0002,0010": "UI '1.2.840.10008.1.2.1'",
+          "0002,0012": "UI <pydicom-implementation-uid>",
+          "0002,0013": "SH <pydicom-implementation-version>"
+         },
+         "pixels": "|u1 [4, 4] sha256:94287ff32d2d94d6"
+        }
+       },
+       "result": {
+        "failures": [],
+        "written": 1
+       }
+      }
+     },
+     "steps": {
+      "anonymize": "ok",
+      "audit": "ok",
+      "ingest": {
+       "declined": 0,
+       "failures": [
+        [
+         "lossless_jpeg_cut_short-cut.dcm",
+         "Decompression Failed: RuntimeError: the lossless JPEG stream of the frame has no end marker (EOI), so it was cut short: a decoder here would return an image with samples the file does not hold"
+        ]
+       ],
+       "ingested": 1,
+       "skipped": 0
+      },
+      "load_config": "ok",
+      "redact": "redacted 0"
+     }
+    }
+   },
+   "inputs": {
+    "lossless_jpeg_cut_short-cut.dcm": "sha256:bef3fdbc0f9e277d306bb446916cc71690b73e45ef967dd4b78e5991be4503b2",
+    "lossless_jpeg_cut_short-whole.dcm": "sha256:43eb1d11bf3702440e26b469f8e0e3843f094de49e6f11f05a89ee412f8cb0f3"
+   }
+  },
   "synthetic:lossless_jpeg_restart_and_point_transform": {
    "configs": {
     "A": {
@@ -239097,12 +239817,12 @@
  "provenance": {
   "dirty": false,
   "gil": true,
-  "git_sha": "f734df2940cf1ccd7849b21e4cea243094e544f7",
+  "git_sha": "f626454108a31fb5f0d225d1a722a78036e0f6e1",
   "isocenter_version": "1.1.0rc1",
   "jobs": 8,
   "platform": "macOS-27.3-arm64-arm-64bit",
   "python": "3.12.14",
-  "seconds": 556
+  "seconds": 607
  },
  "schema": 1,
  "toolchain": {
