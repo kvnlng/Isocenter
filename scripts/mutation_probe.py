@@ -544,6 +544,7 @@ TARGETS = {
                                   "tests/test_an_unresolvable_ambiguous_vr_is_written.py",
                                   "tests/test_a_stream_wider_than_bits_stored_is_read_and_said.py",
                                   "tests/test_a_lossless_jpeg_with_restarts_or_a_point_transform_is_exact.py",
+                                  "tests/test_a_lossless_jpeg_goes_to_a_decoder_that_reads_it.py",
                                   "tests/test_a_stream_narrower_than_its_own_samples_is_said.py",
                                   "tests/test_a_plugin_value_error_reaches_the_fallback.py",
                                   "tests/test_an_rle_fragment_is_a_frame.py",
@@ -878,6 +879,7 @@ TARGETS = {
                               "tests/test_an_unresolvable_ambiguous_vr_is_written.py",
                               "tests/test_a_plugin_value_error_reaches_the_fallback.py",
                               "tests/test_a_lossless_jpeg_with_restarts_or_a_point_transform_is_exact.py",
+                              "tests/test_a_lossless_jpeg_goes_to_a_decoder_that_reads_it.py",
                               "tests/test_a_stream_narrower_than_its_own_samples_is_said.py",
                               "tests/test_an_rle_fragment_is_a_frame.py",
                               "tests/test_a_stream_wider_than_bits_stored_is_read_and_said.py",
@@ -1464,6 +1466,7 @@ TARGETS = {
                                           "tests/test_a_lossy_source_records_lossy_image_compression.py",
                                           "tests/test_an_rle_fragment_is_a_frame.py",
                                           "tests/test_a_lossless_jpeg_with_restarts_or_a_point_transform_is_exact.py",
+                                          "tests/test_a_lossless_jpeg_goes_to_a_decoder_that_reads_it.py",
                                           "tests/test_a_stream_narrower_than_its_own_samples_is_said.py"],
                                          60),
 }

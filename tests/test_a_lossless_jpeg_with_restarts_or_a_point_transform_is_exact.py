@@ -65,8 +65,10 @@ def test_the_exported_pixels_are_the_ones_encoded(
         assert not summary.failures, summary.failures
         session.export(str(out), format="dicom")
         session.generate_report(str(report))
-    assert pydicom_cannot["n"] and pydicom_cannot["ingests"], \
-        "the fallback was never asked"
+    # pydicom is not asked for a point transform (#1267), so only the other
+    # shapes reach the fixture's refusal.
+    assert pydicom_cannot["ingests"]
+    assert bool(pydicom_cannot["n"]) is ("point_transform" not in shape)
 
     (written,) = out.rglob("*.dcm")
     assert pydicom.dcmread(written).BitsStored == 12
