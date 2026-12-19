@@ -79,7 +79,9 @@ The decoders for every compressed transfer syntax that Isocenter reads install w
 - `imagecodecs` and Pillow for JPEG Baseline and Extended, JPEG Lossless, JPEG-LS, JPEG 2000 and High-Throughput JPEG 2000.
 - pydicom itself for RLE.
 
-If one of pydicom's own decoding plugins is installed for a syntax, that plugin is tried first. A decode cannot catch every damaged stream. [Codec support](codecs.md) lists what reads each syntax, and the limits.
+Isocenter needs `imagecodecs` 2026.11.11 or later. Earlier releases can read a JPEG Lossless file that has restart intervals or a point transform as wrong pixel values, with no error. The published `imagecodecs` wheels need macOS 12, or a Linux system with glibc 2.28, or later, and they need NumPy 2.1 or later.
+
+If one of pydicom's own decoding plugins is installed for a syntax, that plugin is tried first. `pylibjpeg-libjpeg` 2.5.0 reads a JPEG Lossless file that has a point transform as wrong pixel values, with no error ([#1267](https://github.com/kvnlng/Isocenter/issues/1267)). If you have such files, uninstall that plugin. A decode cannot catch every damaged stream. [Codec support](codecs.md) lists what reads each syntax, and the limits.
 
 ## System requirements
 

@@ -3,7 +3,8 @@
 A lossless JPEG, and a JPEG 2000 codestream, state the sample precision
 every decoder reconstructs against. A stream whose samples exceed it is one the decoders
 disagree about, and they disagree *silently*. Measured on a8b6d3f, a `.70`
-frame written by `imagecodecs.ljpeg_encode(..., bitspersample=12)` holding
+frame written by `imagecodecs.ljpeg_encode(..., bitspersample=12)` (which
+refuses such samples from 2026.11.11; `support/lossless_jpeg.py`) holding
 samples up to 4970 (16 of 64 cells above 4095):
 
 * the imagecodecs fallback -- CI's route, and a default `pip install
@@ -93,6 +94,7 @@ JPEG-LS no stream found holds it, from imagecodecs or from DCMTK, and
 CharLS refuses a stream rewritten to state it, or decodes it inside the
 precision it states (#684): the three tests after that one.
 """
+import hashlib
 import logging
 import os
 import sqlite3
@@ -106,7 +108,8 @@ from pydicom.encaps import encapsulate
 from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 
-from isocenter.imagecodecs_handler import _jpegls_precision
+from isocenter.imagecodecs_handler import (_jpeg_precision,
+                                           _jpegls_precision)
 from isocenter.io_handlers import (_beyond_precision_words,
                                    _decode_pixels,
                                    _samples_beyond_stream_precision)
@@ -114,6 +117,7 @@ from isocenter.session import DicomSession
 from support.decode_doors import (J2K_LOSSLESS, JPEGLS, LJPEG,  # noqa: F401
                                   LJPEG_SV1, dataset, pydicom_cannot,
                                   through_the_fallback, write)
+from support.lossless_jpeg import under_declared_ljpeg
 
 _YY, _XX = np.mgrid[0:8, 0:8]
 
@@ -131,6 +135,10 @@ UNDER_LIMIT[7, 7] = 4095
 #: Narrow enough for a precision-8 frame, for the two-frame case.
 NARROW = (FILED % 200).astype(np.uint16)
 
+#: `ljpeg_encode(FILED, bitspersample=12)` under imagecodecs 2026.8.16.
+FILED_SHA256 = (
+    "f3e1d0c5c4882a3072780859891287de95c926bda68d9dc9a1a35b7f5f1c9be6")
+
 FILED_ROW = (
     "The JPEG Lossless stream declares a sample precision of 12, "
     "and a decoded sample reads 4970, which 12 bits cannot hold. Read as "
@@ -142,12 +150,27 @@ FILED_ROW = (
 def _ljpeg(samples, bits):
     """`samples` as a lossless JPEG **declaring** `bits` of precision.
 
-    Deliberately unmasked: `ljpeg_encode` writes its differences modulo
-    2^16, so a sample above 2^bits survives the round trip and the stream
+    Deliberately unmasked: a lossless JPEG's differences are modulo 2^16,
+    so a sample above 2^bits survives the round trip and the stream
     declares a precision its own samples exceed. That is the shape.
     """
-    return imagecodecs.ljpeg_encode(samples.astype(np.uint16),
-                                    bitspersample=bits)
+    return under_declared_ljpeg(samples, bits)
+
+
+def test_the_built_stream_is_the_one_imagecodecs_wrote():
+    """The stream these tests are measured on is the filed one, byte for byte.
+
+    The digest is of `ljpeg_encode(FILED, bitspersample=12)` under
+    imagecodecs 2026.8.16 (3.12 and 3.14t), the last measured version that
+    writes it. Where the installed encoder takes the samples, it is asked too.
+    """
+    stream = _ljpeg(FILED, 12)
+    assert hashlib.sha256(stream).hexdigest() == FILED_SHA256
+    assert _jpeg_precision(stream) == 12
+    assert imagecodecs.ljpeg_decode(stream).tolist() == FILED.tolist()
+    for samples, bits in ((FITS, 12), (NARROW, 8), (FILED, 13), (FILED, 16)):
+        assert _ljpeg(samples, bits) == imagecodecs.ljpeg_encode(
+            samples, bitspersample=bits)
 
 
 def _file(ts, streams, *, bits_stored, pr=0, frames=None):

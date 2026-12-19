@@ -1666,6 +1666,47 @@ def text_the_file_cannot_encode(out: Path):
         write(ds, out / f"{member}-{label}.dcm")
 
 
+#: One 4x4, 8-bit image, `(26 * i) % 256` for i in 0..15, as three lossless
+#: JPEG (SOF3, predictor 1) codestreams: plain, with a restart interval of
+#: one row, and with a point transform of 1. Literals, for the reason
+#: `_J2K_FRAMES` gives. libjpeg-turbo reads the same image from each.
+_LOSSLESS_JPEG = {
+    "plain": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc3000b080004000401011100ffda000801010001000043"
+        "f9745d1747d05d1745d1f41748192e90ce5d1745d7ffd900"),
+    "restart": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc3000b080004000401011100ffdd00040004ffda000801"
+        "010001000043f9745d175fffd029cba2e8baffd13d02e90325d7ffd23b72e8ba"
+        "2ebfffd9"),
+    "point-transform": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc3000b080004000401011100ffda00080101000100013b"
+        "f269349a6d09a4d269b4269c6134ecc9a4d26fffd900"),
+}
+
+
+def lossless_jpeg_restart_and_point_transform(out: Path):
+    """Three JPEG Lossless files, each of its own patient, holding one image
+    (`_LOSSLESS_JPEG`): `-plain` and `-restart` under `.70`,
+    `-point-transform` under `.57`. All three are exported with the same
+    pixels. With no JPEG Lossless plugin for pydicom, `imagecodecs`
+    decodes them, and its 2026.8.16 read `-restart` and `-point-transform`
+    as other samples, exported with no row; 2026.11.11 reads them exactly,
+    and is the floor for that reason. No other input holds a lossless JPEG
+    with restart intervals or a point transform, so the fingerprint had
+    no difference between the two releases to show."""
+    member = "lossless_jpeg_restart_and_point_transform"
+    for n, (label, syntax) in enumerate((
+            ("plain", "1.2.840.10008.1.2.4.70"),
+            ("restart", "1.2.840.10008.1.2.4.70"),
+            ("point-transform", "1.2.840.10008.1.2.4.57")), start=1):
+        write(_encapsulated(member, n, label, (_LOSSLESS_JPEG[label],), 1,
+                            syntax, False),
+              out / f"{member}-{label}.dcm")
+
+
 MEMBERS = {f.__name__: f for f in (
     longitudinal, private_nested, redacted, curve_overlay, implicit, ecg,
     lut_ambiguous, big_endian_words, float_pixels, no_study_date,
@@ -1685,7 +1726,8 @@ MEMBERS = {f.__name__: f for f in (
     whole_codestreams, trailing_bytes, signed_bad_header,
     icon_without_pixels, pixels_elsewhere, ybr_ict_source,
     text_the_file_cannot_encode, pixel_description_not_one_value,
-    control_character_in_a_refusal, sop_uid_cannot_name_a_file)}
+    control_character_in_a_refusal, sop_uid_cannot_name_a_file,
+    lossless_jpeg_restart_and_point_transform)}
 
 
 def build(out: Path = COHORT, only=None) -> list:
