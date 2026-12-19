@@ -617,11 +617,12 @@ fixes, never features.
    That is **24 in a rehearsal, 23 in the publish run and 22 in a
    dispatch from `main`** on 3.12, 3.13 and 3.14, and **45, 44 and 43**
    on 3.14t (one fewer by platform, 17 more for the detector, 5 more for
-   the spaCy model). **Only the 24 has been seen on a runner**, on each of
-   3.12, 3.13 and 3.14, in 1.1.0rc1's first rehearsal (run 50432941892).
-   **The other five are derived.** That run's 3.14t has no total: shard 9
-   was stopped by the 25-minute cap and printed no last line, and the
-   other eleven add up to 40. Before the folding-volume test each figure
+   the spaCy model). **The rehearsal and publish figures have been seen on a runner**:
+   1.1.0rc1's second rehearsal (run 50497027605) skipped 24 on each of
+   3.12, 3.13 and 3.14 and 45 on 3.14t, and its publish run (50499433052)
+   23 and 44. (Its first rehearsal, run 50432941892, was red, and shard 9
+   of its 3.14t was stopped by the 25-minute cap with no last line.)
+   Before the folding-volume test each figure
    was one lower, and those were seen: v1.0.1's rehearsal (run
    40485967799) skipped 23 on each of 3.12, 3.13 and 3.14 and 44 on 3.14t,
    and v1.0.0's publish run (40369374755) and v1.0.1's (40489415774) each
