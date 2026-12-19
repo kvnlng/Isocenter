@@ -143,6 +143,7 @@ from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
                                   decode_declared_frames, extended_offsets,
                                   frame_precisions,
                                   frame_count_mismatch_words,
+                                  has_a_dct_frame_without_eoi,
                                   has_a_point_transform,
                                   native_trailing_words,
                                   offset_table_frame_count,
@@ -3093,8 +3094,9 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     calling this.
 
     pydicom is asked first. Where a frame is lossless JPEG with a point
-    transform (`imagecodecs_handler.has_a_point_transform`) only its Pillow
-    plugin is asked, and under JPEG Lossless, which Pillow does not read,
+    transform (`imagecodecs_handler.has_a_point_transform`), or DCT with no
+    EOI marker (`has_a_dct_frame_without_eoi`), only its Pillow plugin is
+    asked, and under JPEG Lossless, which Pillow does not read,
     the file goes straight to `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
     `RuntimeError` or `ValueError` from pydicom falls through to
     `imagecodecs` (`_decode_with_imagecodecs`, which refuses a decode that
@@ -3152,11 +3154,12 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # default would decode it under Explicit VR LE -- garbage geometry and
     # no row at all.
     ts = ds.file_meta.TransferSyntaxUID
-    # Before pydicom, three refusals on what the file holds
+    # Before pydicom, the refusals on what the file holds
     # (`refusal_before_decode`): a signed JPEG 2000 codestream under
     # PixelRepresentation 0, which Pillow decodes at monochrome depths and
     # 8-bit colour with the samples shifted by 2^(bits-1) and no error; a
-    # native 1-bit frame that is not a whole number of bytes under more
+    # lossless JPEG frame cut short, whose missing part a decoder makes up
+    # with no error (#1271); a native 1-bit frame that is not a whole number of bytes under more
     # bytes than its declared frames, which pydicom slices by a `float`
     # and fails on in CPython's words for a slice (#669); and an Extended
     # Offset Table pydicom walks by that is no whole number of 8-byte
@@ -3250,12 +3253,15 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # every release has read (review of #1272). Under `.57`/`.70` there is
     # no plugin left to ask: raised inside the `try`, so the fallback's
     # checks and words are the ones that run.
-    not_asked = False
-    if has_a_point_transform(ds):
-        if str(ts) in _DCT_SYNTAXES:
-            kwargs["decoding_plugin"] = "pillow"
-        else:
-            not_asked = True
+    #
+    # Pillow's alone too for a DCT frame with no EOI marker (#1271), which
+    # that plugin fills in with no error. Not a refusal: Pillow reads one
+    # that lost the marker alone, and refuses one that lost data.
+    transformed = has_a_point_transform(ds)
+    not_asked = transformed and str(ts) not in _DCT_SYNTAXES
+    if str(ts) in _DCT_SYNTAXES and (transformed
+                                     or has_a_dct_frame_without_eoi(ds)):
+        kwargs["decoding_plugin"] = "pillow"
     if wider is not None:
         kwargs["correct_unused_bits"] = False
     try:

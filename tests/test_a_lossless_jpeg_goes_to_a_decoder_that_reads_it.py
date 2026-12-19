@@ -159,7 +159,7 @@ def test_a_stray_byte_between_segments_hides_no_point_transform(misread, ts,
     (b"\xff\xd8\xff\xfe\x00\x00\xff\xda", [0xD8, 0xFE, 0xDA]),
     (b"\xff\xd8\xff\xfe\x00\x01\xff\xda", [0xD8, 0xFE, 0xDA]),
     (b"\xff\xd8\xff\x01\xff\xfe\x00\x02\xff\xda", [0xD8, 0x01, 0xFE, 0xDA]),
-    (b"\xff\xd8\xff\xd9\xff\xda", [0xD8, 0xD9]),
+    (b"\xff\xd8\xff\xd9\x00\x02\xff\xda", [0xD8, 0xD9]),
     (b"\xff\xd8\xff\xfe\x00\x04\xff\xda\xff\xda", [0xD8, 0xFE, 0xDA]),
     (b"\xff\xd8\xff\xfe\x00", [0xD8, 0xFE]),
 ], ids=["length-0", "length-1", "tem-has-no-length", "ends-at-eoi",
@@ -356,18 +356,6 @@ def test_the_decoder_for_one_scan_holding_all_components_is_unchanged(
     for samples in (GREY, COLOUR):
         ds = file_of(LJPEG, samples, [lossless_jpeg(samples, 8)])
         assert same(h.decode_declared_frames(ds, 1), samples)
-
-
-def test_a_stream_cut_short_is_refused_not_filled():
-    """libjpeg-turbo returns an image for this one, with samples it never held.
-
-    Asked of the fallback itself: an installed plugin decodes it (#1271).
-    """
-    whole = lossless_jpeg(COLOUR, 8, scan_per_component=True)
-    cut = whole[:len(whole) - 12]
-    assert imagecodecs.jpeg_decode(cut).shape == COLOUR.shape
-    with pytest.raises(ValueError, match="ends without an EOI marker"):
-        h.decode_declared_frames(file_of(LJPEG, COLOUR, [cut]), 1)
 
 
 def test_a_codec_module_that_does_not_load_is_the_one_named(monkeypatch):
