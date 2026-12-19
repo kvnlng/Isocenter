@@ -240,6 +240,8 @@ COMMITTED = {
     "longitudinal": ["longitudinal-s1-1.dcm", "longitudinal-s1-2.dcm",
                      "longitudinal-s1-3.dcm", "longitudinal-s2-1.dcm",
                      "longitudinal-s2-2.dcm", "longitudinal-s2-3.dcm"],
+    "lossless_jpeg_cut_short": ["lossless_jpeg_cut_short-cut.dcm",
+                                "lossless_jpeg_cut_short-whole.dcm"],
     "lossless_jpeg_restart_and_point_transform": [
         "lossless_jpeg_restart_and_point_transform-plain.dcm",
         "lossless_jpeg_restart_and_point_transform-point-transform.dcm",
