@@ -132,7 +132,8 @@ from .pixel_geometry import (
 )
 from .blob_kind import serialize_blob_kind
 from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
-                                  T81_SYNTAXES, HEADER_REFUSED,
+                                  PYDICOM_NOT_ASKED, T81_SYNTAXES,
+                                  HEADER_REFUSED,
                                   _header_refusal,
                                   _j2k_irreversible,
                                   _jpeg_frame_type, _sign_extend,
@@ -142,6 +143,7 @@ from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
                                   decode_declared_frames, extended_offsets,
                                   frame_precisions,
                                   frame_count_mismatch_words,
+                                  has_a_point_transform,
                                   native_trailing_words,
                                   offset_table_frame_count,
                                   read_one_per_fragment,
@@ -3056,6 +3058,14 @@ def _planar_configuration_note(how: str) -> str:
             f"and written as 0. Nothing in the file confirmed that layout.")
 
 
+class _PydicomNotAsked(RuntimeError):
+    """Stands where pydicom's failure would, for a file it was not given (#1267).
+
+    Never leaves `_decode_pixels`: the fallback's refusal is raised from it
+    as a plain `RuntimeError`.
+    """
+
+
 def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
                    number_of_frames=None,
                    beyond=None) -> Tuple[np.ndarray, str]:
@@ -3082,7 +3092,9 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     records the inference or the override asks the predicate before
     calling this.
 
-    pydicom is asked first. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
+    pydicom is asked first, unless a frame is lossless JPEG with a point
+    transform (`imagecodecs_handler.has_a_point_transform`), which goes
+    straight to `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
     `RuntimeError` or `ValueError` from pydicom falls through to
     `imagecodecs` (`_decode_with_imagecodecs`, which refuses a decode that
     disagrees with the header), after the header has been validated in
@@ -3224,6 +3236,15 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # the extension is per frame, so a conformant frame behind a wider
     # frame 0 is extended at BitsStored, as the fallback extends it.
     wider = _t81_frames_wider(ds, ts)
+    # A lossless JPEG frame with a point transform goes to the fallback
+    # without pydicom being asked (#1267): pydicom's pylibjpeg-libjpeg
+    # plugin, which a user may have installed, returns other samples for it
+    # with no error, so there would be nothing to fall back from. Decided
+    # on the file alone, never on what is installed, so two machines read
+    # it alike. Every other file is still pydicom's first (owner ruling
+    # 2026-12-19). Raised inside the `try`, so the fallback's checks and
+    # words are the ones that run.
+    not_asked = has_a_point_transform(ds)
     if wider is not None:
         kwargs["correct_unused_bits"] = False
     try:
@@ -3234,6 +3255,8 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
         # `as_array` pair; the path/file branch at `:1465` spells it
         # `arr, _ =`). The meta is the one place pydicom states the
         # returned array's colour space.
+        if not_asked:
+            raise _PydicomNotAsked(PYDICOM_NOT_ASKED)
         arr, meta = get_decoder(ts).as_array(ds, **kwargs)
         photometric = meta["photometric_interpretation"]
     except StopIteration as exc:
@@ -3251,9 +3274,10 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
         # catch it.
         raise RuntimeError(_no_frame_boundary_words(ds)) from exc
     except (RuntimeError, ValueError) as exc:
-        # pydicom first, always, so a file pydicom decodes keeps pydicom's
-        # bytes and label. `RuntimeError` covers "all plugins are missing
-        # dependencies" and "raised by all available plugins". `ValueError`
+        # pydicom first, but for the one shape above, so a file pydicom
+        # decodes keeps pydicom's bytes and label. `RuntimeError` covers
+        # "all plugins are missing dependencies" and "raised by all
+        # available plugins", and `_PydicomNotAsked` is one. `ValueError`
         # too: pydicom's runner reads a plugin's output buffer with the
         # *header's* dtype rather than widening the stream's container as
         # `imagecodecs_handler._in_declared_container` does, so with
@@ -3512,7 +3536,8 @@ def _decode_with_imagecodecs(ds, allow_excess_frames,
 
     Raises:
         RuntimeError: `<pydicom's words>; imagecodecs could not decode it
-            either: <why>`, for every refusal above and any decoder error,
+            either: <why>`, for every refusal above and any decoder error
+            (no "either" where pydicom was not asked, #1267),
             where pydicom's failure was a `RuntimeError`.
         ValueError: The same words, where pydicom's failure was a
             `ValueError` (#683).
@@ -3539,8 +3564,10 @@ def _decode_with_imagecodecs(ds, allow_excess_frames,
         # calls this, so no other family arrives.
         kind = (ValueError if isinstance(pydicom_error, ValueError)
                 else RuntimeError)
+        either = ("" if isinstance(pydicom_error, _PydicomNotAsked)
+                  else " either")
         return kind(
-            f"{pydicom_error}; imagecodecs could not decode it either: {why}")
+            f"{pydicom_error}; imagecodecs could not decode it{either}: {why}")
 
     ts = ds.file_meta.TransferSyntaxUID
     photometric = str(getattr(ds, "PhotometricInterpretation", "") or "")

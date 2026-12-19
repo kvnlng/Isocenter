@@ -1707,6 +1707,50 @@ def lossless_jpeg_restart_and_point_transform(out: Path):
               out / f"{member}-{label}.dcm")
 
 
+#: One 4x4, 8-bit RGB image, `(16 * row + 26 * column + 70 * component) %
+#: 256`, as three lossless JPEG (SOF3, predictor 1) codestreams: one scan
+#: holding the three components, one scan for each, and one scan for each
+#: with a point transform of 1. Literals, for the reason `_J2K_FRAMES`
+#: gives. libjpeg-turbo reads the same image from each.
+_LOSSLESS_JPEG_SCANS = {
+    "one-scan": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc30011080004000403011100021100031100ffda000c03"
+        "01000200030001000043f985261745d1745d1745d1745d17458160581745d174"
+        "5d1745d1745d17458160581745d1745d1745d1745d17458160581745d1745d17"
+        "45d1745d2067ffd9"),
+    "each": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc30011080004000403011100021100031100ffda000801"
+        "010001000043f9745d174581745d174581745d174581745d175fffda00080102"
+        "0001000030a5d1745d1605d1745d1605d1745d1605d1745d7fffda0008010300"
+        "010000261745d174581745d174581745d174581745d2067fffd9"),
+    "each-point-transform": bytes.fromhex(
+        "ffd8ffc400240000000000110000000000000000000000000102030405060708"
+        "090a0b0c0d0e0f10ffc30011080004000403011100021100031100ffda000801"
+        "01000100013bf269349a48269349a48269349a48269349bfffda000801020001"
+        "00012889a4d269209a4d269209a4d269209a4d26ff00ffda0008010300010001"
+        "1e269349a48269349a48269349a4826934e33fffd900"),
+}
+
+
+def lossless_jpeg_scan_per_component(out: Path):
+    """Three colour JPEG Lossless (`.70`) files, each of its own patient,
+    holding one image (`_LOSSLESS_JPEG_SCANS`), all exported with the same
+    pixels (#1267). `-each` and `-each-point-transform` code one scan per
+    component, which `imagecodecs.ljpeg_decode` reads as other samples with
+    no error: both were exported with wrong pixels and no row until they
+    were given to libjpeg-turbo. No other input holds a colour lossless
+    JPEG coded so."""
+    member = "lossless_jpeg_scan_per_component"
+    for n, label in enumerate(_LOSSLESS_JPEG_SCANS, start=1):
+        ds = _encapsulated(member, n, label, (_LOSSLESS_JPEG_SCANS[label],),
+                           1, "1.2.840.10008.1.2.4.70", False)
+        ds.SamplesPerPixel, ds.PhotometricInterpretation = 3, "RGB"
+        ds.PlanarConfiguration = 0
+        write(ds, out / f"{member}-{label}.dcm")
+
+
 MEMBERS = {f.__name__: f for f in (
     longitudinal, private_nested, redacted, curve_overlay, implicit, ecg,
     lut_ambiguous, big_endian_words, float_pixels, no_study_date,
@@ -1727,7 +1771,8 @@ MEMBERS = {f.__name__: f for f in (
     icon_without_pixels, pixels_elsewhere, ybr_ict_source,
     text_the_file_cannot_encode, pixel_description_not_one_value,
     control_character_in_a_refusal, sop_uid_cannot_name_a_file,
-    lossless_jpeg_restart_and_point_transform)}
+    lossless_jpeg_restart_and_point_transform,
+    lossless_jpeg_scan_per_component)}
 
 
 def build(out: Path = COHORT, only=None) -> list:
