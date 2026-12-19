@@ -2439,11 +2439,12 @@ def _without_eoi(codestream) -> Optional[int]:
     None for a stream that reaches an EOI marker, and for one with no
     frame header to say what it is. The markers are walked, never searched
     for: `FF D9` inside a segment, between two scans too, is that
-    segment's content. An SOI after the frame header is another stream's, which
-    pydicom joins on where a file has more fragments than frames and no
-    offset table; its EOI does not close the first. Damage that makes a
+    segment's content. An SOI after the frame header is another stream's,
+    which pydicom joins on where a file has more fragments than frames and
+    no offset table; its EOI does not close the first. Damage that makes a
     marker segment out of scan data can step over the real EOI, and such a
-    stream answers as a cut one.
+    stream answers as a cut one, even where `ljpeg_decode` would ignore the
+    damage.
     """
     kind = None
     for marker, _at in _t81_markers(bytes(codestream)):
