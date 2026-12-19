@@ -1465,8 +1465,9 @@ def refusal_before_decode(ds, *, keeps_every_frame=True) -> Optional[str]:
 
     Returns:
         Optional[str]: The first of `signed_codestream_refusal`,
-        `cut_lossless_jpeg_words`, `bit_packed_excess_words`, `ragged_offset_table_words` and
-        `missing_lengths_words` that answers, or None.
+        `cut_lossless_jpeg_words`, `bit_packed_excess_words`,
+        `ragged_offset_table_words` and `missing_lengths_words` that
+        answers, or None.
     """
     # Signedness first, as it was when `_decode_pixels` asked the three
     # in turn: Pillow decodes a signed codestream under
@@ -2395,8 +2396,8 @@ def signed_codestream_refusal(ds) -> Optional[str]:
 def cut_lossless_jpeg_words(ds) -> Optional[str]:
     """The refusal for a lossless JPEG frame cut short, or None (#1271).
 
-    A frame is cut short when its frame header is SOF3 and no EOI marker
-    follows its first scan header. Asked **before pydicom**, of every
+    A frame is cut short when its frame header is SOF3 and its markers
+    reach no EOI (`_without_eoi`). Asked **before pydicom**, of every
     declared frame, because every decoder here may answer such a frame
     with an image and no error: `ljpeg_decode` reads past the end of the
     data as zero bits, which only some Huffman tables make an error, and
@@ -2435,24 +2436,24 @@ def cut_lossless_jpeg_words(ds) -> Optional[str]:
 def _without_eoi(codestream) -> Optional[int]:
     """The frame type `n` (SOFn) of a JPEG stream with no EOI marker, or None.
 
-    None for a stream that holds an EOI marker after its first scan
-    header, and for one with no frame header to say what it is.
+    None for a stream that reaches an EOI marker, and for one with no
+    frame header to say what it is. The markers are walked, never searched
+    for: `FF D9` inside a segment, between two scans too, is that
+    segment's content. An SOI after the frame header is another stream's, which
+    pydicom joins on where a file has more fragments than frames and no
+    offset table; its EOI does not close the first. Damage that makes a
+    marker segment out of scan data can step over the real EOI, and such a
+    stream answers as a cut one.
     """
-    data = bytes(codestream)
     kind = None
-    for marker, at in _t81_markers(data):
+    for marker, _at in _t81_markers(bytes(codestream)):
         if (kind is None and 0xC0 <= marker <= 0xCF
                 and marker not in _JPEG_NOT_FRAME_HEADERS):
             kind = marker - 0xC0
         if marker == 0xD9:
-            # An EOI and no scan: malformed, and not cut short.
             return None
-        if marker == 0xDA:
-            # Entropy-coded data cannot hold `FF D9` (T.81 B.1.1.5), so one
-            # after the scan header is the stream's own. Searched from the
-            # end, where it is, and whatever follows it: bytes after EOI
-            # are not a cut.
-            return None if data.rfind(b"\xff\xd9") > at else kind
+        if marker == 0xD8 and kind is not None:
+            return kind
     return kind
 
 

@@ -4,7 +4,7 @@ A stream cut short was ingested with the missing part made up, no row and a
 `PASS` grade, where `docs/codecs.md` said it was refused. lj92, behind
 `imagecodecs.ljpeg_decode`, reads past the end of the data as zero bits.
 Whether that is an error depends on the stream's Huffman table, and for
-every `.70` file DCMTK's `dcmcjpeg` wrote, it was not. The
+the `.70` files DCMTK's `dcmcjpeg` wrote, it was not once the scan began. The
 `pylibjpeg-libjpeg` plugin fills the missing part too, so the refusal is
 made before pydicom is asked (owner ruling 2026-12-19).
 
@@ -20,6 +20,7 @@ Names `isocenter.imagecodecs_handler`, `isocenter.io_handlers` and
 import imagecodecs
 import numpy as np
 import pytest
+from pydicom.encaps import encapsulate
 from pydicom.pixels.decoders.base import Decoder
 
 import isocenter.imagecodecs_handler as h
@@ -115,6 +116,54 @@ def test_an_end_marker_inside_an_earlier_segment_is_not_the_streams():
         _decode_pixels(file_of(LJPEG, GREY, [_cut(whole, 0.6)]))
 
 
+def _comment_between_scans(stream):
+    """The stream with a comment that holds `FF D9` before its second scan."""
+    at = stream.index(b"\xff\xda", stream.index(b"\xff\xda") + 2)
+    return stream[:at] + b"\xff\xfe\x00\x06ab" + EOI + stream[at:]
+
+
+def test_an_end_marker_inside_a_segment_between_scans_is_not_the_streams():
+    whole = _comment_between_scans(
+        lossless_jpeg(COLOUR, 8, scan_per_component=True))
+    with pytest.raises(RuntimeError, match="end marker"):
+        _decode_pixels(file_of(LJPEG, COLOUR, [_cut(whole, 0.8)]))
+    arr, _label = _decode_pixels(file_of(
+        LJPEG, COLOUR, [whole + b"\x00" * (len(whole) % 2)]))
+    assert same(arr, COLOUR)
+
+
+def _joined(ts, streams, frames):
+    """A file with no offset table and more fragments than frames."""
+    ds = file_of(ts, GREY, streams)
+    ds.PixelData = encapsulate(streams, has_bot=False)
+    ds["PixelData"].is_undefined_length = True
+    ds.NumberOfFrames = frames
+    return ds
+
+
+@pytest.mark.parametrize("frames", [1, 2])
+@pytest.mark.parametrize("cut_at", ["in-the-scan", "before-the-scan"])
+def test_a_stream_joined_on_after_a_cut_one_does_not_close_it(frames, cut_at):
+    """pydicom joins fragments where they outnumber the frames."""
+    whole = lossless_jpeg(GREY, 8)
+    whole += b"\x00" * (len(whole) % 2)
+    cut = _cut(whole, 0.5)
+    if cut_at == "before-the-scan":
+        cut = _until_the_scan(whole)
+        cut += b"\x00" * (len(cut) % 2)
+    ds = _joined(LJPEG, [cut] + [whole] * frames, frames)
+    with pytest.raises(RuntimeError, match="end marker"):
+        _decode_pixels(ds, allow_excess_frames=False)
+
+
+def test_only_the_first_frame_cut_short_is_named():
+    whole = lossless_jpeg(GREY, 8)
+    whole += b"\x00" * (len(whole) % 2)
+    cut = _cut(whole, 0.5)
+    with pytest.raises(RuntimeError, match=r"frame 2 of 3 has no end marker"):
+        _decode_pixels(file_of(LJPEG, GREY, [whole, cut, cut]))
+
+
 def test_a_stray_byte_before_the_frame_header_does_not_hide_a_cut():
     """The decoders skip it and read on, so the header walk does too."""
     cut = _cut(lossless_jpeg(GREY, 8), 0.6)
@@ -161,6 +210,16 @@ def test_only_pillow_is_asked_for_a_dct_frame_with_no_end_marker(filled_in, ts):
     assert not filled_in
     _decode_pixels(file_of(ts, GREY, [whole]))
     assert filled_in == [ts]
+
+
+def test_only_pillow_is_asked_for_a_dct_stream_joined_on_after_a_cut_one(
+        filled_in):
+    whole = _dct(GREY)
+    whole += b"\x00" * (len(whole) % 2)
+    with pytest.raises(RuntimeError):
+        _decode_pixels(_joined(BASELINE, [_cut(whole, 0.8), whole], 1),
+                       allow_excess_frames=False)
+    assert not filled_in
 
 
 def test_a_dct_frame_that_lost_only_its_end_marker_is_still_read(filled_in):
