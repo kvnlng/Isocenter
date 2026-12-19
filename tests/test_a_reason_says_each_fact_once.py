@@ -37,7 +37,7 @@ import numpy as np
 import pydicom
 import pytest
 from pydicom.data import get_testdata_file
-from pydicom.encaps import encapsulate
+from pydicom.encaps import encapsulate, generate_frames
 
 from isocenter.entities import Instance
 from isocenter.io_handlers import ingest_worker
@@ -194,12 +194,22 @@ def test_the_fallback_rows_of_the_cohort_shapes_say_each_fact_once(tmp_path):
                    f"could not decode it either, for the same reason")
     assert row.count(FEWER) == 1
 
-    row = ingest_worker(get_testdata_file(
-        "JPEG2000-embedded-sequence-delimiter.dcm"))[-1]
+    path = get_testdata_file("JPEG2000-embedded-sequence-delimiter.dcm")
+    row = ingest_worker(path)[-1]
+    # What the installed codec says of this frame, asked of it here: since
+    # imagecodecs 2026.11.11 openjpeg's own detail follows
+    # "opj_read_header failed", and Pillow's words differ by version too.
+    frame = next(generate_frames(pydicom.dcmread(path).PixelData,
+                                 number_of_frames=1))
+    with pytest.raises(imagecodecs.Jpeg2kError) as refused:
+        imagecodecs.jpeg2k_decode(frame)
+    said = str(refused.value)
+    assert "opj_read_header failed" in said
     assert row.count("opj_read_header failed") == 1, row
     assert "caused by" not in row
-    assert row.endswith("imagecodecs could not decode it either: "
-                        "Jpeg2kError: opj_read_header failed")
+    pydicom_said, why = row.split("; imagecodecs could not decode it either: ")
+    assert pydicom_said.count("Unable to decode as exceptions were raised") == 1
+    assert why == f"Jpeg2kError: {said}"
 
 
 def _session_rows(tmp_path, folder, name):

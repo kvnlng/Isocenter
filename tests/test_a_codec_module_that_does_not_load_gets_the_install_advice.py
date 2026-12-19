@@ -26,6 +26,7 @@ get the hook through a `sitecustomize.py` on the child's `PYTHONPATH`.
 Names `isocenter.imagecodecs_handler` and `isocenter.entities`.
 """
 import importlib
+import importlib.util
 import json
 import os
 import pickle
@@ -132,9 +133,16 @@ def _advice(module):
             f" shows the import's own error.")
 
 
+#: The module the installed imagecodecs decodes JPEG with: `_jpeg8`, renamed
+#: `_jpeg` in 2026.11.11. Asked of the installed package's files, so it is
+#: not the product's own answer.
+JPEG_MODULE = ("_jpeg" if importlib.util.find_spec("imagecodecs._jpeg")
+               else "_jpeg8")
+
+
 @pytest.mark.parametrize("name, module", [
     ("JPEG-LL.dcm", "_ljpeg"),                    # .70
-    ("JPEG-lossy.dcm", "_jpeg8"),                 # .51, 12-bit
+    ("JPEG-lossy.dcm", JPEG_MODULE),              # .51, 12-bit
     ("MR_small_jpeg_ls_lossless.dcm", "_jpegls"),  # .80
     ("JPEG2000.dcm", "_jpeg2k"),                  # .91
 ])
@@ -207,10 +215,11 @@ def test_the_codec_refusal_pickles_with_its_module():
 
 
 #: The inner codec function each module's arm of `_decode_frame` reaches.
-#: `jpeg_decode` is a Python dispatcher, not an extension attribute; it
-#: calls `jpeg8_decode`.
+#: `jpeg_decode` is `_jpeg`'s own function from imagecodecs 2026.11.11.
+#: Before it, it is a Python dispatcher, not an extension attribute, and
+#: calls `_jpeg8`'s `jpeg8_decode`.
 _FUNCTION = {"_ljpeg": "ljpeg_decode", "_jpeg8": "jpeg8_decode",
-             "_jpegls": "jpegls_decode", "_jpeg2k": "jpeg2k_decode"}
+             "_jpeg": "jpeg_decode", "_jpegls": "jpegls_decode", "_jpeg2k": "jpeg2k_decode"}
 
 
 def test_each_supported_syntax_names_a_codec_module_imagecodecs_has():
@@ -220,6 +229,28 @@ def test_each_supported_syntax_names_a_codec_module_imagecodecs_has():
     for syntax, module in CODEC_MODULES.items():
         importlib.import_module(f"imagecodecs.{module}")
         assert attributes[_FUNCTION[module]] == module, (syntax, module)
+
+
+@pytest.mark.parametrize("version, module", [
+    ("2024.6.1", "_jpeg8"),      # the `install_requires` floor
+    ("2026.8.16", "_jpeg8"),
+    ("2026.10.10", "_jpeg8"),    # above 2026.8.16 as numbers, not as text
+    ("2026.11.10", "_jpeg8"),
+    ("2026.11.11", "_jpeg"),     # the rename
+    ("2026.11.11.dev0", "_jpeg"),
+    ("2026.12.1", "_jpeg"),
+    ("2027.1.5", "_jpeg"),
+    ("unknown", "_jpeg"),
+    (None, "_jpeg"),
+])
+def test_the_jpeg_module_is_named_for_the_installed_version(version, module):
+    """Both names, whichever imagecodecs is installed.
+
+    The release runners installed 2026.11.11 in the 1.1.0rc1 rehearsal, and
+    the advice named `imagecodecs._jpeg8`, a module that version does not
+    have, so the command it gave showed the wrong error.
+    """
+    assert imagecodecs_handler._jpeg_codec_module(version) == module  # pylint: disable=protected-access
 
 
 def test_a_whole_import_failure_keeps_its_own_advice(monkeypatch):
