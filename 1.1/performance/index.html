@@ -1,0 +1,767 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Performance &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'performance';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Contributing" href="../developer_guide/" />
+    <link rel="prev" title="Glossary" href="../glossary/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../for-institutions/">For institutions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary/">Glossary</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Performance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../developer_guide/">Contributing</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/kvnlng/Isocenter/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../about/" class="nav-link">About</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Performance</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="performance">
+<h1>Performance<a class="headerlink" href="#performance" title="Link to this heading">#</a></h1>
+<p>This page carries the one benchmark that has a recorded run behind it, the machine it ran on, and the architecture that produced the numbers. Larger runs are planned. They will be added here with their own machine and date when they exist. Nothing on this page describes a run that has not happened.</p>
+<section id="the-recorded-run">
+<h2>The recorded run<a class="headerlink" href="#the-recorded-run" title="Link to this heading">#</a></h2>
+<p><strong>January 2026, Google Cloud <code class="docutils literal notranslate"><span class="pre">n2-highmem-16</span></code>, Ubuntu 22.04, 1 TB <code class="docutils literal notranslate"><span class="pre">pd-ssd</span></code> boot disk.</strong> The dataset generator in the repository (<code class="docutils literal notranslate"><span class="pre">tests/benchmarks/generate_dataset.py</span></code>) generated multi-frame instances with frame counts from 1 to 100. It generated them in three phases of one order of magnitude each. The stress harness (<code class="docutils literal notranslate"><span class="pre">tests/benchmarks/run_stress_test.py</span></code>) ran the full pipeline on each phase: ingest, examine, audit, backup (locking identities), anonymize, redact, export with JPEG 2000 compression.</p>
+<section id="peak-memory">
+<h3>Peak memory<a class="headerlink" href="#peak-memory" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Phase</p></th>
+<th class="head text-left"><p>Files</p></th>
+<th class="head text-left"><p>Raw data</p></th>
+<th class="head text-left"><p>Peak RSS</p></th>
+<th class="head text-left"><p>Change</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>0</p></td>
+<td class="text-left"><p>1</p></td>
+<td class="text-left"><p>~0.5 GB</p></td>
+<td class="text-left"><p>~0.5 GB</p></td>
+<td class="text-left"><p></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>1</p></td>
+<td class="text-left"><p>10</p></td>
+<td class="text-left"><p>~5 GB</p></td>
+<td class="text-left"><p>~3.8 GB</p></td>
+<td class="text-left"><p>~7.6x for 10x data</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>2</p></td>
+<td class="text-left"><p>100</p></td>
+<td class="text-left"><p>~50 GB</p></td>
+<td class="text-left"><p>~11.3 GB</p></td>
+<td class="text-left"><p>~3x for 10x data</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>From phase 1 to phase 2 the data grew tenfold and peak memory grew about threefold. That is the measurement. It is consistent with the design below. In that design, resident memory is bounded by the working set of the workers rather than by the size of the cohort. The measurement is the only scaling claim this page makes.</p>
+</section>
+<section id="timing">
+<h3>Timing<a class="headerlink" href="#timing" title="Link to this heading">#</a></h3>
+<p>Seconds per step.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Phase</p></th>
+<th class="head text-center"><p>Instances</p></th>
+<th class="head text-right"><p>Ingest</p></th>
+<th class="head text-right"><p>Examine</p></th>
+<th class="head text-right"><p>Audit</p></th>
+<th class="head text-right"><p>Backup</p></th>
+<th class="head text-right"><p>Anonymize</p></th>
+<th class="head text-right"><p>Redact</p></th>
+<th class="head text-right"><p>Export</p></th>
+<th class="head text-right"><p>Total</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>0</p></td>
+<td class="text-center"><p>1</p></td>
+<td class="text-right"><p>2.20</p></td>
+<td class="text-right"><p>0.0001</p></td>
+<td class="text-right"><p>0.0014</p></td>
+<td class="text-right"><p>0.0061</p></td>
+<td class="text-right"><p>0.0066</p></td>
+<td class="text-right"><p>1.85</p></td>
+<td class="text-right"><p>2.97</p></td>
+<td class="text-right"><p>7.04</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>1</p></td>
+<td class="text-center"><p>10</p></td>
+<td class="text-right"><p>22.45</p></td>
+<td class="text-right"><p>0.0001</p></td>
+<td class="text-right"><p>0.0024</p></td>
+<td class="text-right"><p>0.0060</p></td>
+<td class="text-right"><p>0.0064</p></td>
+<td class="text-right"><p>9.33</p></td>
+<td class="text-right"><p>9.94</p></td>
+<td class="text-right"><p>41.74</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>2</p></td>
+<td class="text-center"><p>100</p></td>
+<td class="text-right"><p>177.36</p></td>
+<td class="text-right"><p>0.0002</p></td>
+<td class="text-right"><p>0.0042</p></td>
+<td class="text-right"><p>0.0124</p></td>
+<td class="text-right"><p>0.0244</p></td>
+<td class="text-right"><p>74.21</p></td>
+<td class="text-right"><p>58.13</p></td>
+<td class="text-right"><p>309.74</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Ingest, redact, and export are the steps that touch pixels, and they scale with the data. Examine, audit, anonymize, and backup work on the metadata index and stay small.</p>
+</section>
+<section id="what-the-run-does-not-tell-you">
+<h3>What the run does not tell you<a class="headerlink" href="#what-the-run-does-not-tell-you" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>It used generated multi-frame files, not a clinical archive. Real cohorts have more instances per gigabyte and more metadata per instance.</p></li>
+<li><p>It is one machine, one run. Repeat it before using the numbers for sizing, and record the machine.</p></li>
+<li><p>A larger, 412 GB three-phase run is planned and has not been completed. There are no numbers for it.</p></li>
+</ul>
+</section>
+</section>
+<section id="the-architecture-behind-the-numbers">
+<h2>The architecture behind the numbers<a class="headerlink" href="#the-architecture-behind-the-numbers" title="Link to this heading">#</a></h2>
+<section id="pixel-data-lives-in-a-sidecar-not-in-memory">
+<h3>Pixel data lives in a sidecar, not in memory<a class="headerlink" href="#pixel-data-lives-in-a-sidecar-not-in-memory" title="Link to this heading">#</a></h3>
+<p>At ingest, pixel and waveform bytes are appended to a binary sidecar beside the SQLite index and referenced by offset and length. An <code class="docutils literal notranslate"><span class="pre">Instance</span></code> holds a loader, not an array. <code class="docutils literal notranslate"><span class="pre">get_pixel_data()</span></code> reads from the sidecar on demand and <code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> releases the array, so a cohort’s pixels are never resident as a whole. <code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> refuses to drop an array that was replaced in memory and not yet written, because the loader would bring back the old frame. <code class="docutils literal notranslate"><span class="pre">discard_pixel_data()</span></code> is the explicit form of that decision.</p>
+</section>
+<section id="redaction-runs-in-worker-processes">
+<h3>Redaction runs in worker processes<a class="headerlink" href="#redaction-runs-in-worker-processes" title="Link to this heading">#</a></h3>
+<p>Pixel redaction loads full arrays and is the most memory-intensive step. It runs through a pool of half the CPUs, at most eight. That limit is a memory ceiling, not a throughput choice. Each worker loads the instance’s pixels, applies the zones, writes the result, and returns.</p>
+<p>On a free-threaded interpreter, the same dispatcher uses threads instead, because there is no GIL to escape. On a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store it always uses threads, because a process cannot share an in-memory database. The worker count, chunk size, and strategy are set by the environment variables in <a class="reference internal" href="../environment/"><span class="std std-doc">Environment Variables</span></a>.</p>
+<p>Export is the exception. It always runs in processes and recycles each worker after 25 tasks, on every interpreter. The reason is that the imaging C libraries leak, and a thread has no process to recycle. That bounds any growth inside an export worker to 25 tasks, and it is why <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code> does not reach <code class="docutils literal notranslate"><span class="pre">export()</span></code>. While a worker that has run its 25 tasks exits, its replacement can already be running, so an export can hold more worker processes than <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code>. A worker that exits at once adds one process for a moment; a worker that cannot exit stays for up to 10 s, until it is killed, and each one that stays adds one more (<a class="reference internal" href="../environment/#isocenter-max-tasks-per-child"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></span></a> gives the measured peak) (#885). Under a low open-file limit (macOS’s default is 256) an export runs fewer workers than <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code>, about 13 open files each, and logs one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> that names the limit (<a class="reference internal" href="../environment/#isocenter-max-workers"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code></span></a>) (#1209). An export that runs in a thread other than the main thread must finish before the main thread returns: at interpreter exit Isocenter ends the export’s workers, and Python refuses new work for any process pool, so the export fails.</p>
+</section>
+<section id="ingest-streams-results-into-the-index">
+<h3>Ingest streams results into the index<a class="headerlink" href="#ingest-streams-results-into-the-index" title="Link to this heading">#</a></h3>
+<p>Workers scan the files. Their results are written to the index as they arrive, rather than collected and written at the end. As a result, ingest memory does not grow with the number of files scanned. The <code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code> variable trades per-task overhead against how many results are in flight at once.</p>
+</section>
+<section id="metadata-is-loaded-in-one-pass">
+<h3>Metadata is loaded in one pass<a class="headerlink" href="#metadata-is-loaded-in-one-pass" title="Link to this heading">#</a></h3>
+<p>Standard tags are stored as one JSON document per instance and read back whole. Private tags live in a sparse table. Reopening a session loads metadata for the cohort from the index in one pass, rather than one file at a time. Pixels stay in the sidecar until asked for.</p>
+</section>
+</section>
+<section id="sizing-guidance">
+<h2>Sizing guidance<a class="headerlink" href="#sizing-guidance" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Memory</strong>: 2 GB RAM per vCPU as a floor. 8 GB per vCPU for heavy multi-frame JPEG 2000 export, which holds a decoded and an encoded copy of a frame at once.</p></li>
+<li><p><strong>Concurrency</strong>: one worker per CPU by default for ingest, audit and export. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> defaults to half the CPUs and at most eight. Set <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code> to limit both if a worker is killed for memory.</p></li>
+<li><p><strong>Disk</strong>: the sidecar holds the cohort’s pixels, so budget roughly the raw data size for it plus the export.</p></li>
+</ul>
+</section>
+<section id="running-it-yourself">
+<h2>Running it yourself<a class="headerlink" href="#running-it-yourself" title="Link to this heading">#</a></h2>
+<p>The harness is not part of the installed package. Run these commands from a clone of the repository, with the development dependencies installed (see <a class="reference internal" href="../developer_guide/"><span class="std std-doc">Contributing</span></a>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>tests.benchmarks.generate_dataset<span class="w"> </span>--output<span class="w"> </span>&lt;dicom-dir&gt;<span class="w"> </span>--frames<span class="w"> </span><span class="m">1</span>-100
+python<span class="w"> </span>-m<span class="w"> </span>tests.benchmarks.run_stress_test<span class="w"> </span>--input<span class="w"> </span>&lt;dicom-dir&gt;<span class="w"> </span>--output<span class="w"> </span>&lt;out-dir&gt;<span class="w"> </span>--compress
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">generate_dataset</span></code> writes a synthetic cohort (see <code class="docutils literal notranslate"><span class="pre">--help</span></code> for the count, patients and frames). <code class="docutils literal notranslate"><span class="pre">run_stress_test</span></code> runs the pipeline against the directory you name. <code class="docutils literal notranslate"><span class="pre">--compress</span></code> exports JPEG 2000, as the recorded run did. Without it, the export timings are not comparable. If you run it, open an issue with the machine, the date, and the table. This page is where the result belongs.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../glossary/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Glossary</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../developer_guide/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Contributing</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-recorded-run">The recorded run</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#peak-memory">Peak memory</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#timing">Timing</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-run-does-not-tell-you">What the run does not tell you</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-architecture-behind-the-numbers">The architecture behind the numbers</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pixel-data-lives-in-a-sidecar-not-in-memory">Pixel data lives in a sidecar, not in memory</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#redaction-runs-in-worker-processes">Redaction runs in worker processes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ingest-streams-results-into-the-index">Ingest streams results into the index</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#metadata-is-loaded-in-one-pass">Metadata is loaded in one pass</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sizing-guidance">Sizing guidance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-it-yourself">Running it yourself</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/performance.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

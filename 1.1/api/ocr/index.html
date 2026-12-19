@@ -1,0 +1,1043 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>OCR API &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/ocr';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Audit trail" href="../persistence/" />
+    <link rel="prev" title="Exporter registry" href="../exporters/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../stability/">API stability</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../session/">Session</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../results/">Results and errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../entities/">Entities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../exporters/">Exporter registry</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">OCR API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../persistence/">Audit trail</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../" class="nav-link">API Reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">OCR API</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="ocr-api">
+<h1>OCR API<a class="headerlink" href="#ocr-api" title="Link to this heading">#</a></h1>
+<p>What <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> build on.
+Everything on this page is <em>documented but internal</em> (see
+<a class="reference internal" href="../stability/"><span class="std std-doc">API stability</span></a>), except <code class="docutils literal notranslate"><span class="pre">DiscoveryResult.filter()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">to_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">to_dataframe()</span></code>, which are frozen at 1.0.</p>
+<section id="zone-discovery">
+<h2>Zone discovery<a class="headerlink" href="#zone-discovery" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">session.discover_redaction_zones()</span></code> returns a <code class="docutils literal notranslate"><span class="pre">DiscoveryResult</span></code>, which
+holds one <code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code> per text region read at or above <code class="docutils literal notranslate"><span class="pre">min_confidence</span></code>.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult">
+<span class="sig-name descname"><span class="pre">DiscoveryResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.discovery.DiscoveryCandidate" title="isocenter.discovery.DiscoveryCandidate"><span class="pre">DiscoveryCandidate</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_sources</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult" title="Link to this definition">#</a></dt>
+<dd><p>Holds the raw results of a discovery scan. Its methods filter the
+results and group them into redaction zones.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult.filter">
+<span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">predicate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Callable</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#isocenter.discovery.DiscoveryResult" title="isocenter.discovery.DiscoveryResult"><span class="pre">DiscoveryResult</span></a></span></span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult.filter" title="Link to this definition">#</a></dt>
+<dd><p>Returns a new result that holds the filtered candidates.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>predicate</strong> – A float or a callable. A float is the minimum
+confidence that is kept. The default is 0.0, which keeps
+every candidate. A callable takes a <code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code>
+and returns True to keep it.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The kept candidates, with the same source count.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#isocenter.discovery.DiscoveryResult" title="isocenter.discovery.DiscoveryResult">DiscoveryResult</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult.to_zones">
+<span class="sig-name descname"><span class="pre">to_zones</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pad_x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_occurrence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult.to_zones" title="Link to this definition">#</a></dt>
+<dd><p>Groups the candidates into suggested redaction zones.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pad_x</strong> – Horizontal padding for merging. A higher value merges
+words on the same line.</p></li>
+<li><p><strong>pad_y</strong> – Vertical padding.</p></li>
+<li><p><strong>min_occurrence</strong> – The fraction of valid sources (0.0-1.0) that
+is necessary to suggest a zone.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One dict per zone. Each dict holds <code class="docutils literal notranslate"><span class="pre">zone</span></code>
+as <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code> (<code class="docutils literal notranslate"><span class="pre">LIKELY_NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">PROPER_NOUN</span></code> or
+<code class="docutils literal notranslate"><span class="pre">TEXT</span></code>), <code class="docutils literal notranslate"><span class="pre">occurrence</span></code>, the mean <code class="docutils literal notranslate"><span class="pre">confidence</span></code>, and up to three
+<code class="docutils literal notranslate"><span class="pre">examples</span></code>. A zone that is 5 pixels or less wide or tall is
+dropped.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[Dict[str, Any]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult.to_dataframe">
+<span class="sig-name descname"><span class="pre">to_dataframe</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult.to_dataframe" title="Link to this definition">#</a></dt>
+<dd><p>Returns a pandas DataFrame of the candidates, one row per candidate.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>One column per <code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code> field.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>pandas.DataFrame</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ImportError</strong> – If pandas is not installed.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.discovery.DiscoveryCandidate">
+<span class="sig-name descname"><span class="pre">DiscoveryCandidate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">classification</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.discovery.DiscoveryCandidate" title="Link to this definition">#</a></dt>
+<dd><p>One text region that discovery detected.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The text that OCR read.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">confidence</span></code></p></td>
+<td><p><em>float</em></p></td>
+<td><p>The OCR confidence, from 0 to 100.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">box</span></code></p></td>
+<td><p><em>List</em><em>[</em><em>int</em><em>]</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h]</span></code> in pixels. A redaction zone uses a
+different order, <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>. <code class="docutils literal notranslate"><span class="pre">to_zones()</span></code> converts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">source_index</span></code></p></td>
+<td><p><em>int</em></p></td>
+<td><p>The index of the sampled instance that the
+text was read from. Only the instances that could be read are
+counted.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">classification</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TEXT</span></code>, <code class="docutils literal notranslate"><span class="pre">NAME_PATTERN</span></code>, <code class="docutils literal notranslate"><span class="pre">PROPER_NOUN</span></code> or
+<code class="docutils literal notranslate"><span class="pre">PROPER_NOUN_CANDIDATE</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.discovery.ZoneDiscoverer">
+<span class="sig-name descname"><span class="pre">ZoneDiscoverer</span></span><a class="headerlink" href="#isocenter.discovery.ZoneDiscoverer" title="Link to this definition">#</a></dt>
+<dd><p>Utilities that analyze text regions and classify them.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.discovery.ZoneDiscoverer.group_boxes">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">group_boxes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">boxes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.discovery.ZoneDiscoverer.group_boxes" title="Link to this definition">#</a></dt>
+<dd><p>Groups boxes into clusters of boxes that overlap.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>boxes</strong> – Boxes as <code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h]</span></code>.</p></li>
+<li><p><strong>padding</strong> – Padding on both axes. It is used where <code class="docutils literal notranslate"><span class="pre">pad_x</span></code> or
+<code class="docutils literal notranslate"><span class="pre">pad_y</span></code> is not given.</p></li>
+<li><p><strong>pad_x</strong> – Horizontal padding for the overlap test.</p></li>
+<li><p><strong>pad_y</strong> – Vertical padding for the overlap test.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The indexes into <code class="docutils literal notranslate"><span class="pre">boxes</span></code> of each cluster.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[List[int]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="verification">
+<h2>Verification<a class="headerlink" href="#verification" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.verification.RedactionVerifier">
+<span class="sig-name descname"><span class="pre">RedactionVerifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rules</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.verification.RedactionVerifier" title="Link to this definition">#</a></dt>
+<dd><p>Verifies pixel redaction strategies by comparing OCR results
+against configured redaction zones.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.verification.RedactionVerifier.get_matching_rule">
+<span class="sig-name descname"><span class="pre">get_matching_rule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">equipment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.verification.RedactionVerifier.get_matching_rule" title="Link to this definition">#</a></dt>
+<dd><p>Finds the first redaction rule that applies to this equipment.</p>
+<p>A rule applies in these cases, as <code class="docutils literal notranslate"><span class="pre">redact()</span></code> reads it
+(<code class="docutils literal notranslate"><span class="pre">services.rule_covers</span></code>, #1108):</p>
+<ul class="simple">
+<li><p>Its <code class="docutils literal notranslate"><span class="pre">serial_number</span></code> is the equipment’s Device Serial Number.</p></li>
+<li><p>Its <code class="docutils literal notranslate"><span class="pre">serial_number</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>, and the equipment has no Device
+Serial Number. No equipment at all is such a case too.</p></li>
+<li><p>Its <code class="docutils literal notranslate"><span class="pre">serial_number</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>.</p></li>
+<li><p>Its <code class="docutils literal notranslate"><span class="pre">match:</span></code> names the equipment’s manufacturer, its model, or
+both.</p></li>
+</ul>
+<p>The first applying rule in rule order wins, so a <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> rule listed
+before an exact rule is returned. Until #808, only an exact serial
+matched. The scan itself reads the zones of every applying rule,
+not only the zones of this rule.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>equipment</strong> (<a class="reference internal" href="../entities/#isocenter.entities.Equipment" title="isocenter.entities.Equipment"><em>Equipment</em></a>) – The instance’s equipment, or None.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The rule dictionary, or None when no rule
+covers it.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Dict[str, Any]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.verification.RedactionVerifier.is_covered">
+<span class="sig-name descname"><span class="pre">is_covered</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text_box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zone_box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#isocenter.verification.RedactionVerifier.is_covered" title="Link to this definition">#</a></dt>
+<dd><p>Checks whether the zone_box covers enough of the text_box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>text_box</strong> – OCR box space (x, y, w, h).</p></li>
+<li><p><strong>zone_box</strong> – zone space (y1, y2, x1, x2), as <code class="docutils literal notranslate"><span class="pre">redaction_zones</span></code>
+entries are stored and as redaction applies them.</p></li>
+<li><p><strong>threshold</strong> (<em>float</em>) – Fraction of text area that must be covered
+(0.0 - 1.0).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if covered.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.verification.RedactionVerifier.verify_instance">
+<span class="sig-name descname"><span class="pre">verify_instance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">instance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><span class="pre">Instance</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">equipment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../results/#isocenter.privacy.PhiFinding" title="isocenter.privacy.PhiFinding"><span class="pre">PhiFinding</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.verification.RedactionVerifier.verify_instance" title="Link to this definition">#</a></dt>
+<dd><p>Runs OCR on the instance and classifies each text region.</p>
+<ul class="simple">
+<li><p>If the best zone covers 80% or more of the text, the region is
+safe and is ignored.</p></li>
+<li><p>If the best zone covers more than 0% but less than 80%, the
+region is reported as a PARTIAL_LEAK.</p></li>
+<li><p>If no zone covers the text (0%), the region is reported as a
+NEW_LEAK.</p></li>
+</ul>
+<p>Text of two characters or fewer is skipped as noise.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>instance</strong> (<a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><em>Instance</em></a>) – The instance to read.</p></li>
+<li><p><strong>equipment</strong> (<a class="reference internal" href="../entities/#isocenter.entities.Equipment" title="isocenter.entities.Equipment"><em>Equipment</em></a><em>, </em><em>optional</em>) – Selects the redaction rules
+that apply (<code class="docutils literal notranslate"><span class="pre">services.rules_matching</span></code>). With None, only a
+<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> or a <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> rule applies. With no applying rule, every
+region is a NEW_LEAK.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One finding per leaked region. The list is
+also <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable, and then <code class="docutils literal notranslate"><span class="pre">[]</span></code> does not mean
+that nothing leaks. <code class="docutils literal notranslate"><span class="pre">Session.scan_pixel_content()</span></code> checks for
+OCR first and refuses instead.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[<a class="reference internal" href="../results/#isocenter.privacy.PhiFinding" title="isocenter.privacy.PhiFinding">PhiFinding</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="automation">
+<h2>Automation<a class="headerlink" href="#automation" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.automation.ConfigAutomator">
+<span class="sig-name descname"><span class="pre">ConfigAutomator</span></span><a class="headerlink" href="#isocenter.automation.ConfigAutomator" title="Link to this definition">#</a></dt>
+<dd><p>Reads OCR findings and suggests changes to the redaction configuration.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.automation.ConfigAutomator.suggest_config_updates">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">suggest_config_updates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../results/#isocenter.privacy.PhiReport" title="isocenter.privacy.PhiReport"><span class="pre">PhiReport</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.automation.ConfigAutomator.suggest_config_updates" title="Link to this definition">#</a></dt>
+<dd><p>Generates a list of suggested configuration changes.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">NEW_LEAK</span></code> finding suggests its text box as a new zone on the
+machine’s exact rule. When only a <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> rule covers the machine
+(<code class="docutils literal notranslate"><span class="pre">rule_serial</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>), the finding suggests a new exact rule for
+the machine’s serial instead (<code class="docutils literal notranslate"><span class="pre">ADD_RULE</span></code>). It never suggests a zone
+on <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>, which every machine reads.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">PARTIAL_LEAK</span></code> finding suggests growing its best-matching zone to
+cover the text, on the rule that holds that zone. When that rule is
+<code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>, the finding suggests a new exact rule that carries the grown
+zone instead (<code class="docutils literal notranslate"><span class="pre">ADD_RULE</span></code>), and <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> is never widened.</p>
+<p>The verifier decides which rule gets a NEW_LEAK’s zone, narrowest
+first (owner ruling on #1108): exact serial, then <code class="docutils literal notranslate"><span class="pre">match:</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>, then <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>. A machine with no serial that only <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> covers
+gets an <code class="docutils literal notranslate"><span class="pre">ADD_RULE</span></code> for <code class="docutils literal notranslate"><span class="pre">serial_number:</span> <span class="pre">&quot;&quot;</span></code>. The finding names a
+<code class="docutils literal notranslate"><span class="pre">match:</span></code> rule by <code class="docutils literal notranslate"><span class="pre">rule_match</span></code>, and its suggestions carry <code class="docutils literal notranslate"><span class="pre">match</span></code>
+with <code class="docutils literal notranslate"><span class="pre">serial</span></code> None. A finding with neither <code class="docutils literal notranslate"><span class="pre">rule_serial</span></code> nor
+<code class="docutils literal notranslate"><span class="pre">rule_match</span></code> in its metadata gets no suggestion.</p>
+<p>Zones are in config space, (y1, y2, x1, x2), the order that every
+consumer of <code class="docutils literal notranslate"><span class="pre">redaction_zones</span></code> reads. OCR boxes arrive as
+(x, y, w, h), and this method converts them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>report</strong> (<a class="reference internal" href="../results/#isocenter.privacy.PhiReport" title="isocenter.privacy.PhiReport"><em>PhiReport</em></a>) – Findings from a pixel scan. Each finding
+carries <code class="docutils literal notranslate"><span class="pre">leak_type</span></code>, <code class="docutils literal notranslate"><span class="pre">text_box</span></code>, <code class="docutils literal notranslate"><span class="pre">best_zone</span></code> and
+<code class="docutils literal notranslate"><span class="pre">rule_serial</span></code> in its metadata, and <code class="docutils literal notranslate"><span class="pre">machine_serial</span></code>,
+<code class="docutils literal notranslate"><span class="pre">manufacturer</span></code> and <code class="docutils literal notranslate"><span class="pre">model_name</span></code> for an <code class="docutils literal notranslate"><span class="pre">ADD_RULE</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One dict per suggestion, with <code class="docutils literal notranslate"><span class="pre">serial</span></code>,
+<code class="docutils literal notranslate"><span class="pre">action</span></code> and <code class="docutils literal notranslate"><span class="pre">reason</span></code>. An <code class="docutils literal notranslate"><span class="pre">ADD_ZONE</span></code> suggestion carries
+<code class="docutils literal notranslate"><span class="pre">zone</span></code>. An <code class="docutils literal notranslate"><span class="pre">EXPAND_ZONE</span></code> suggestion carries <code class="docutils literal notranslate"><span class="pre">original_zone</span></code>
+and <code class="docutils literal notranslate"><span class="pre">new_zone</span></code>. Each of these zones is <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>. An
+<code class="docutils literal notranslate"><span class="pre">ADD_RULE</span></code> suggestion carries <code class="docutils literal notranslate"><span class="pre">zone</span></code>, <code class="docutils literal notranslate"><span class="pre">manufacturer</span></code> and
+<code class="docutils literal notranslate"><span class="pre">model_name</span></code>, and its <code class="docutils literal notranslate"><span class="pre">serial</span></code> is the machine’s.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[Dict[str, Any]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="pixel-analysis">
+<span id="module-isocenter.pixel_analysis"></span><h2>Pixel analysis<a class="headerlink" href="#pixel-analysis" title="Link to this heading">#</a></h2>
+<p>OCR over pixel data, to find burned-in text and its location.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.pixel_analysis.TextRegion">
+<span class="sig-name descname"><span class="pre">TextRegion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.pixel_analysis.TextRegion" title="Link to this definition">#</a></dt>
+<dd><p>One region of text that was detected in an image or frame.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The detected text.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">box</span></code></p></td>
+<td><p><em>Tuple</em><em>[</em><em>int</em><em>, </em><em>int</em><em>, </em><em>int</em><em>, </em><em>int</em><em>]</em></p></td>
+<td><p>The bounding box of the text
+region, as (x, y, w, h).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">confidence</span></code></p></td>
+<td><p><em>float</em></p></td>
+<td><p>The confidence score of the detection, from 0
+to 100.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_index</span></code></p></td>
+<td><p><em>int</em></p></td>
+<td><p>The index of the frame in which the text was
+detected. The default is 0.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.pixel_analysis.analyze_pixels">
+<span class="sig-name descname"><span class="pre">analyze_pixels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">instance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><span class="pre">Instance</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion"><span class="pre">TextRegion</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.pixel_analysis.analyze_pixels" title="Link to this definition">#</a></dt>
+<dd><p>Analyzes the pixel data of a DICOM Instance for burned-in text.</p>
+<p>A load or OCR failure is logged at ERROR, and the function returns
+what was read. If this call loaded a frame, it releases that frame
+with <code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> before it returns. A frame that was
+resident before the call stays as it was. A caller that wants the
+frame afterwards calls <code class="docutils literal notranslate"><span class="pre">instance.get_pixel_data()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>instance</strong> (<a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><em>Instance</em></a>) – The instance to read.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Raw findings, not filtered against any zone. The
+result is also <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable or nothing could be
+read, so <code class="docutils literal notranslate"><span class="pre">[]</span></code> is not “no text”. The Session methods check
+availability first and report what this function only logs.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[<a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion">TextRegion</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.pixel_analysis.detect_text_regions">
+<span class="sig-name descname"><span class="pre">detect_text_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pixel_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_idx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion"><span class="pre">TextRegion</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.pixel_analysis.detect_text_regions" title="Link to this definition">#</a></dt>
+<dd><p>Runs OCR on the pixel data and returns text regions with bounding boxes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pixel_data</strong> (<em>np.ndarray</em>) – The image data, which should be 2D.</p></li>
+<li><p><strong>frame_idx</strong> (<em>int</em>) – The frame index of this data.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The detected text regions. The result is also
+<code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable, and <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR raised (logged at
+ERROR). Thus <code class="docutils literal notranslate"><span class="pre">[]</span></code> here does not mean “no text”.
+<code class="docutils literal notranslate"><span class="pre">Session.scan_pixel_content()</span></code> and <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code>
+check availability first and refuse instead. They also report the
+failures that this function only logs.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List[<a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion">TextRegion</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../exporters/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Exporter registry</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../persistence/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Audit trail</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zone-discovery">Zone discovery</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.DiscoveryResult"><code class="docutils literal notranslate"><span class="pre">DiscoveryResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.DiscoveryResult.filter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.DiscoveryResult.to_zones"><code class="docutils literal notranslate"><span class="pre">to_zones</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.DiscoveryResult.to_dataframe"><code class="docutils literal notranslate"><span class="pre">to_dataframe</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.DiscoveryCandidate"><code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.ZoneDiscoverer"><code class="docutils literal notranslate"><span class="pre">ZoneDiscoverer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.discovery.ZoneDiscoverer.group_boxes"><code class="docutils literal notranslate"><span class="pre">group_boxes</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification">Verification</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.verification.RedactionVerifier"><code class="docutils literal notranslate"><span class="pre">RedactionVerifier</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.verification.RedactionVerifier.get_matching_rule"><code class="docutils literal notranslate"><span class="pre">get_matching_rule</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.verification.RedactionVerifier.is_covered"><code class="docutils literal notranslate"><span class="pre">is_covered</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.verification.RedactionVerifier.verify_instance"><code class="docutils literal notranslate"><span class="pre">verify_instance</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#automation">Automation</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.automation.ConfigAutomator"><code class="docutils literal notranslate"><span class="pre">ConfigAutomator</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.automation.ConfigAutomator.suggest_config_updates"><code class="docutils literal notranslate"><span class="pre">suggest_config_updates</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-isocenter.pixel_analysis">Pixel analysis</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.pixel_analysis.TextRegion"><code class="docutils literal notranslate"><span class="pre">TextRegion</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.pixel_analysis.analyze_pixels"><code class="docutils literal notranslate"><span class="pre">analyze_pixels</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.pixel_analysis.detect_text_regions"><code class="docutils literal notranslate"><span class="pre">detect_text_regions</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/api/ocr.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

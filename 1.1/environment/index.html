@@ -1,0 +1,837 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Environment Variables &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'environment';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="MIDI-B benchmark" href="../midi-b/" />
+    <link rel="prev" title="Import CTP rules" href="../ctp-import/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../analytics/">Analytics &amp; Reporting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../export-output/">What the export writes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocr/">Burned-in text (OCR)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../waveforms/">Waveforms &amp; WFDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../codecs/">Codec support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ctp-import/">Import CTP rules</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Environment Variables</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../guides/" class="nav-link">Guides</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Environment Variables</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="environment-variables">
+<h1>Environment Variables<a class="headerlink" href="#environment-variables" title="Link to this heading">#</a></h1>
+<p>These variables tune logging, the session store and parallelism. Set them in your shell or in your process’s environment. <code class="docutils literal notranslate"><span class="pre">isocenter</span></code> does not read a <code class="docutils literal notranslate"><span class="pre">.env</span></code> file. To use one, call <code class="docutils literal notranslate"><span class="pre">dotenv.load_dotenv()</span></code> yourself before you import <code class="docutils literal notranslate"><span class="pre">isocenter</span></code>.</p>
+<p>A flag whose default is <code class="docutils literal notranslate"><span class="pre">0</span></code> is on only when its value is exactly <code class="docutils literal notranslate"><span class="pre">1</span></code>. Isocenter ignores <code class="docutils literal notranslate"><span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">yes</span></code> and <code class="docutils literal notranslate"><span class="pre">on</span></code>, and gives no warning.</p>
+<p>Each variable’s name, default and documented behaviour are part of the 1.0 freeze (<a class="reference internal" href="../api/stability/#frozen-at-1-0"><span class="std std-ref">API stability</span></a>). The table is the index. Each variable has its own section below, with its default, what it does, what it does not reach, and its floor.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Variable</p></th>
+<th class="head text-left"><p>Default</p></th>
+<th class="head text-left"><p>Summary</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_LEVEL</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">DEBUG</span></code></p></td>
+<td class="text-left"><p>Logging verbosity, for the console and the log file.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_FILE</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code></p></td>
+<td class="text-left"><p>Where the log file is written.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DB_PATH</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">isocenter.db</span></code></p></td>
+<td class="text-left"><p>The store that <code class="docutils literal notranslate"><span class="pre">Session()</span></code> opens when it is given none. <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> is accepted.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">os.cpu_count()</span></code></p></td>
+<td class="text-left"><p>How many workers a parallel pass uses. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> has its own default.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td class="text-left"><p>How many items each worker task carries.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></strong></p></td>
+<td class="text-left"><p><em>Unlimited</em></p></td>
+<td class="text-left"><p>Recycle each worker process after N tasks. It always means processes.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
+<td class="text-left"><p>Seconds one file of <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, one instance of <code class="docutils literal notranslate"><span class="pre">export()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code> or <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code>, one image read of <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> or <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code>, or one patient of <code class="docutils literal notranslate"><span class="pre">audit()</span></code> may take. A file or instance that takes longer twice, the second time alone on a new worker, is not read, written or redacted, and an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row names it. In <code class="docutils literal notranslate"><span class="pre">export()</span></code>, an instance whose worker wrote its file before it was stopped counts as written, with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row; <code class="docutils literal notranslate"><span class="pre">write_tree()</span></code> reads nothing back and counts it as failed. <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> and <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> at the first wait past the limit. <code class="docutils literal notranslate"><span class="pre">0</span></code> means no limit.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DISABLE_GC</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code> disables garbage collection in worker processes.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code> runs <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> in threads.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code> runs in processes on a free-threaded build too.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_SHOW_PROGRESS</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code> turns every progress bar off.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_TEXT_DETECTOR</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p>Test suite only: <code class="docutils literal notranslate"><span class="pre">1</span></code> makes the real text-detector tests fail instead of skip when the detector cannot run.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_NLP_MODEL</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p>Test suite only: <code class="docutils literal notranslate"><span class="pre">1</span></code> makes the real spaCy-model tests fail instead of skip when spaCy or <code class="docutils literal notranslate"><span class="pre">en_core_web_sm</span></code> cannot load.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">ISOCENTER_WORKER_FAULTHANDLER</span></code></strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p>Diagnostic: <code class="docutils literal notranslate"><span class="pre">1</span></code> makes a worker process that is still alive after 240 s dump its stacks. It also ends a worker whose exit is not finished 15 s after the exit began.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="isocenter_log_level">
+<span id="isocenter-log-level"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_LEVEL</span></code><a class="headerlink" href="#isocenter_log_level" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>.</p>
+<p>Logging verbosity: <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>, <code class="docutils literal notranslate"><span class="pre">INFO</span></code>, <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>, <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> or <code class="docutils literal notranslate"><span class="pre">CRITICAL</span></code>. It gates the console as well as the log file. At <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> or <code class="docutils literal notranslate"><span class="pre">CRITICAL</span></code>, the unsaved-instances warning of <code class="docutils literal notranslate"><span class="pre">close()</span></code> reaches neither stdout nor <code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code>.</p>
+</section>
+<section id="isocenter_log_file">
+<span id="isocenter-log-file"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_FILE</span></code><a class="headerlink" href="#isocenter_log_file" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code>.</p>
+<p>The path that the file handler writes to. The file handler takes <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> and above. The console handler takes <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> and above, and this variable does not affect it. An explicit <code class="docutils literal notranslate"><span class="pre">log_file</span></code> argument to <code class="docutils literal notranslate"><span class="pre">configure_logger()</span></code> wins over this variable.</p>
+</section>
+<section id="isocenter_db_path">
+<span id="isocenter-db-path"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DB_PATH</span></code><a class="headerlink" href="#isocenter_db_path" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">isocenter.db</span></code>.</p>
+<p>The path to the session store, a SQLite database. Isocenter reads this variable when <code class="docutils literal notranslate"><span class="pre">Session()</span></code> is given no <code class="docutils literal notranslate"><span class="pre">persistence_file</span></code>. Name a path on a local disk. The store uses SQLite’s WAL mode and <code class="docutils literal notranslate"><span class="pre">flock</span></code> locks, and neither is dependable over a network filesystem (see <a class="reference internal" href="../quickstart/#initialize-a-session"><span class="std std-ref">Keep the store on local disk</span></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">:memory:</span></code> is accepted, here or as <code class="docutils literal notranslate"><span class="pre">Session(&quot;:memory:&quot;)</span></code>:</p>
+<ul class="simple">
+<li><p>The index lives in memory. The pixel sidecar lives in a temporary file under <code class="docutils literal notranslate"><span class="pre">$TMPDIR</span></code>, which should be local too. The store removes that file on <code class="docutils literal notranslate"><span class="pre">close()</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">redact()</span></code> runs in threads on every interpreter. If worker recycling is asked for, <code class="docutils literal notranslate"><span class="pre">redact()</span></code> refuses (see <a class="reference internal" href="#isocenter-force-processes"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES</span></code></a> and <a class="reference internal" href="#isocenter-max-tasks-per-child"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></a>).</p></li>
+</ul>
+</section>
+<section id="isocenter_max_workers">
+<span id="isocenter-max-workers"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code><a class="headerlink" href="#isocenter_max_workers" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> one worker per CPU (<code class="docutils literal notranslate"><span class="pre">os.cpu_count()</span></code>, or <code class="docutils literal notranslate"><span class="pre">1</span></code> when it cannot answer), except <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, below.</p>
+<p><strong>Floor:</strong> 1. A value <strong>below 1</strong>, <code class="docutils literal notranslate"><span class="pre">0</span></code> or any negative, is not a worker count. Isocenter reports it with a warning that names the variable and the value, and uses the default instead. To ask for a single worker, set <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>How many workers a parallel run uses, <strong>processes or threads</strong>, whichever the <a class="reference internal" href="#which-levers-win">three levers</a> resolve to. The same number sizes all three pools:</p>
+<ul class="simple">
+<li><p><strong>The pool of <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> and <code class="docutils literal notranslate"><span class="pre">export()</span></code>.</strong> Its default is one per CPU.</p></li>
+<li><p><strong>The session’s shared pool</strong>, the process pool that <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> runs on. It has the same default.</p>
+<ul>
+<li><p>Isocenter reads the variable at <code class="docutils literal notranslate"><span class="pre">Session()</span></code> <strong>and again at the start of every <code class="docutils literal notranslate"><span class="pre">ingest()</span></code></strong>. That <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> rebuilds the pool when the width changed. A value set after the session opens reaches the next <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>. An unchanged width rebuilds nothing, so an ordinary session keeps one pool for its lifetime.</p></li>
+<li><p>The one exception is a <strong>second <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> running on another thread of the same session</strong>. The two calls share the pool, and to shut the pool down would cancel the queued files of the call that is already running. So the resize is skipped, and one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> names this variable, the pool’s width and the width asked for. The next <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> that starts with no other in flight is built at the new width.</p></li>
+<li><p>The shared pool uses processes on every build, free-threaded ones included.</p></li>
+<li><p><strong>When a worker process of that pool ends during an <code class="docutils literal notranslate"><span class="pre">ingest()</span></code></strong> (the out-of-memory killer, say), the files not yet returned are read again on fresh process pools. These pools have one worker while the file that ends a worker is found, then this many. See <a class="reference internal" href="../architecture/#when-a-worker-process-dies"><span class="std std-ref">Architecture</span></a>.</p></li>
+</ul>
+</li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">redact()</span></code>’s pool.</strong> Its default is <strong>half the CPUs, capped at eight, never below one</strong>: <code class="docutils literal notranslate"><span class="pre">max(1,</span> <span class="pre">min(cpu_count</span> <span class="pre">//</span> <span class="pre">2,</span> <span class="pre">8))</span></code>. Each redaction worker holds a decoded frame, so that number is a memory ceiling, not a throughput choice. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> reads this variable too. It treats a value below 1 the same way, and falls back to its own default.</p></li>
+</ul>
+<p>This variable overrides both defaults, with the same floor. The below-1 warning also appears once when <code class="docutils literal notranslate"><span class="pre">Session()</span></code> opens, because the build of the shared pool reads the variable. It appears again once per <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, because each <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> resolves the variable again.</p>
+<p><strong>The open-file limit can lower the number.</strong> The recycling pool runs <code class="docutils literal notranslate"><span class="pre">export()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, the <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> reads, and every pass under <a class="reference internal" href="#isocenter-max-tasks-per-child"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></a>. It runs at most as many workers as the soft open-file limit (<code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-n</span></code>) leaves room for, at about 13 open files each, and it keeps room for one more to run an item alone. A value set here is narrowed in the same way. When the pool runs fewer workers than asked for, it logs one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> per pass that names the limit and both numbers. macOS’s default limit is 256. To run every worker, raise the limit (for example <code class="docutils literal notranslate"><span class="pre">ulimit</span> <span class="pre">-n</span> <span class="pre">1024</span></code>) (#1209).</p>
+</section>
+<section id="isocenter_chunksize">
+<span id="isocenter-chunksize"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code><a class="headerlink" href="#isocenter_chunksize" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p><strong>Floor:</strong> 1. A value <strong>below 1</strong>, <code class="docutils literal notranslate"><span class="pre">0</span></code> or any negative, is not a batch size. Isocenter reports it with a warning that names the variable and the value, and uses the default of <code class="docutils literal notranslate"><span class="pre">1</span></code> instead. <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code> and <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code> have the same floor.</p>
+<p>The batch size for inter-process communication. A larger value (5 or 10, say) can improve performance for very small items.</p>
+<p><strong>The retry rounds <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> runs after a worker process ends ignore this variable and send one file per task.</strong> A chunk is one task. So a death anywhere in a chunk loses every result in that chunk. Also, the file that ended the worker cannot be told from the other files in its chunk. The first round of each call uses the value set here, as every other parallel step does.</p>
+</section>
+<section id="isocenter_max_tasks_per_child">
+<span id="isocenter-max-tasks-per-child"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code><a class="headerlink" href="#isocenter_max_tasks_per_child" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <em>Unlimited</em> (workers are not recycled).</p>
+<p><strong>Floor:</strong> 1. A value <strong>below 1</strong>, <code class="docutils literal notranslate"><span class="pre">0</span></code> or any negative, is not a recycling interval. Isocenter reports it with a warning that names the variable and the value, and uses no recycling.</p>
+<p>Restart worker processes after N tasks to release memory. This is useful if you suspect memory leaks in underlying libraries.</p>
+<ul class="simple">
+<li><p><strong>Setting it at all turns threads off</strong> for every call site it reaches. Only a process can be recycled. See <a class="reference internal" href="#which-levers-win">Which levers win</a>.</p></li>
+<li><p><strong>Each worker is replaced, not reset.</strong> A worker that has run N tasks is told to leave, and a new worker process takes its place. A worker that is still running 10 s after it was told to leave is sent <code class="docutils literal notranslate"><span class="pre">SIGKILL</span></code>, and a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> log line names it. A worker that leaves and its replacement can run at the same time, so there can be more worker processes than <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code>. Under a low open-file limit, a worker that leaves holds its files until it has gone, so its replacement waits for room: there are then fewer processes, and the pass is slower (see <a class="reference internal" href="#isocenter-max-workers"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code></a>). A worker that leaves at once adds one process for a moment. A worker that cannot leave stays until the 10 s bound kills it, and the workers that replaced it in those 10 s add to the count: with a small N the count can be many times <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code> (29 processes were measured with 4 workers, N = 1, and workers that could not leave) (#885).</p></li>
+<li><p><strong>A recycling pass must finish before the main thread returns.</strong> When the main thread returns, the interpreter starts to exit: Isocenter ends the workers of every recycling pass that is still running, and Python refuses new work for any process pool. So a pass that runs in another thread (a non-daemon thread included) fails if the main thread returns first. This applies to every <code class="docutils literal notranslate"><span class="pre">session.export()</span></code>, which always recycles its workers, and to every pass that this variable reaches. Wait for the thread (for example with <code class="docutils literal notranslate"><span class="pre">join()</span></code>) before the main thread returns (#885).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">redact()</span></code> on a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store refuses it.</strong> That store’s redaction asks for threads, and this variable would override that request. Instead, <code class="docutils literal notranslate"><span class="pre">redact()</span></code> raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. The message names the store and this variable. It also says why processes cannot work for an in-memory database, and gives two remedies: unset the variable, or use a file-backed store. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> raises before any work starts, so nothing has happened when the error arrives. <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">RedactionError</span></code> does not catch the refusal. <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">RuntimeError</span></code> does.</p></li>
+<li><p><strong>It cannot reach <code class="docutils literal notranslate"><span class="pre">session.export()</span></code> in either direction.</strong> An export always recycles each worker after 25 tasks, so neither raising nor lowering this changes what an export does.</p></li>
+<li><p><strong>Nor does it reach <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> runs on the session’s own process pool, which never recycles a worker. That pool is rebuilt when <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code> changes, and never for this variable. Each <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> that has files to read logs one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>. The warning says that the variable had no effect on that <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> and that its result is unaffected. When <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code> is also set, the warning is one line that names both variables. An <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> with nothing new to read is silent.</p></li>
+</ul>
+</section>
+<section id="isocenter_task_timeout">
+<span id="isocenter-task-timeout"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code><a class="headerlink" href="#isocenter_task_timeout" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">600</span></code> (seconds).</p>
+<p><strong>Floor:</strong> 0. <code class="docutils literal notranslate"><span class="pre">0</span></code> means no limit: a call waits for each file or instance for as long as it takes, as before 1.1. A <strong>negative</strong> value, or a value that is not a whole number, is not a limit. Isocenter reports it with a warning that names the variable and the value, and uses the default of <code class="docutils literal notranslate"><span class="pre">600</span></code> instead.</p>
+<p>The time limit on one task of <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, <code class="docutils literal notranslate"><span class="pre">export()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> (#673, #1210). A task is one file that <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> reads, one instance that <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes or <code class="docutils literal notranslate"><span class="pre">redact()</span></code> redacts, one image that the <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> read of <code class="docutils literal notranslate"><span class="pre">redact()</span></code> or <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> reads, one image that <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> reads, or one patient that <code class="docutils literal notranslate"><span class="pre">audit()</span></code> scans (more than one item when <code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code> is set). Without a limit, a file that a decoder cannot finish (an endless loop, for example) stopped the whole call: the call did not return, nothing was saved, and no row named the file.</p>
+<ul class="simple">
+<li><p><strong>Each call reads the variable once,</strong> when it starts. Every task of that call, and every row it writes, uses the same limit.</p></li>
+<li><p><strong>A task is stopped twice before it is rejected.</strong> When a task takes longer than the limit, Isocenter sends <code class="docutils literal notranslate"><span class="pre">SIGKILL</span></code> to the worker process that runs it, and a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> log line says so. Then the task runs again, alone, on a new worker process. Only when it takes longer than the limit a second time is the file or instance rejected. So a file that never finishes costs at least twice the limit before the call goes on. A file that was slow only once (for example, on a machine under heavy load) is read or written as usual, and no row is written for it.</p></li>
+<li><p><strong>A chunk of several items is different.</strong> When <code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code> is more than 1, one task holds several items. When that task takes longer than the limit, Isocenter cannot tell which of its items was running, so the stop does not count against any of them. Each item then runs alone, and is rejected only when it takes longer than the limit twice alone. So an item that never finishes costs three times the limit. At most <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code> items run alone at the same time.</p></li>
+<li><p><strong>What a rejected file gives.</strong> For <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>: one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row that names the file’s path and the limit, and the file in <code class="docutils literal notranslate"><span class="pre">IngestSummary.failures</span></code>. For <code class="docutils literal notranslate"><span class="pre">export()</span></code>: one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row that names the instance’s SOP Instance UID and the limit, and the instance in <code class="docutils literal notranslate"><span class="pre">ExportSummary.failures</span></code>. A worker can write its file and then be stopped before it returns. Isocenter then reads the SOP Instance UID <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code> of the file at the planned path, as it does for two file names that the volume treats as one file. If the file holds the UID of the instance, the instance counts as written: it is in <code class="docutils literal notranslate"><span class="pre">ExportSummary.written_uids</span></code>, it has no <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row, and a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row says that its worker was stopped. The <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row is necessary because the stopped worker did not send its own rows about the file (for example, the <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> rows for elements that it dropped), and because the file can be one that an earlier export wrote into the same folder. If the file holds a different UID, or Isocenter cannot read the UID, the instance is not counted as written, and the <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row says which of the two occurred. Isocenter never deletes the file. For a plugin format, the row says that the exporter got the dataset, and the instance counts for the recoverable-identity disclosure: Isocenter cannot tell what the plugin kept. A worker that was stopped can also leave one <code class="docutils literal notranslate"><span class="pre">.tmp</span></code> file in the output folder, as a worker that ends for any other reason can. The <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> (<a class="reference internal" href="../analytics/"><span class="std std-doc">condition 2</span></a>).</p></li>
+<li><p><strong>In <code class="docutils literal notranslate"><span class="pre">export()</span></code> and <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, the time is measured on the worker.</strong> It starts when the worker starts the task. For the first task of a new worker, it includes the time the worker takes to start, which imports numpy and pydicom and can take some seconds on a machine under load. So a limit of a few seconds can stop a task that is not slow the first time. A run alone is different: the new worker first runs a trivial task, and the item’s time starts when that trivial task returns, so the worker’s start does not count against the item. Keep the limit well above the time that your slowest instance takes.</p></li>
+<li><p><strong>What a rejected task gives in <code class="docutils literal notranslate"><span class="pre">redact()</span></code>.</strong> The instance is skipped: it is not redacted, one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row keyed on its SOP Instance UID names the limit, and <code class="docutils literal notranslate"><span class="pre">redact()</span></code> does not raise for it. <code class="docutils literal notranslate"><span class="pre">export()</span></code> withholds the instance while a configured zone covers its series (see <a class="reference internal" href="../export-output/"><span class="std std-doc">Export output</span></a>). In the <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> read, the image is read as “could not be read”, with the read’s existing row. tesseract read a 512 x 512 frame of dense text in a median of 0.14 s on one thread, so 600 s is about 4,400 such frames in one image: a long cine can come near it.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> and <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> are different.</strong> They run on a pool that the call builds for itself, where the time that one task takes cannot be measured. Isocenter measures how long the call waits for its next result. When that wait is longer than the limit, every worker process is sent <code class="docutils literal notranslate"><span class="pre">SIGKILL</span></code>, and the call raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> that names the limit, not the patient or the image. Nothing is recorded (<code class="docutils literal notranslate"><span class="pre">audit()</span></code>) or returned (<code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code>), and there is no second run alone. Under <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code> they run on the recycling pool instead, where each task is timed on its worker, as in <code class="docutils literal notranslate"><span class="pre">export()</span></code> and <code class="docutils literal notranslate"><span class="pre">redact()</span></code>: from when the worker starts it, so the first task of a new worker includes the time the worker takes to start. The first task that takes longer than the limit stops every worker process in the same way, and the call raises the same <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. One patient of 1000 CT images took 2.6 s to scan under the default profile, so 600 s is about 280,000 instances in one patient.</p></li>
+<li><p><strong>In <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, the time is measured in the calling process.</strong> <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> uses the session’s process pool, which other <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> calls on the same session can also use, so the time that one file takes cannot be measured there. Isocenter measures how long <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> waits for the next file. When that wait is longer than the limit, Isocenter sends <code class="docutils literal notranslate"><span class="pre">SIGKILL</span></code> to every worker process of the session’s pool, writes no row, and reads each file that was not returned again, one at a time, on a new worker. There, one worker reads one file, and the time is exact. Another <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> on the same session that was using the pool reads its files again in the same way, and loses none. The next <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> gets a new pool.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> is timed as <code class="docutils literal notranslate"><span class="pre">export()</span></code> is</strong> (#1210). Each instance runs as its own task on the recycling pool, and an instance that takes longer than the limit twice, the second time alone, is not written. With a <code class="docutils literal notranslate"><span class="pre">store_backend</span></code>, one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row names it; the call writes every other instance and then raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> that names the count and the first error. No file is read back: a file that a stopped worker wrote at the planned path is not counted as written. Given an <code class="docutils literal notranslate"><span class="pre">executor</span></code>, the call measures how long it waits for its next result, as <code class="docutils literal notranslate"><span class="pre">audit()</span></code> does. When that wait is longer than the limit, every worker process of that executor is sent <code class="docutils literal notranslate"><span class="pre">SIGKILL</span></code>, the executor cannot be used again, and every instance whose result had not come back is counted as failed, with one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row each. Results that finished behind the instance that did not are lost with the workers, so such an instance’s file can be on disk and still be counted as failed.</p></li>
+<li><p><strong>It does not reach threads.</strong> A thread cannot be stopped. <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> and <code class="docutils literal notranslate"><span class="pre">export()</span></code> always run in processes, on a free-threaded build too. <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code>, <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> and the <code class="docutils literal notranslate"><span class="pre">check_burned_in</span></code> read run in threads on a free-threaded build (Python 3.14t) and under <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS=1</span></code>, and <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and the <code class="docutils literal notranslate"><span class="pre">check_burned_in</span></code> read run in threads on a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store; there the limit does not apply. Set <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES=1</span></code> to run them in processes on a free-threaded build, where the limit applies; <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> on a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store stays in threads even then.</p></li>
+<li><p><strong>It does not reach the <code class="docutils literal notranslate"><span class="pre">wfdb</span></code> format,</strong> which writes its records in the calling process.</p></li>
+</ul>
+</section>
+<section id="isocenter_disable_gc">
+<span id="isocenter-disable-gc"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DISABLE_GC</span></code><a class="headerlink" href="#isocenter_disable_gc" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> to disable garbage collection in worker processes. This can speed up processing significantly but increases memory usage.</p>
+</section>
+<section id="isocenter_force_threads">
+<span id="isocenter-force-threads"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code><a class="headerlink" href="#isocenter_force_threads" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> to run in threads instead of processes. This is useful for debugging <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> in the calling process. In threads, <code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code> does not apply.</p>
+<p><strong>It reaches <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> and <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code>. It reaches neither <code class="docutils literal notranslate"><span class="pre">export()</span></code> nor <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, for different reasons:</strong></p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">export()</span></code></strong> recycles each worker after 25 tasks, and therefore runs in processes on every interpreter, free-threaded builds included. Recycling reclaims memory that the imaging C libraries leak, and a thread pool has no process to recycle. A <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> reports the ignored request.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">ingest()</span></code></strong> runs on the session’s own process pool. <strong>The variable is ignored there, and each <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> that dispatches work says so</strong> with one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> that names the variable. When worker recycling is also set, that warning is one line that names both variables. An <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> with nothing new to read is silent.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> on a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store asks for threads itself, so this variable changes nothing there; under <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code>, which outranks that request, it runs in processes.</p>
+<p>So <code class="docutils literal notranslate"><span class="pre">export()</span></code> and <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> are the two paths you cannot step through with a debugger in the calling process.</p>
+</section>
+<section id="isocenter_force_processes">
+<span id="isocenter-force-processes"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES</span></code><a class="headerlink" href="#isocenter_force_processes" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> to force processes instead of threads. It is the mirror of <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code>, and it exists for the free-threaded default. On a free-threaded build (Python 3.14t), a parallel pass picks threads, because there is no GIL to escape and pickling every item across a pipe is pure cost. This variable pins processes anyway.</p>
+<p><strong>Except <code class="docutils literal notranslate"><span class="pre">redact()</span></code> on a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store</strong>, which runs in threads on every interpreter, whatever this variable says. The redaction worker writes redacted frames back to the store, and a process cannot share an in-memory database. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> says so with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> that names this variable, once per <code class="docutils literal notranslate"><span class="pre">redact()</span></code> call. The pass is correct. The variable is the one thing about the pass that did not apply, and the variable still applies to every other parallel pass in the process.</p>
+</section>
+<section id="which-levers-win">
+<h2>Which levers win<a class="headerlink" href="#which-levers-win" title="Link to this heading">#</a></h2>
+<p>The three threads-or-processes levers have a fixed order:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code> beats both force variables and always means processes (see <a class="reference internal" href="#isocenter-max-tasks-per-child"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></a>).</p></li>
+<li><p>Then <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code>, which <strong>wins</strong> when both force variables are set.</p></li>
+<li><p>Then <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES</span></code>.</p></li>
+<li><p>Then the free-threaded default.</p></li>
+</ol>
+</section>
+<section id="isocenter_show_progress">
+<span id="isocenter-show-progress"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_SHOW_PROGRESS</span></code><a class="headerlink" href="#isocenter_show_progress" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>Set to <code class="docutils literal notranslate"><span class="pre">0</span></code> (or <code class="docutils literal notranslate"><span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span></code>) to disable every progress bar that the library draws:</p>
+<ul class="simple">
+<li><p>the bars of the parallel passes (ingest, audit, pixel scan, redaction and export)</p></li>
+<li><p>the bars of <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, <code class="docutils literal notranslate"><span class="pre">release_memory()</span></code> (which every <code class="docutils literal notranslate"><span class="pre">export()</span></code> runs) and <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code></p></li>
+</ul>
+<p>This is useful for cleaner logs in CI/CD environments.</p>
+<p>This variable can only switch a bar off. An explicit <code class="docutils literal notranslate"><span class="pre">show_progress=False</span></code>, where a call takes one, is honoured whatever this variable says. <code class="docutils literal notranslate"><span class="pre">export(show_progress=False)</span></code> silences the memory-release bar too.</p>
+</section>
+<section id="isocenter_require_text_detector">
+<span id="isocenter-require-text-detector"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_TEXT_DETECTOR</span></code><a class="headerlink" href="#isocenter_require_text_detector" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Read by Isocenter’s own test suite, never by the package. Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> to make the real-model tests of <code class="docutils literal notranslate"><span class="pre">burned_in_text:</span> <span class="pre">{detector:</span> <span class="pre">db}</span></code> fail, rather than skip, when the text detector cannot run. The detector cannot run when the <code class="docutils literal notranslate"><span class="pre">textdetect</span></code> extra is not installed, or when the shipped model is not the pinned file. <code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> sets it on every job that is not free-threaded. So a CI install that silently lost OpenCV is a red test, not a skip that reads as a pass (#44’s shape, #1121). The variable stays <code class="docutils literal notranslate"><span class="pre">0</span></code> on the free-threaded build, where OpenCV publishes no wheel and the detector cannot run.</p>
+</section>
+<section id="isocenter_require_nlp_model">
+<span id="isocenter-require-nlp-model"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_NLP_MODEL</span></code><a class="headerlink" href="#isocenter_require_nlp_model" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Read by Isocenter’s own test suite, never by the package. The real-model tests of <code class="docutils literal notranslate"><span class="pre">SCRUB</span></code> target <code class="docutils literal notranslate"><span class="pre">orgs</span></code> and of <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> target <code class="docutils literal notranslate"><span class="pre">names</span></code> are in <code class="docutils literal notranslate"><span class="pre">tests/test_scrub_orgs_with_the_real_model.py</span></code>. Set this variable to <code class="docutils literal notranslate"><span class="pre">1</span></code> to make those tests fail, rather than skip, when spaCy or <code class="docutils literal notranslate"><span class="pre">en_core_web_sm</span></code> cannot load.</p>
+<p>On every job that is not free-threaded, <code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> installs the <code class="docutils literal notranslate"><span class="pre">nlp</span></code> extra, installs a model with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">spacy</span> <span class="pre">download</span> <span class="pre">en_core_web_sm</span></code>, and sets this variable. That command installs whichever model spaCy picks for the installed spaCy. So a CI install that silently lost the model is a red test, not a skip that reads as a pass (#44’s shape, #1130). The model is deliberately not pinned (owner ruling of 2026-10-16), so those tests assert properties, not figures. The variable stays <code class="docutils literal notranslate"><span class="pre">0</span></code> on the free-threaded build, where spaCy and thinc publish no wheel. A contributor without the model sees those tests skip.</p>
+</section>
+<section id="isocenter_worker_faulthandler">
+<span id="isocenter-worker-faulthandler"></span><h2><code class="docutils literal notranslate"><span class="pre">ISOCENTER_WORKER_FAULTHANDLER</span></code><a class="headerlink" href="#isocenter_worker_faulthandler" title="Link to this heading">#</a></h2>
+<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<p>Diagnostic. Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> to have every worker <em>process</em> arm <code class="docutils literal notranslate"><span class="pre">faulthandler.dump_traceback_later(240,</span> <span class="pre">exit=False)</span></code> at start. A worker that is still alive after 240 seconds then dumps the traceback of every one of its threads to stderr, and keeps running. The parent’s faulthandler cannot see into children. So this is how a stall <em>inside</em> a pool child becomes a stack trace instead of a silent hang. With the variable set, a worker’s exit is also bounded. SIGALRM ends a worker whose exit is not finished 15 seconds after the exit began. So a dump that never finishes cannot hold its pool’s shutdown (#844). Leave it off in production runs.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../ctp-import/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Import CTP rules</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../midi-b/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">MIDI-B benchmark</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-log-level"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_LEVEL</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-log-file"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_LOG_FILE</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-db-path"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DB_PATH</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-max-workers"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-chunksize"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_CHUNKSIZE</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-max-tasks-per-child"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-task-timeout"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-disable-gc"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_DISABLE_GC</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-force-threads"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-force-processes"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_PROCESSES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#which-levers-win">Which levers win</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-show-progress"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_SHOW_PROGRESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-require-text-detector"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_TEXT_DETECTOR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-require-nlp-model"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_REQUIRE_NLP_MODEL</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter-worker-faulthandler"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_WORKER_FAULTHANDLER</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/environment.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

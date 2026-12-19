@@ -1,0 +1,1005 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Analytics &amp; Reporting &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'analytics';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="What the export writes" href="../export-output/" />
+    <link rel="prev" title="Configuration Guide" href="../configuration/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Analytics &amp; Reporting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../export-output/">What the export writes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocr/">Burned-in text (OCR)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../waveforms/">Waveforms &amp; WFDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../codecs/">Codec support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ctp-import/">Import CTP rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../environment/">Environment Variables</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../guides/" class="nav-link">Guides</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Analytics &amp; Reporting</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="analytics-reporting">
+<h1>Analytics &amp; Reporting<a class="headerlink" href="#analytics-reporting" title="Link to this heading">#</a></h1>
+<p>Isocenter de-identifies data, and it also helps you understand your data. It includes built-in tools for compliance verification, cohort analysis, and data exploration.</p>
+<section id="compliance-reports">
+<h2>Compliance Reports<a class="headerlink" href="#compliance-reports" title="Link to this heading">#</a></h2>
+<p>For regulatory audits (HIPAA/GDPR), Isocenter can generate a formal <strong>Compliance Report</strong>. This one document summarizes the entire session and records your de-identification process.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Generate a Markdown report</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"compliance_report.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The report includes:</p>
+<ol class="arabic">
+<li><p><strong>Executive Summary</strong>: the grade (<code class="docutils literal notranslate"><span class="pre">PASS</span></code> / <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>), how many patients and instances the session holds, the privacy profile and de-identification method, and the pre-export boundary note described below. An <strong>Instances Written</strong> row (<code class="docutils literal notranslate"><span class="pre">191</span> <span class="pre">of</span> <span class="pre">192</span> <span class="pre">requested</span></code>) appears only when the last <code class="docutils literal notranslate"><span class="pre">export()</span></code> call in this session was an export that ran and was asked for at least one instance, in any format. The row describes that export alone. For a WFDB export it counts records written against the waveform instances asked for, those the pre-export scan withheld included (since 1.1, #783); a waveform with no samples is asked for and not written. An export that raised before it wrote, or that was asked for nothing, removes the row. A session that has not exported has no such row, and that includes a session on a reopened store.</p></li>
+<li><p><strong>Processing Audit</strong>: aggregated counts of actions taken (e.g., tags remediated, pixels redacted, export runs completed).</p></li>
+<li><p><strong>Data Loss &amp; Unscanned Content</strong>: 3.1 lists every element that was
+present in the source and is not in the exported data, named with its
+VR. 3.2 lists content that the PHI scan could not open: a private
+value whose bytes look like a sequence and do not parse as one. Its
+<strong>Disposition</strong> column is resolved against the object graph at report
+time:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">removed</span> <span class="pre">before</span> <span class="pre">export</span></code>: the private-tag sweep deleted the bytes.
+This grades <code class="docutils literal notranslate"><span class="pre">PASS</span></code>, exactly as a swept parseable sequence does.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">retained</span> <span class="pre">for</span> <span class="pre">export</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unresolved</span></code>: the instance’s UID changed after ingest, e.g. by
+<code class="docutils literal notranslate"><span class="pre">redact()</span></code>, so the row cannot be matched back.</p></li>
+</ul>
+<p>The latter two grade the session <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, with no scope
+test. A run that exports bytes it could not read does not get to
+call itself PASS. 3.3 lists remediations that were <strong>proposed and
+did not run</strong>, each with its reason:</p>
+<ul class="simple">
+<li><p>a finding whose entity could not be resolved against the live graph</p></li>
+<li><p>a target the action has no arm for</p></li>
+<li><p>a date with no PatientID to seed its shift</p></li>
+<li><p>a value that is not a date</p></li>
+<li><p>a remediation that raised (its value may be unchanged or partly
+written)</p></li>
+</ul>
+<p>The element each row names is still in the object graph and reached
+the exported files. So one row grades the session <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>,
+on the same argument that 3.2 makes. Unlike 3.1 and 3.2, 3.3 is
+omitted entirely from a run that declined nothing.</p>
+</li>
+<li><p><strong>Exceptions &amp; Errors</strong>: every <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> and <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> audit row, plus report-time checks (<code class="docutils literal notranslate"><span class="pre">COMPLIANCE_CHECK</span></code>, <code class="docutils literal notranslate"><span class="pre">AUDIT_DROP</span></code>). Any row here grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p>
+<ul class="simple">
+<li><p>An <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> means something requested failed: a file refused at ingest, an instance that failed to write.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> means that the run did what it should. But something about the source data could not be honoured or read, or was deliberately held back. Among them:</p>
+<ul>
+<li><p>a file declined because its SOP Instance UID is already held, or because its Study Instance UID belongs to a patient with a different Patient ID</p></li>
+<li><p>an instance <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> withheld because it still carries an identifier (it is not written, and nothing failed)</p></li>
+<li><p>an instance OCR could not read</p></li>
+<li><p>a store an older release de-identified, where what that release did cannot be vouched for</p></li>
+<li><p>a Photometric Interpretation the written transfer syntax does not admit, written as declared because correcting it would invent a claim</p></li>
+<li><p>an ambiguous value representation whose deciding attribute the source omits or contradicts:</p>
+<ul>
+<li><p>no Waveform Bits Allocated above a waveform element</p></li>
+<li><p>no LUT Descriptor in a LUT</p></li>
+<li><p>a value the Pixel Representation names cannot hold</p></li>
+<li><p>a value the unsigned default cannot hold where no Pixel Representation is declared</p></li>
+</ul>
+</li>
+<li><p>an Encapsulated Document instance (PDF, CDA, STL, OBJ or MTL) written without its Encapsulated Document <code class="docutils literal notranslate"><span class="pre">(0042,0011)</span></code>, which is Type 1 for those classes: one row per file, from <code class="docutils literal notranslate"><span class="pre">session.export()</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/946">#946</a>). Ingest does not hold a document over 65534 bytes, a rule can remove or empty it, and a source can carry none. A value-less REPLACE, as in <code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code>, writes its two-byte dummy only over a document the graph holds, so a document over that size is absent under every configuration.</p></li>
+<li><p>a WFDB record in which two signals would share a lead name. Each of those signals that got its name from the lead table is then written as its Code Value (<a class="reference internal" href="../waveforms/#lead-names"><span class="std std-ref">Lead names</span></a>).</p></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><p><strong>Validation &amp; Verification</strong>: the <strong>Grade Basis</strong> comes first. It lists every reason this run is not <code class="docutils literal notranslate"><span class="pre">PASS</span></code>, one line each, or it states that nothing costs the run its <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. Then the section gives:</p>
+<ul class="simple">
+<li><p>how many <code class="docutils literal notranslate"><span class="pre">REMEDIATION_*</span></code> rows the audit trail holds</p></li>
+<li><p>how many instances have no PHI scan at their current revision</p></li>
+<li><p><strong>PHI Status Policies</strong>: each policy that a current PHI status in the store was recorded under, with how many patients, studies and instances hold one, most instances first; then the policy in force. A store reopened under another configuration names the policy its statuses were recorded under, not the one in force (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/724">#724</a>).</p></li>
+<li><p>what each <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> call in this session read and could not read</p></li>
+<li><p>what each <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code></span></a> pass of <code class="docutils literal notranslate"><span class="pre">redact()</span></code> in this session read under its scope, left out of scope, found and redacted, reported or left to be withheld</p></li>
+<li><p>what each <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> under that policy read, left out of scope, found and withheld or wrote with a row</p></li>
+<li><p>how many images, and how many icons, were read with an inferred Planar Configuration (0028,0006)</p></li>
+<li><p>on a line of its own, how many were read as 0 over a declared Planar Configuration under a compressed syntax</p></li>
+<li><p>the configured method</p></li>
+</ul>
+<p>A scope that selected nothing costs no <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. A session that ran a <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> pass or an <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> read, and no <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code>, is not told that no OCR ran. The two Planar Configuration counts are each counted over the store, and each line appears only when any were. Neither count costs a <code class="docutils literal notranslate"><span class="pre">PASS</span></code>.</p>
+<p>When the grade surprises you, read the Grade Basis first. It names the section that holds the row. Every condition behind it is listed under <a class="reference internal" href="#how-the-grade-is-decided">How the grade is decided</a>.</p>
+</li>
+</ol>
+<p>A per-instance manifest is not part of the report. It is a separate document, written by <code class="docutils literal notranslate"><span class="pre">generate_manifest()</span></code>. See <a class="reference internal" href="#manifests">Manifests</a>.</p>
+<section id="how-the-grade-is-decided">
+<h3>How the grade is decided<a class="headerlink" href="#how-the-grade-is-decided" title="Link to this heading">#</a></h3>
+<p>Worked example: <a class="reference internal" href="../tutorials/deidentify-and-read-the-grade/"><span class="std std-doc">De-identify a cohort and read the grade</span></a>.</p>
+<p>The report grades a run <code class="docutils literal notranslate"><span class="pre">PASS</span></code> or <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. There is no <code class="docutils literal notranslate"><span class="pre">FAIL</span></code>. A failure that the run records costs it its <code class="docutils literal notranslate"><span class="pre">PASS</span></code> (condition 2). A failure that the run cannot record raises.</p>
+<p><strong>The grade is <code class="docutils literal notranslate"><span class="pre">PASS</span></code> exactly when none of the conditions below holds.</strong> Section 5’s <em>Grade Basis</em> lists each one that does, one line per condition, naming the section that holds the evidence. The grade and that list are computed from one list, so they cannot disagree.</p>
+<p>The conditions are read from the store’s audit log and from the store itself. The audit log holds everything any session ever recorded in this store, not only the session generating the report. A row, once written, stays. Only a new store starts clean.</p>
+<ol class="arabic">
+<li><p><strong>Nothing is attested.</strong> The audit log holds no rows at all. A clean ingest followed by <code class="docutils literal notranslate"><span class="pre">audit()</span></code> alone writes none, for example.</p></li>
+<li><p><strong>Something failed, or the source could not be honoured.</strong> Any <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> or <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, or a report-time check (section 4):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">COMPLIANCE_CHECK</span></code>: an instance stored with Burned In Annotation <code class="docutils literal notranslate"><span class="pre">YES</span></code>, or stored pixel descriptors that cannot describe its frame.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">AUDIT_DROP</span></code>: audit rows that failed to write.</p></li>
+</ul>
+</li>
+<li><p><strong>Graded data was lost.</strong> A <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row scoped <code class="docutils literal notranslate"><span class="pre">PRIVATE</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGNAL</span></code> (section 3.1). A <code class="docutils literal notranslate"><span class="pre">STANDARD</span></code> loss is listed but does not grade.</p></li>
+<li><p><strong>The PHI scan could not read something the export still carries.</strong> A <code class="docutils literal notranslate"><span class="pre">SCAN_GAP</span></code> row whose element is retained for export, or whose disposition cannot be resolved (section 3.2).</p></li>
+<li><p><strong>A remediation was proposed and did not run.</strong> A <code class="docutils literal notranslate"><span class="pre">REMEDIATION_DECLINED</span></code> row, including a proposal that raised (section 3.3).</p></li>
+<li><p><strong>A verb left no evidence.</strong> <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> or <code class="docutils literal notranslate"><span class="pre">redact()</span></code> ran in the session generating the report, and none of the rows it writes is in the audit log.</p></li>
+<li><p><strong>A finding raised under your policy was not acted on.</strong> This counts a patient, study or instance when both of these are true:</p>
+<ul class="simple">
+<li><p>its last PHI scan found a value that a rule acts on</p></li>
+<li><p>no <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> pass since that scan acted on the value</p></li>
+</ul>
+<p>The last PHI scan is <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, or the scan that <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> runs. The rule is one of the policy that the scan ran with. “Acted on” means the value was replaced, shifted or removed, or was already what the rule asks.</p>
+<p>A remediation that declined did not act. So its entity reads <code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code> after the pass, and counts here as well as under condition 5. An instance’s copy of a value that the export writes from its patient, study or series (Patient’s Name and ID, Study Date, the Study and Series Instance UIDs) is acted on by the owner’s finding. If no pass has acted on the owner’s finding, and a pass gets the instance’s finding without it, the instance reads <code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code> and counts here, with no row. The exception is an entity that was edited after its scan, when the pass changed nothing else on it: that entity reads <code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code>. This condition counts the entities that read <code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code> in <code class="docutils literal notranslate"><span class="pre">session.phi_status_summary()</span></code>, over the whole store. Section 5’s line gives the count per level. Series are never scanned and never counted. An entity edited after its scan reads <code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code>, and grades under condition 8 instead.</p>
+</li>
+<li><p><strong>A patient, study or instance was edited after its PHI status was recorded.</strong> Its content changed after a scan or a pass recorded its status, and no scan has read the change since. For an instance, that change is one of these:</p>
+<ul class="simple">
+<li><p>a change through its methods: <code class="docutils literal notranslate"><span class="pre">set_attr</span></code>, a sequence added, filled or cleared, <code class="docutils literal notranslate"><span class="pre">set_pixel_data</span></code></p></li>
+<li><p>an assignment of <code class="docutils literal notranslate"><span class="pre">instance.sop_instance_uid</span></code>, which also sets its <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code> element</p></li>
+<li><p>a change to an item nested in it, at any depth</p></li>
+<li><p>an assignment of <code class="docutils literal notranslate"><span class="pre">series.series_instance_uid</span></code>, which the export writes into it, or of <code class="docutils literal notranslate"><span class="pre">series.modality</span></code> or <code class="docutils literal notranslate"><span class="pre">series.equipment</span></code></p></li>
+</ul>
+<p>An assignment of <code class="docutils literal notranslate"><span class="pre">series.series_number</span></code> is not counted. The export writes each instance’s own Series Number, so an assignment of the series’ field changes no file. A series is counted through its instances, never by itself. The scan records nothing on a series, so no scan could ever clear a status that the series held by itself.</p>
+<p>For a patient or a study, that change is an assignment of a field that the export writes from it into every file beneath it, or that the scan reads on it. Those fields are <code class="docutils literal notranslate"><span class="pre">patient.patient_name</span></code>, <code class="docutils literal notranslate"><span class="pre">patient.patient_id</span></code>, <code class="docutils literal notranslate"><span class="pre">study.study_date</span></code> and <code class="docutils literal notranslate"><span class="pre">study.study_instance_uid</span></code>. An assignment of <code class="docutils literal notranslate"><span class="pre">study.study_time</span></code> is not counted, because the export writes each instance’s own Study Time and not the study’s field (#988).</p>
+<p>Such an entity reads <code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code>, and it grades until a scan reads it. <code class="docutils literal notranslate"><span class="pre">audit()</span></code> reads it, and the line goes. A save and a reopen keep it, because the store records the status that the edit left behind. An entity never scanned is not counted here. Condition 9 counts it.</p>
+<p>What the library itself writes after a scan is not counted either:</p>
+<ul class="simple">
+<li><p>A pass records its status after what it writes.</p></li>
+<li><p>Redaction carries the status it found. It writes the pixels, the new SOP Instance UID and its flags, but no attribute that a scan read.</p></li>
+<li><p>The reversible lock (<code class="docutils literal notranslate"><span class="pre">lock_identities</span></code>) also carries the status it found. Its token is not PHI.</p></li>
+</ul>
+<p>Each of them carries the status only when that status still applied, so an edit made before them is not hidden by them. That includes <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>. An entity edited after its scan and before the pass is still counted after the pass. The pass does not read the edit, so the pass keeps the status that the scan left, and does not stamp its own (#752). So <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, then <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, then <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> over that audit’s report settles a redacted instance as the documented order does. An edit made before the redaction is still counted after both.</p>
+<p>Assigning the value a field already holds is not an edit. A nested item’s own status is not counted. A write that goes around the entity – straight into <code class="docutils literal notranslate"><span class="pre">instance.attributes</span></code>, into a sequence’s <code class="docutils literal notranslate"><span class="pre">items</span></code> list, or <code class="docutils literal notranslate"><span class="pre">instance.pixel_array</span> <span class="pre">=</span> <span class="pre">...</span></code> – is not seen. Section 5’s line gives the count per level.</p>
+</li>
+<li><p><strong>A patient, study or instance was never scanned, in a store that holds a recorded PHI status.</strong> At least one patient, study or instance in the store holds a recorded status, and this one holds none, from a scan or from a pass. The usual way there is a file ingested after the store’s <code class="docutils literal notranslate"><span class="pre">audit()</span></code> or <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>.</p>
+<p>Until the next scan, the store holds such an entity as ingested, and an export writes it as the store holds it. Until then, nothing that your policy names has been looked for in it. For example, a late series of a study already passed gets its owners’ pseudonym, Patient ID, shifted Study Date and replaced Study Instance UID stamped on it. That series keeps every other value of the source, its Series and SOP Instance UIDs included. <code class="docutils literal notranslate"><span class="pre">audit()</span></code> reads the entity, and the line goes. What that scan finds then grades under condition 7 until a pass acts on it.</p>
+<p>This condition is counted over the whole store, as conditions 7 and 8 are. So it holds before any export, and for an export whose <code class="docutils literal notranslate"><span class="pre">subset</span></code> or <code class="docutils literal notranslate"><span class="pre">patient_ids</span></code> left the entity out. “Holds a recorded status” means a status of any value on any patient, study or instance, including one that an edit left stale (condition 8). The condition reads the statuses that the store holds, so a save and a reopen keep it. A store in which no status is recorded anywhere is not counted. See “Unscanned data does not grade in a store that holds no PHI status”, below.</p>
+<p>An entity is counted here or under condition 8, never under both. Condition 8 is a status that an edit left behind, and this condition is no status at all. A series and a nested item are never counted and never read, since no scan records a status on either. A patient that holds no studies is counted. The condition does not say that an entity with a status was scanned, because a pass over findings built by hand also records a status. Section 5’s line gives the count per level.</p>
+</li>
+</ol>
+<p><strong>What <code class="docutils literal notranslate"><span class="pre">PASS</span></code> does not mean.</strong> The grade is about what the run recorded doing, and what its own scan found and its own passes left. It does not say the exported data holds no identifiers:</p>
+<ul>
+<li><p><strong>Unscanned data does not grade in a store that holds no PHI status.</strong> This applies while no patient, study or instance in the store holds a recorded PHI status – <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> then <code class="docutils literal notranslate"><span class="pre">export()</span></code> with no <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, a format conversion for example. In that case, the run grades <code class="docutils literal notranslate"><span class="pre">PASS</span></code> if nothing else is recorded. An unscanned instance is the absence of a measurement, not a finding. That stops once the store holds a recorded status anywhere. From then on, each patient, study or instance that holds none costs the <code class="docutils literal notranslate"><span class="pre">PASS</span></code> (condition 9). So a file ingested after a pass grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> until <code class="docutils literal notranslate"><span class="pre">audit()</span></code> reads it, and the same file in a store nobody audited does not.</p>
+<p>Either way, section 5 says how many instances have no PHI scan at their current revision, and whether the Grade Basis counts them. So a <code class="docutils literal notranslate"><span class="pre">PASS</span></code> over data that no scan has read does not pass for a <code class="docutils literal notranslate"><span class="pre">PASS</span></code> over data that a scan cleared. The per-entity answer is <code class="docutils literal notranslate"><span class="pre">session.phi_status_summary()</span></code> and the manifest’s <code class="docutils literal notranslate"><span class="pre">anonymized</span></code>.</p>
+<p>An instance’s status speaks for the elements the instance holds. A tag the export writes from the patient, study or series (Patient’s Name and ID, Study Date, the Study and Series Instance UIDs) is spoken for by that owner’s status. An instance can read <code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code> beside a patient that reads <code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code>, and its file then carries the patient’s value. A file is marked, and a run grades <code class="docutils literal notranslate"><span class="pre">PASS</span></code>, only when the patient’s, the study’s and the instance’s statuses all read <code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code> or <code class="docutils literal notranslate"><span class="pre">CLEARED</span></code> (under one policy for the marker). So read an instance’s status with its owners’, as <code class="docutils literal notranslate"><span class="pre">anonymized</span></code> does.</p>
+</li>
+<li><p><strong>The scan finds what your policy names, plus Patient’s Name, Patient ID and Study Date, which it always checks.</strong> With <code class="docutils literal notranslate"><span class="pre">remove_private_tags</span></code> on, it also finds every private tag. An identifier anywhere else is not a finding, and the grade does not see it.</p></li>
+<li><p><strong>An edit made between <code class="docutils literal notranslate"><span class="pre">audit()</span></code> and <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code></strong> can be stamped <code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code> by the pass without any scan having read it. Such an edit then does not grade (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/752">#752</a>).</p></li>
+<li><p><strong>Burned-in pixel text is not graded.</strong> Text that <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> finds is counted in section 5 and costs no <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. An instance that <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> could not read does cost the <code class="docutils literal notranslate"><span class="pre">PASS</span></code> (condition 2). So does a stored Burned In Annotation <code class="docutils literal notranslate"><span class="pre">YES</span></code>, in any letter case (a <code class="docutils literal notranslate"><span class="pre">COMPLIANCE_CHECK</span></code> row). A zone that <code class="docutils literal notranslate"><span class="pre">redact()</span></code> applied writes Burned In Annotation <code class="docutils literal notranslate"><span class="pre">NO</span></code>, so a zone-redacted image no longer costs the <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. A zone applied only by <code class="docutils literal notranslate"><span class="pre">export()</span></code> leaves the attribute as the source had it, so the image still costs it. The check reads the store, not the files written, so it also counts a <code class="docutils literal notranslate"><span class="pre">YES</span></code> instance that an export’s <code class="docutils literal notranslate"><span class="pre">subset</span></code> left out.</p>
+<p>Under the <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code></span></a> policy, a <code class="docutils literal notranslate"><span class="pre">redact</span></code> pass that blanked text costs no <code class="docutils literal notranslate"><span class="pre">PASS</span></code> by itself. These <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> rows do cost it, under condition 2:</p>
+<ul class="simple">
+<li><p>text still found when a redacted image is read again</p></li>
+<li><p>an image the pass could not read</p></li>
+<li><p>an image the export withheld or wrote because the policy never checked it</p></li>
+<li><p>an image with text the export withheld (<code class="docutils literal notranslate"><span class="pre">withhold</span></code>, or <code class="docutils literal notranslate"><span class="pre">redact</span></code> before a redaction landed)</p></li>
+<li><p>an image with text the export wrote (<code class="docutils literal notranslate"><span class="pre">report</span></code>), besides the row the <code class="docutils literal notranslate"><span class="pre">report</span></code> pass writes for it</p></li>
+<li><p>under <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code>, an image its read found text on or could not read in full, written or withheld</p></li>
+</ul>
+<p>Under a narrowed <code class="docutils literal notranslate"><span class="pre">target</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1121">#1121</a>), the text found is only text of a named kind. Text left in place writes one <code class="docutils literal notranslate"><span class="pre">RISK</span></code> row per image, which is listed and does not grade. Text that OCR does not find is not graded at all.</p>
+</li>
+<li><p><strong>An inferred or overridden Planar Configuration is not graded.</strong> An image or icon whose source stated no Planar Configuration is read as 0, counted in section 5, and named per instance at INFO in the export’s log. It costs no <code class="docutils literal notranslate"><span class="pre">PASS</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1134">#1134</a>). The same is true of an image or icon that declared a value other than 0 under a compressed syntax whose stream fixes the layout. That one is counted on a line of its own (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1137">#1137</a>).</p></li>
+</ul>
+<p>The grade describes a run. Whether the result meets a protocol or a regulation is the data steward’s determination.</p>
+<p>The conditions are a 1.x promise. No 1.x release removes or narrows a condition, and a 1.x release may add one, with a CHANGELOG entry. The promise covers the conditions, not the direction a grade can move. A 1.x fix that stops writing a wrong row can move a run from <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> to <code class="docutils literal notranslate"><span class="pre">PASS</span></code>, and the CHANGELOG entry for that fix says so. The wording of the report and of each Grade Basis line is not part of that promise (<a class="reference internal" href="../api/stability/"><span class="std std-doc">API stability</span></a>).</p>
+<div class="note admonition">
+<p class="admonition-title">A <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row needs a person; a correction is not reported</p>
+<p>You will <strong>not</strong> find in section 4 that Isocenter corrected a descriptor of its own making. Such a correction is PixelRepresentation, BitsStored, Rows or Columns rewritten to match the pixels actually written. It can also be Encapsulated Document Length <code class="docutils literal notranslate"><span class="pre">(0042,0015)</span></code> rewritten to the length of the document written. Those corrections are exact, lose nothing, and say nothing about your data. So they are logged at <code class="docutils literal notranslate"><span class="pre">INFO</span></code>, and they are neither recorded in the audit log nor graded. The default console handler shows <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> and above, so they do not appear on screen either.</p>
+<p>Four more lines go out on that same <code class="docutils literal notranslate"><span class="pre">INFO</span></code> channel, with no row, and are not corrections of that kind:</p>
+<ul class="simple">
+<li><p>When a colour image or icon held no Planar Configuration in its source, the export says that it wrote the 0 that ingest inferred (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1134">#1134</a>).</p></li>
+<li><p>When a colour image or icon declared a value other than 0 under a compressed syntax whose stream fixes the layout, the export says that it read and wrote 0 (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1137">#1137</a>).</p></li>
+<li><p>When a file carries no Encapsulated Document <code class="docutils literal notranslate"><span class="pre">(0042,0011)</span></code>, its Encapsulated Document Length is not written, and the line says so. The Encapsulated Document is absent because a rule removed it, or because it was dropped at ingest with its own <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row.</p></li>
+<li><p>When the export writes a private value that this library’s own <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> would drop (over 65534 bytes, under a binary VR or <code class="docutils literal notranslate"><span class="pre">UN</span></code>), the line names the element. The file is written as asked, but a re-ingest here will lose that value with a <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row.</p></li>
+</ul>
+<p>To see these lines, attach a handler at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> to the <code class="docutils literal notranslate"><span class="pre">isocenter</span></code> logger.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, by contrast, needs a person to read it. Most <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> rows say something about the source dataset. Some say something about the run itself:</p>
+<ul class="simple">
+<li><p>statuses recorded under another policy</p></li>
+<li><p>a <code class="docutils literal notranslate"><span class="pre">patient_ids</span></code> that named a patient the session does not hold</p></li>
+<li><p>a <code class="docutils literal notranslate"><span class="pre">subset</span></code> that named a UID the session does not hold</p></li>
+<li><p>identity tokens that <code class="docutils literal notranslate"><span class="pre">discard_identity_tokens()</span></code> removed, because the key did not open them (since 1.1). The row holds counts only, and the identities those tokens held cannot be recovered</p></li>
+</ul>
+<p>Five grade reasons have no row anywhere else, so the Grade Basis is the only place they appear:</p>
+<ul class="simple">
+<li><p><strong>an empty audit trail</strong>: a clean ingest followed by <code class="docutils literal notranslate"><span class="pre">audit()</span></code> alone writes no row, and grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> because nothing the run did is attested.</p></li>
+<li><p><strong>a verb with no evidence</strong>: <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> or <code class="docutils literal notranslate"><span class="pre">redact()</span></code> did work, and none of the rows it writes reached the audit log.</p></li>
+<li><p><strong>findings nobody acted on</strong>: entities that the last PHI scan left <code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code> (condition 7 under <a class="reference internal" href="#how-the-grade-is-decided">How the grade is decided</a>).</p></li>
+<li><p><strong>entities edited after their scan</strong> (condition 8).</p></li>
+<li><p><strong>entities never scanned in a store that holds a recorded status</strong> (condition 9).</p></li>
+</ul>
+</div>
+<div class="warning admonition">
+<p class="admonition-title">Which losses move the Validation Status</p>
+<p>A dropped <strong>private</strong> (odd-group) element grades the session
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. It may be a vendor block that <code class="docutils literal notranslate"><span class="pre">remove_private_tags:</span> <span class="pre">false</span></code>
+was set specifically to keep (<a class="reference internal" href="../configuration/#the-65534-byte-limit"><span class="std std-ref">The 65534-byte limit</span></a>).
+Nobody outside the vendor can size or identify what went missing.</p>
+<p>A dropped <strong>standard</strong> element – a large Overlay Data plane
+<code class="docutils literal notranslate"><span class="pre">(60xx,3000)</span></code>, say – does not. Those come off ordinary images by the thousand.
+A grade that moved on them would read <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> for most
+cohorts, and would stop carrying information.</p>
+<p>Read the Data Loss section on its own terms either way. Its <strong>Scope</strong>
+column says which rows were graded: <code class="docutils literal notranslate"><span class="pre">PRIVATE</span></code> and <code class="docutils literal notranslate"><span class="pre">SIGNAL</span></code> rows are,
+and <code class="docutils literal notranslate"><span class="pre">STANDARD</span></code> rows are not. <code class="docutils literal notranslate"><span class="pre">unrecorded</span></code> means a row that an older
+release wrote, before the scope was recorded. <code class="docutils literal notranslate"><span class="pre">SIGNAL</span></code> is the
+standard-group loss that grades. It is acquired content that was in the
+source and is not in the export. That content is a discarded waveform multiplex group
+(see <a class="reference internal" href="../waveforms/"><span class="std std-doc">Waveforms</span></a>), or a nested icon image dropped because
+pixel data is redacted.</p>
+</div>
+<div class="warning admonition">
+<p class="admonition-title">Generate the report after <code class="docutils literal notranslate"><span class="pre">export()</span></code></p>
+<p><code class="docutils literal notranslate"><span class="pre">generate_report()</span></code> grades the audit log as it stands when you call
+it. Losses recorded at ingest are already in it. Losses recorded on
+the way <em>out</em> – an element that could not be encoded, a waveform
+with no samples – are written during <code class="docutils literal notranslate"><span class="pre">export()</span></code>. Call
+<code class="docutils literal notranslate"><span class="pre">generate_report()</span></code> <strong>after</strong> <code class="docutils literal notranslate"><span class="pre">export()</span></code>, or those losses cannot
+reach the Validation Status no matter what group they are in.</p>
+<p>A report generated before any export says so itself. When the
+audit trail holds no <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row, the Executive Summary carries a
+boundary note under the grade, and a warning is logged. The note
+states the boundary without moving the grade. (An audit-only session
+grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> anyway, for a different reason. <code class="docutils literal notranslate"><span class="pre">audit()</span></code>
+writes no audit row, and an empty trail attests nothing – see
+section 5’s Grade Basis.)</p>
+</div>
+<div class="tip admonition">
+<p class="admonition-title">Format</p>
+<p>The report is Markdown. <code class="docutils literal notranslate"><span class="pre">generate_report(output_path,</span> <span class="pre">format=&quot;markdown&quot;)</span></code> is the default and the only accepted spelling. Any other <code class="docutils literal notranslate"><span class="pre">format</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> naming it, and no file is written.</p>
+</div>
+<p>Each value in a report table is written on one line. A character that is not printable is written as its escape (<code class="docutils literal notranslate"><span class="pre">\x1b</span></code> for ESC), <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> as <code class="docutils literal notranslate"><span class="pre">&amp;amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> as <code class="docutils literal notranslate"><span class="pre">&amp;lt;</span></code>, and a <code class="docutils literal notranslate"><span class="pre">|</span></code> as <code class="docutils literal notranslate"><span class="pre">\|</span></code>, so a value cannot add a column, split a row or open HTML in a viewer. <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> is kept. Rows a 1.0.x store holds are written the same way (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1021">#1021</a>). Section 5’s Methodology line writes the De-ID Method as the HTML manifest writes a value: <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> is <code class="docutils literal notranslate"><span class="pre">&amp;gt;</span></code> there too, and a quote is <code class="docutils literal notranslate"><span class="pre">&amp;#x27;</span></code>, so <code class="docutils literal notranslate"><span class="pre">Profile</span> <span class="pre">'basic&#64;2026c'</span></code> is written <code class="docutils literal notranslate"><span class="pre">Profile</span> <span class="pre">&amp;#x27;basic&#64;2026c&amp;#x27;</span></code>.</p>
+</section>
+</section>
+<section id="manifests">
+<h2>Manifests<a class="headerlink" href="#manifests" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">generate_manifest(output_path,</span> <span class="pre">format=&quot;html&quot;)</span></code> writes one row per instance the session holds: every instance in <code class="docutils literal notranslate"><span class="pre">session.store</span></code>, whatever an export selected. <code class="docutils literal notranslate"><span class="pre">format</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;html&quot;</span></code> (the default) or <code class="docutils literal notranslate"><span class="pre">&quot;json&quot;</span></code>, exactly. Any other spelling, a case variant included, raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and writes no file.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">generate_manifest</span><span class="p">(</span><span class="s2">"manifest.html"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_manifest</span><span class="p">(</span><span class="s2">"manifest.json"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Each row holds these values:</p>
+<ul class="simple">
+<li><p>the instance’s Patient ID</p></li>
+<li><p>its Study, Series and SOP Instance UIDs</p></li>
+<li><p>its modality</p></li>
+<li><p>the manufacturer and model name of its series’ equipment</p></li>
+<li><p>the path of the file it was ingested from</p></li>
+</ul>
+<p>The values are the session’s, as they stand when the manifest is written:</p>
+<ul class="simple">
+<li><p><strong>After <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code></strong>, the Patient ID is the replacement and the UIDs are the replacement UIDs, next to the source file path. The manifest is then a crosswalk from each source file to the identifiers its export carries. Keep it with the store, not with an export.</p></li>
+<li><p><strong>A subject whose files carried no Patient ID</strong> is listed under its key. That key is the value that <code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> shows in its <code class="docutils literal notranslate"><span class="pre">PatientID</span></code> column: <code class="docutils literal notranslate"><span class="pre">\no-patient-id\</span></code> followed by the subject’s <em>source</em> Study Instance UID. No export writes that key.</p></li>
+<li><p><strong>The file path</strong> is the path as <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> walked it, so it is relative when the directory you passed was relative. It is still that path after <code class="docutils literal notranslate"><span class="pre">redact()</span></code> changes an instance’s pixels. The instance then no longer matches its source file, but the manifest names the file that the instance was read from. The store keeps that path, so it survives a reopen. An instance with no source file (one built in code) has <code class="docutils literal notranslate"><span class="pre">null</span></code> in JSON and an empty cell in HTML.</p></li>
+</ul>
+<p>The <strong>HTML</strong> manifest is one page. It holds the store file’s name, when the manifest was generated, the number of instances, and a table. The table has the columns Patient ID, Study UID, Series UID, Modality, Manufacturer, Model, SOP Instance UID, File Path, PHI Policy Base and PHI Policy. It has no column for <code class="docutils literal notranslate"><span class="pre">anonymized</span></code>. Every value is written with each character that is not printable as its escape (<code class="docutils literal notranslate"><span class="pre">\x1b</span></code> for ESC), and then HTML-escaped: <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> is <code class="docutils literal notranslate"><span class="pre">&amp;lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> is <code class="docutils literal notranslate"><span class="pre">&amp;gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> is <code class="docutils literal notranslate"><span class="pre">&amp;amp;</span></code>. So a Patient ID of <code class="docutils literal notranslate"><span class="pre">&lt;i&gt;PAT&lt;/i&gt;</span></code> shows as that text, not in italics (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1021">#1021</a>). The JSON manifest writes each value as JSON does.</p>
+<p>The <strong>JSON</strong> manifest is one object. The example below was written into a store named <code class="docutils literal notranslate"><span class="pre">my_project.db</span></code>, after <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, <code class="docutils literal notranslate"><span class="pre">audit()</span></code>, <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> and <code class="docutils literal notranslate"><span class="pre">export()</span></code>. Its input was pydicom’s <code class="docutils literal notranslate"><span class="pre">CT_small.dcm</span></code>, and a copy of its <code class="docutils literal notranslate"><span class="pre">MR_small.dcm</span></code> with the Patient ID deleted:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"generated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-09-23T21:03:55.218090"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"project_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_project.db"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"total_files"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"patient_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ANON_28e5c87cd169c80d0dd05bfb"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"study_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.297990125461744647168780076193196812719"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"series_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.188531152787603764149085731129800765062"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sop_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.102433379052112046212620522432915392421"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"file_path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"input/CT_small.dcm"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"modality"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CT"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"manufacturer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GE MEDICAL SYSTEMS"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"model_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"RHAPSODE"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"anonymized"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"phi_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v1:06c81b4c10c4d469ec7de09a430f89bb0a63f2d72dcedbd25b3cfb82f9d16a90"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"phi_policy_base"</span><span class="p">:</span><span class="w"> </span><span class="s2">"floor over basic@2026c"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"patient_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\\no-patient-id\\1.3.6.1.4.1.5962.1.2.4.20040826185059.5457"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"study_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.276106521748935728200388598927172523634"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"series_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.163640163259226614858004570992412354281"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sop_instance_uid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.25.261339294768423179199607825024297936589"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"file_path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"input/MR_noid.dcm"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"modality"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MR"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"manufacturer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"TOSHIBA_MEC"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"model_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MRT50H1"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"anonymized"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"phi_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v1:06c81b4c10c4d469ec7de09a430f89bb0a63f2d72dcedbd25b3cfb82f9d16a90"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"phi_policy_base"</span><span class="p">:</span><span class="w"> </span><span class="s2">"floor over basic@2026c"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The pseudonym and the replacement UIDs come from the store’s project secret, so another store gives other values.</p>
+<p><code class="docutils literal notranslate"><span class="pre">generated_at</span></code> is local time with no UTC offset, <code class="docutils literal notranslate"><span class="pre">project_name</span></code> is the store file’s name, and <code class="docutils literal notranslate"><span class="pre">total_files</span></code> is the number of items. The manifest carries no file sizes.</p>
+<p>An item’s <strong><code class="docutils literal notranslate"><span class="pre">anonymized</span></code></strong> is <code class="docutils literal notranslate"><span class="pre">true</span></code> when two things are true. First, the last tag-policy PHI scan left no identifier unremediated on the instance’s patient, its study or the instance itself. Second, none of the three has been edited since that scan. It is <code class="docutils literal notranslate"><span class="pre">false</span></code> in each of these cases:</p>
+<ul class="simple">
+<li><p>the scan never ran on one of the three</p></li>
+<li><p>one of them was edited after the scan</p></li>
+<li><p>a remediation on one of them was declined in its last pass</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">anonymized</span></code> does not mean “<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> ran”: a file the scan found clean reads <code class="docutils literal notranslate"><span class="pre">true</span></code> after <code class="docutils literal notranslate"><span class="pre">audit()</span></code> alone. It says nothing about burned-in text in the pixels, which the tag scan does not read. The series is not consulted, because the scan records no status on a series. <code class="docutils literal notranslate"><span class="pre">session.phi_status_summary()</span></code> gives the same statuses as counts.</p>
+<p>An item’s <strong><code class="docutils literal notranslate"><span class="pre">phi_policy</span></code></strong> and <strong><code class="docutils literal notranslate"><span class="pre">phi_policy_base</span></code></strong> name the policy that the current PHI statuses of the instance’s patient, its study and the instance itself were all recorded under: the fingerprint (<code class="docutils literal notranslate"><span class="pre">&quot;v1:&quot;</span></code> and 64 hex digits) and the base a person reads (<code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code>, <code class="docutils literal notranslate"><span class="pre">floor</span> <span class="pre">over</span> <span class="pre">basic&#64;2026c</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or an external profile’s path). This is the policy the last scan ran under, which is not always the policy in force: a store scanned under one configuration and reopened under another names the first. Both are <code class="docutils literal notranslate"><span class="pre">null</span></code> (empty cells in HTML) when any of the three holds no current status, or the three were recorded under different policies (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/724">#724</a>). Since 1.1.</p>
+<p><code class="docutils literal notranslate"><span class="pre">generate_manifest()</span></code> and its two formats are frozen at 1.0. The JSON keys, the meaning of <code class="docutils literal notranslate"><span class="pre">anonymized</span></code> and the HTML layout are documented but internal. They may change in a minor 1.x release, never in a patch release. The minor release says so in a <code class="docutils literal notranslate"><span class="pre">Breaking</span></code> CHANGELOG entry (<a class="reference internal" href="../api/stability/#renames-and-removals-after-1-0"><span class="std std-ref">API stability</span></a>).</p>
+</section>
+<hr class="docutils" />
+<section id="cohort-analysis-eda">
+<h2>Cohort Analysis (EDA)<a class="headerlink" href="#cohort-analysis-eda" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> returns the cohort as a pandas DataFrame, one row per instance, for analysis with pandas, Jupyter or a BI tool. It reads the session’s in-memory graph and writes nothing.</p>
+<section id="1-load-into-pandas">
+<span id="load-into-pandas"></span><h3>1. Load into pandas<a class="headerlink" href="#1-load-into-pandas" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># expand_metadata=True adds one column per DICOM attribute</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get_cohort_report</span><span class="p">(</span><span class="n">expand_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Inspect the data</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Modality'</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">())</span>
+</pre></div>
+</div>
+<p><strong>How the columns are named.</strong> The base columns are keywords: <code class="docutils literal notranslate"><span class="pre">PatientID</span></code>, <code class="docutils literal notranslate"><span class="pre">PatientName</span></code>, <code class="docutils literal notranslate"><span class="pre">StudyInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">StudyDate</span></code>, <code class="docutils literal notranslate"><span class="pre">SeriesInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">Modality</span></code>, <code class="docutils literal notranslate"><span class="pre">SOPInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">Manufacturer</span></code>, <code class="docutils literal notranslate"><span class="pre">Model</span></code> and <code class="docutils literal notranslate"><span class="pre">DeviceSerial</span></code>. The columns that <code class="docutils literal notranslate"><span class="pre">expand_metadata=True</span></code> adds are lowercase <code class="docutils literal notranslate"><span class="pre">gggg,eeee</span></code> tag keys. Slice Thickness is <code class="docutils literal notranslate"><span class="pre">df[&quot;0018,0050&quot;]</span></code>, not <code class="docutils literal notranslate"><span class="pre">df[&quot;SliceThickness&quot;]</span></code>. The values are the session’s as they stand, so before <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> the frame holds the original identifiers.</p>
+</section>
+<section id="2-write-to-csv-or-parquet">
+<span id="write-to-csv-or-parquet"></span><h3>2. Write to CSV or Parquet<a class="headerlink" href="#2-write-to-csv-or-parquet" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">export_dataframe()</span></code> builds the same frame as <code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code>, writes it to a file and returns it. It takes the same <code class="docutils literal notranslate"><span class="pre">expand_metadata</span></code> argument, also <code class="docutils literal notranslate"><span class="pre">False</span></code> by default, so pass <code class="docutils literal notranslate"><span class="pre">expand_metadata=True</span></code> for the tag columns. Either format holds the expanded frame. The format follows the extension: Parquet for <code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, CSV for anything else.</p>
+<p>In Parquet, a multi-valued tag such as Image Type is a list column when its values are uniform. Uniform means that every value present is a list whose elements are all of one kind (all text, all numbers, all dates, and so on). A column that is not uniform is written as text, each value as the CSV writes it. Two examples are a tag that is single-valued in one file and multi-valued in another, and a tag that is text in one file and a number in another. Missing values are null in both formats, never the text <code class="docutils literal notranslate"><span class="pre">nan</span></code>, and every other column keeps its type.</p>
+<p>The path is required. If you call <code class="docutils literal notranslate"><span class="pre">export_dataframe()</span></code> before <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, the file holds the original identifiers. So name a place where PHI may live, or use <code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> when you only want the frame. A call with no path raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> and writes nothing.</p>
+<p>For large cohorts (100k+ images), Parquet is smaller and faster to read, and BI tools (PowerBI, Tableau, Apache Spark) read it directly.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Export the full cohort's base columns to Parquet</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export_dataframe</span><span class="p">(</span><span class="s2">"cohort_inventory.parquet"</span><span class="p">)</span>
+
+<span class="c1"># Every tag column too, as CSV</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export_dataframe</span><span class="p">(</span><span class="s2">"cohort_full.csv"</span><span class="p">,</span> <span class="n">expand_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Or just part of it</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export_dataframe</span><span class="p">(</span><span class="s2">"arm_a.parquet"</span><span class="p">,</span> <span class="n">patient_ids</span><span class="o">=</span><span class="p">[</span><span class="s2">"P001"</span><span class="p">,</span> <span class="s2">"P002"</span><span class="p">])</span>
+</pre></div>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="query-based-export">
+<h2>Query-Based Export<a class="headerlink" href="#query-based-export" title="Link to this heading">#</a></h2>
+<p>Instead of exporting the entire session, you can pass <code class="docutils literal notranslate"><span class="pre">export()</span></code> a subset: a filtered cohort DataFrame, or a list of IDs and UIDs.</p>
+<p>Worked example: <a class="reference internal" href="../tutorials/select-part-of-a-cohort/"><span class="std std-doc">Select part of a cohort</span></a>.</p>
+<section id="use-case-export-only-thick-slice-cts">
+<h3>Use Case: “Export only thick-slice CTs”<a class="headerlink" href="#use-case-export-only-thick-slice-cts" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 1. Get the inventory</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get_cohort_report</span><span class="p">(</span><span class="n">expand_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># 2. Define your criteria (Standard Pandas syntax)</span>
+<span class="c1"># e.g., Keep only CT scans with Slice Thickness (0018,0050) &gt; 2.5 mm</span>
+<span class="n">subset</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span>
+    <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Modality'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'CT'</span><span class="p">)</span> <span class="o">&amp;</span>
+    <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'0018,0050'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Filtering: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">subset</span><span class="p">)</span><span class="si">}</span><span class="s2"> instances."</span><span class="p">)</span>
+
+<span class="c1"># 3. Feed the subset back into the exporter</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export_thick_cts"</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="n">subset</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="use-case-export-a-list-of-series">
+<h3>Use Case: “Export a list of series”<a class="headerlink" href="#use-case-export-a-list-of-series" title="Link to this heading">#</a></h3>
+<p>You can also filter by a list of identifiers if you have an external manifest.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Filter by Series Instance UIDs</span>
+<span class="n">target_series</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"1.2.840..."</span><span class="p">,</span> <span class="s2">"1.2.840..."</span><span class="p">]</span>
+
+<span class="c1"># Filter the dataframe</span>
+<span class="n">subset</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'SeriesInstanceUID'</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">target_series</span><span class="p">)]</span>
+
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export_selected_series"</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="n">subset</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">subset</span></code> also takes the UIDs themselves, as any iterable – a list, a
+tuple, a set – at any level: Patient ID, Study, Series or SOP Instance
+UID. A UID that names nothing in the session is not silently dropped.
+The export writes what the rest selects, and one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> audit row
+counts the UIDs that name nothing, by position. So the report grades
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export_selected_series"</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="n">target_series</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../configuration/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Configuration Guide</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../export-output/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">What the export writes</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compliance-reports">Compliance Reports</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#how-the-grade-is-decided">How the grade is decided</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#manifests">Manifests</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cohort-analysis-eda">Cohort Analysis (EDA)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#load-into-pandas">1. Load into pandas</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#write-to-csv-or-parquet">2. Write to CSV or Parquet</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#query-based-export">Query-Based Export</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-case-export-only-thick-slice-cts">Use Case: “Export only thick-slice CTs”</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-case-export-a-list-of-series">Use Case: “Export a list of series”</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/analytics.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

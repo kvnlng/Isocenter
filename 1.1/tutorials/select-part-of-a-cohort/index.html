@@ -1,0 +1,932 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Select part of a cohort &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/select-part-of-a-cohort';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Reversible anonymization: keep a way back" href="../reversible-anonymization/" />
+    <link rel="prev" title="De-identify a cohort and read the grade" href="../deidentify-and-read-the-grade/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../deidentify-and-read-the-grade/">De-identify a cohort and read the grade</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Select part of a cohort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reversible-anonymization/">Reversible anonymization: keep a way back</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../redact-burned-in-pixels/">Redact burned-in text for one machine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../write-an-exporter/">Write your own export format</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../physionet-challenge-ecgs/">Prepare your own ECGs for a PhysioNet Challenge</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../" class="nav-link">Tutorials</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Select part of a cohort</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="select-part-of-a-cohort">
+<h1>Select part of a cohort<a class="headerlink" href="#select-part-of-a-cohort" title="Link to this heading">#</a></h1>
+<!-- tutorial: inputs=CT_small.dcm,MR_small.dcm,rtdose.dcm -->
+<p>You rarely share everything you ingested. One recipient gets the
+images, another gets one patient. Two questions come with that. <strong>How do
+you export only the patients or series you chose?</strong> And <strong>how do you
+know when you asked for something that the session does not hold?</strong> This
+tutorial answers both over the same three files as
+<a class="reference internal" href="../deidentify-and-read-the-grade/"><span class="std std-doc">the first tutorial</span></a>, in a folder of
+their own.</p>
+<div class="tip admonition">
+<p class="admonition-title">Run it yourself</p>
+<p>Every Python block on this page runs, in order, as part of
+Isocenter’s test suite, and every output shown is checked.</p>
+<ul class="simple">
+<li><p><strong>Start in a new, empty folder.</strong> Each tutorial creates its own
+<code class="docutils literal notranslate"><span class="pre">tutorial.db</span></code> and export folders, and running one in another
+tutorial’s folder changes what it prints. The first block below
+copies the input files from pydicom into <code class="docutils literal notranslate"><span class="pre">input/</span></code>.</p></li>
+<li><p>Paste the blocks into a Python prompt or a notebook. In a <code class="docutils literal notranslate"><span class="pre">.py</span></code>
+script, put them under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code>
+(<a class="reference internal" href="../../quickstart/#initialize-a-session"><span class="std std-ref">why</span></a>).</p></li>
+<li><p>In a block with <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>, type what follows each <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>. The lines
+under it are what Python prints. A <code class="docutils literal notranslate"><span class="pre">...</span></code> inside a printed value
+stands for a part that differs on every run, such as a pseudonym or
+a UID.</p></li>
+<li><p>The session also prints progress bars, status lines and <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>
+lines as it works. They are not shown here.
+<code class="docutils literal notranslate"><span class="pre">ISOCENTER_SHOW_PROGRESS=0</span></code> turns the bars off.</p></li>
+</ul>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pydicom.data</span>
+
+<span class="n">Path</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"CT_small.dcm"</span><span class="p">,</span> <span class="s2">"MR_small.dcm"</span><span class="p">,</span> <span class="s2">"rtdose.dcm"</span><span class="p">]:</span>
+    <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_testdata_file</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="s2">"input"</span><span class="p">)</span>
+</pre></div>
+</div>
+<section id="1-look-at-the-cohort">
+<span id="look-at-the-cohort"></span><h2>1. Look at the cohort<a class="headerlink" href="#1-look-at-the-cohort" title="Link to this heading">#</a></h2>
+<p>Ingest the three files. Each is one patient: a CT, an MR and an RT dose
+grid.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
+
+<span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"tutorial.db"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span>
+<span class="n">early</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get_cohort_report</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> returns a pandas DataFrame with one row per
+instance: its patient, study, series and instance, and a few columns you
+can select on.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">early</span><span class="p">[[</span><span class="s2">"PatientID"</span><span class="p">,</span> <span class="s2">"Modality"</span><span class="p">]]</span>
+<span class="go">  PatientID Modality</span>
+<span class="go">0      1CT1       CT</span>
+<span class="go">1      4MR1       MR</span>
+<span class="go">2   id11111   RTDOSE</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">early</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+<span class="go">['PatientID', 'PatientName', 'StudyInstanceUID', 'StudyDate', 'SeriesInstanceUID', 'Modality', 'SOPInstanceUID', 'Manufacturer', 'Model', 'DeviceSerial']</span>
+</pre></div>
+</div>
+<p>These are still the source values. That matters later: this report was
+taken before anything was de-identified.</p>
+</section>
+<section id="2-choose-rows-with-a-pandas-query">
+<span id="choose-rows-with-a-pandas-query"></span><h2>2. Choose rows with a pandas query<a class="headerlink" href="#2-choose-rows-with-a-pandas-query" title="Link to this heading">#</a></h2>
+<p>The report is an ordinary DataFrame, so you choose with ordinary pandas.
+This recipient gets the images and not the dose grid:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">images</span> <span class="o">=</span> <span class="n">early</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Modality in ['CT', 'MR']"</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">images</span><span class="p">[[</span><span class="s2">"PatientID"</span><span class="p">,</span> <span class="s2">"Modality"</span><span class="p">]]</span>
+<span class="go">  PatientID Modality</span>
+<span class="go">0      1CT1       CT</span>
+<span class="go">1      4MR1       MR</span>
+</pre></div>
+</div>
+<p>If the column you want to select on is not among the ten above, use
+<code class="docutils literal notranslate"><span class="pre">get_cohort_report(expand_metadata=True)</span></code>. It adds a column for every
+attribute in the files.</p>
+</section>
+<section id="3-de-identify-then-export-the-selection">
+<span id="de-identify-then-export-the-selection"></span><h2>3. De-identify, then export the selection<a class="headerlink" href="#3-de-identify-then-export-the-selection" title="Link to this heading">#</a></h2>
+<p>On this page, nothing leaves before it is de-identified. No configuration
+is loaded here. So <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> applies the session’s default policy.
+The first tutorial shows how to write your own. With no argument,
+<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> audits and then acts on every finding.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Now pass the rows you chose as <code class="docutils literal notranslate"><span class="pre">subset=</span></code>. <code class="docutils literal notranslate"><span class="pre">rtdose.dcm</span></code> stores 32-bit
+dose values. Isocenter’s JPEG 2000 encoder cannot write them exactly. So
+with compression on, that one instance would be written uncompressed,
+with an INFO note (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/771">#771</a>).
+Every export on this page uses <code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>. So every file it
+writes is in the same transfer syntax.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-images"</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="n">images</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-images.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Two small helpers read the result. <code class="docutils literal notranslate"><span class="pre">exported</span></code> opens every file an export
+wrote, keyed by modality. <code class="docutils literal notranslate"><span class="pre">grade_line</span></code> prints the line of the report
+that holds its grade, as in the first tutorial:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pydicom</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">exported</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Each exported file, keyed by its modality."""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">ds</span><span class="o">.</span><span class="n">Modality</span><span class="p">:</span> <span class="n">ds</span> <span class="k">for</span> <span class="n">ds</span> <span class="ow">in</span>
+            <span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">dcmread</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.dcm"</span><span class="p">))}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">grade_line</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">report_file</span>
+                    <span class="k">if</span> <span class="s2">"Validation Status"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">exported</span><span class="p">(</span><span class="s2">"export-images"</span><span class="p">))</span>
+<span class="go">['CT', 'MR']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-images.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
+</pre></div>
+</div>
+<p>The CT and the MR were written. The dose grid was not.</p>
+<p><strong>Why a report from before <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> still selects.</strong> A DataFrame is
+read by the most precise of four columns it carries: <code class="docutils literal notranslate"><span class="pre">SOPInstanceUID</span></code>,
+then <code class="docutils literal notranslate"><span class="pre">SeriesInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">StudyInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">PatientID</span></code>. <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>
+replaced every one of those UIDs in the graph, so the exported CT no
+longer carries the UID the report shows:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span> <span class="o">=</span> <span class="n">exported</span><span class="p">(</span><span class="s2">"export-images"</span><span class="p">)[</span><span class="s2">"CT"</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">SOPInstanceUID</span> <span class="o">==</span> <span class="n">images</span><span class="o">.</span><span class="n">SOPInstanceUID</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="go">False</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">SOPInstanceUID</span>
+<span class="go">'2.25...'</span>
+</pre></div>
+</div>
+<p>The session remembers each instance’s source UIDs, so a Study, Series or
+SOP Instance UID taken before <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> still names its entity. A
+<strong>Patient ID does not</strong>, as section 5 shows.</p>
+</section>
+<section id="4-select-patients-by-id">
+<span id="select-patients-by-id"></span><h2>4. Select patients by ID<a class="headerlink" href="#4-select-patients-by-id" title="Link to this heading">#</a></h2>
+<p>To export whole patients, pass <code class="docutils literal notranslate"><span class="pre">patient_ids=</span></code>. After <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> a
+patient’s ID is its replacement, so read the IDs from a report taken
+now, not from <code class="docutils literal notranslate"><span class="pre">early</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">now</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get_cohort_report</span><span class="p">()</span>
+<span class="n">dose_patient</span> <span class="o">=</span> <span class="n">now</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Modality == 'RTDOSE'"</span><span class="p">)</span><span class="o">.</span><span class="n">PatientID</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">all</span><span class="p">(</span><span class="n">pid</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"ANON_"</span><span class="p">)</span> <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">now</span><span class="o">.</span><span class="n">PatientID</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">dose_patient</span><span class="p">)</span>
+<span class="go">1</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-dose"</span><span class="p">,</span> <span class="n">patient_ids</span><span class="o">=</span><span class="n">dose_patient</span><span class="p">,</span>
+               <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-dose.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">exported</span><span class="p">(</span><span class="s2">"export-dose"</span><span class="p">))</span>
+<span class="go">['RTDOSE']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-dose.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">patient_ids</span></code> takes a list, or any other iterable, of Patient IDs. Each
+ID must match exactly. A bare string is refused with a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>,
+because a string is itself an iterable of characters. Write
+<code class="docutils literal notranslate"><span class="pre">patient_ids=[&quot;ANON_...&quot;]</span></code>, not <code class="docutils literal notranslate"><span class="pre">patient_ids=&quot;ANON_...&quot;</span></code>.</p>
+</section>
+<section id="5-check-a-list-before-you-export-it">
+<span id="check-a-list-before-you-export-it"></span><h2>5. Check a list before you export it<a class="headerlink" href="#5-check-a-list-before-you-export-it" title="Link to this heading">#</a></h2>
+<p>A Patient ID that no patient holds selects nothing. Isocenter never
+drops it silently: it is <strong>counted</strong>, by its position in your list, and
+never named. The common way to get one after <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> is not a typo.
+It is a list built from a report taken earlier, which holds the source
+IDs:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">source_ids</span> <span class="o">=</span> <span class="n">early</span><span class="o">.</span><span class="n">PatientID</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="n">check</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get_cohort_report</span><span class="p">(</span><span class="n">patient_ids</span><span class="o">=</span><span class="n">source_ids</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">source_ids</span>
+<span class="go">['1CT1', '4MR1', 'id11111']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">check</span><span class="p">)</span>
+<span class="go">0</span>
+</pre></div>
+</div>
+<p>No row came back. The call also logged one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> line. The line says
+that no patient matches 3 of the 3 IDs given. It also says that after
+<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, a patient is selected by its replacement Patient ID. The
+same holds for <code class="docutils literal notranslate"><span class="pre">subset=</span></code> with a frame that has only a <code class="docutils literal notranslate"><span class="pre">PatientID</span></code> column.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> is a read. It logs the count and writes nothing to
+the store. So it is the place to try a list. <code class="docutils literal notranslate"><span class="pre">export()</span></code> counts in the
+same way. It also writes a row into the store’s audit log, as the next
+section shows.</p>
+</section>
+<section id="6-export-with-a-mistyped-id-and-read-the-grade">
+<span id="export-with-a-mistyped-id-and-read-the-grade"></span><h2>6. Export with a mistyped ID, and read the grade<a class="headerlink" href="#6-export-with-a-mistyped-id-and-read-the-grade" title="Link to this heading">#</a></h2>
+<p>The steps above ended at <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. This one will not. A row stays in the
+store for good once it is written. So this page keeps its one mistake for
+last.</p>
+<p>Say your list holds the dose patient’s ID and a second ID with a typo in it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">wanted</span> <span class="o">=</span> <span class="n">dose_patient</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"ANON_TYPO"</span><span class="p">]</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-typo"</span><span class="p">,</span> <span class="n">patient_ids</span><span class="o">=</span><span class="n">wanted</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-typo.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The patient that matched is exported as usual. The one that did not is
+counted, and the report says a person has to look:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">exported</span><span class="p">(</span><span class="s2">"export-typo"</span><span class="p">))</span>
+<span class="go">['RTDOSE']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-typo.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **REVIEW_REQUIRED** |</span>
+</pre></div>
+</div>
+<p>The reason is in section 4 of the report, <strong>Exceptions &amp; Errors</strong>. This
+helper counts the rows there and prints the details of each:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">exceptions</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">report_file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+    <span class="n">section</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"## 4. Exceptions &amp; Errors"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">## "</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">" | "</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">" |"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">section</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"| 20"</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="s2">"row(s)"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">exceptions</span><span class="p">(</span><span class="s2">"report-typo.md"</span><span class="p">)</span>
+<span class="go">1 row(s)</span>
+<span class="go">DICOM export to export-typo: patient_ids: no patient in the session matches 1 of the 2 ids given (position 2, in the order given); it selects nothing. After anonymize(), a patient is selected by its replacement Patient ID.</span>
+</pre></div>
+</div>
+<p>Position 2 is <code class="docutils literal notranslate"><span class="pre">&quot;ANON_TYPO&quot;</span></code>. The row names the export folder and the
+position, never the value. The reason is that an ID in a list you pass
+may be a source identifier.</p>
+<div class="note admonition">
+<p class="admonition-title">These helpers read the report’s layout, which can change</p>
+<p>The grade values <code class="docutils literal notranslate"><span class="pre">PASS</span></code> and <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> are frozen for 1.x. The
+report’s layout and the wording of each row are not
+(<a class="reference internal" href="../../api/stability/"><span class="std std-doc">API stability</span></a>). <code class="docutils literal notranslate"><span class="pre">grade_line</span></code> and
+<code class="docutils literal notranslate"><span class="pre">exceptions</span></code> are for reading a report, not for gating automation on
+one.</p>
+</div>
+<p>The report grades every row that the store holds. That is every row that
+any session ever wrote into this store, not only the rows of the last
+export. If you export again with the right list, the export writes the
+right files. But the grade stays <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, because the typo’s
+row is still there:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-dose-again"</span><span class="p">,</span> <span class="n">patient_ids</span><span class="o">=</span><span class="n">dose_patient</span><span class="p">,</span>
+               <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-dose-again.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">exported</span><span class="p">(</span><span class="s2">"export-dose-again"</span><span class="p">))</span>
+<span class="go">['RTDOSE']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-dose-again.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **REVIEW_REQUIRED** |</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">exceptions</span><span class="p">(</span><span class="s2">"report-dose-again.md"</span><span class="p">)</span>
+<span class="go">1 row(s)</span>
+<span class="go">DICOM export to export-typo: patient_ids: no patient in the session matches 1 of the 2 ids given (position 2, in the order given); it selects nothing. After anonymize(), a patient is selected by its replacement Patient ID.</span>
+</pre></div>
+</div>
+<p>The one row is still the typo’s, and it names <code class="docutils literal notranslate"><span class="pre">export-typo</span></code>. The correct
+export added no row. That is deliberate. The report is the record of
+every session run over this store. An export that asked for someone who
+was not there is part of that record. The reviewer reads section 4, sees
+that the row names <code class="docutils literal notranslate"><span class="pre">export-typo</span></code>, and decides.</p>
+<p>Nothing removes a row. Only a new store starts clean
+(<a class="reference internal" href="../../analytics/#how-the-grade-is-decided"><span class="std std-ref">How the grade is decided</span></a>).
+Section 5 is the way to avoid the row: try the list with
+<code class="docutils literal notranslate"><span class="pre">get_cohort_report()</span></code> first.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="what-each-selection-reads">
+<h2>What each selection reads<a class="headerlink" href="#what-each-selection-reads" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>You pass</p></th>
+<th class="head text-left"><p>It selects</p></th>
+<th class="head text-left"><p>After <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">subset=&lt;DataFrame&gt;</span></code></p></td>
+<td class="text-left"><p>Every instance under the value in its most precise UID column: <code class="docutils literal notranslate"><span class="pre">SOPInstanceUID</span></code>, then <code class="docutils literal notranslate"><span class="pre">SeriesInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">StudyInstanceUID</span></code>, <code class="docutils literal notranslate"><span class="pre">PatientID</span></code></p></td>
+<td class="text-left"><p>A UID column taken earlier still selects. A <code class="docutils literal notranslate"><span class="pre">PatientID</span></code> column taken earlier selects nothing.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">subset=[uid,</span> <span class="pre">...]</span></code></p></td>
+<td class="text-left"><p>Every instance under each UID, at any of the four levels</p></td>
+<td class="text-left"><p>As for a DataFrame</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">subset=&quot;&lt;pandas</span> <span class="pre">query&gt;&quot;</span></code></p></td>
+<td class="text-left"><p>The rows of <code class="docutils literal notranslate"><span class="pre">get_cohort_report(expand_metadata=True)</span></code> that match</p></td>
+<td class="text-left"><p>The query runs against the report as it is now</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">patient_ids=[id,</span> <span class="pre">...]</span></code></p></td>
+<td class="text-left"><p>Every instance of each patient whose ID matches exactly</p></td>
+<td class="text-left"><p>Use the replacement IDs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A value that names nothing is counted, never named, in one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>
+line. <code class="docutils literal notranslate"><span class="pre">export()</span></code> also writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, and that row grades the
+report <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. <code class="docutils literal notranslate"><span class="pre">subset=</span></code> is for the <code class="docutils literal notranslate"><span class="pre">dicom</span></code> format.
+<code class="docutils literal notranslate"><span class="pre">patient_ids=</span></code> works for both <code class="docutils literal notranslate"><span class="pre">dicom</span></code> and <code class="docutils literal notranslate"><span class="pre">wfdb</span></code>.
+<a class="reference internal" href="../../api/stability/"><span class="std std-doc">API stability</span></a> states these rules as 1.x promises,
+and <a class="reference internal" href="../../analytics/#query-based-export"><span class="std std-ref">Query-Based Export</span></a> has more
+examples.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../deidentify-and-read-the-grade/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">De-identify a cohort and read the grade</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../reversible-anonymization/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Reversible anonymization: keep a way back</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#look-at-the-cohort">1. Look at the cohort</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-rows-with-a-pandas-query">2. Choose rows with a pandas query</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#de-identify-then-export-the-selection">3. De-identify, then export the selection</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#select-patients-by-id">4. Select patients by ID</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-a-list-before-you-export-it">5. Check a list before you export it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#export-with-a-mistyped-id-and-read-the-grade">6. Export with a mistyped ID, and read the grade</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-each-selection-reads">What each selection reads</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/tutorials/select-part-of-a-cohort.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

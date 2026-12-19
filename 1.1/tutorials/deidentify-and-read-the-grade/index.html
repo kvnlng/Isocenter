@@ -1,0 +1,1050 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>De-identify a cohort and read the grade &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/deidentify-and-read-the-grade';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Select part of a cohort" href="../select-part-of-a-cohort/" />
+    <link rel="prev" title="Tutorials" href="../" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">De-identify a cohort and read the grade</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../select-part-of-a-cohort/">Select part of a cohort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reversible-anonymization/">Reversible anonymization: keep a way back</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../redact-burned-in-pixels/">Redact burned-in text for one machine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../write-an-exporter/">Write your own export format</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../physionet-challenge-ecgs/">Prepare your own ECGs for a PhysioNet Challenge</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../" class="nav-link">Tutorials</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">De-identify a cohort and read the grade</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="de-identify-a-cohort-and-read-the-grade">
+<h1>De-identify a cohort and read the grade<a class="headerlink" href="#de-identify-a-cohort-and-read-the-grade" title="Link to this heading">#</a></h1>
+<!-- tutorial: inputs=CT_small.dcm,MR_small.dcm,rtdose.dcm -->
+<p>You have de-identified a cohort. Two questions come next. <strong>What does the
+compliance report’s grade mean?</strong> And <strong>what do you need to keep so that
+a later export matches this one?</strong> This tutorial runs a real session over
+three small files and reads what it produces. That answers both
+questions.</p>
+<p>It follows one question end to end. For a tour of every step in the
+pipeline, read the <a class="reference internal" href="../../quickstart/"><span class="std std-doc">Quick Start</span></a> first.</p>
+<div class="tip admonition">
+<p class="admonition-title">Run it yourself</p>
+<p>Every Python block on this page runs, in order, as part of
+Isocenter’s test suite, and every output shown is checked.</p>
+<ul class="simple">
+<li><p><strong>Start in a new, empty folder.</strong> Each tutorial creates its own
+<code class="docutils literal notranslate"><span class="pre">tutorial.db</span></code> and export folders, and running one in another
+tutorial’s folder changes what it prints. The first block below
+copies the input files from pydicom into <code class="docutils literal notranslate"><span class="pre">input/</span></code>.</p></li>
+<li><p>Paste the blocks into a Python prompt or a notebook. In a <code class="docutils literal notranslate"><span class="pre">.py</span></code>
+script, put them under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code>
+(<a class="reference internal" href="../../quickstart/#initialize-a-session"><span class="std std-ref">why</span></a>).</p></li>
+<li><p>In a block with <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>, type what follows each <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>. The lines
+under it are what Python prints. A <code class="docutils literal notranslate"><span class="pre">...</span></code> inside a printed value
+stands for a part that differs on every run, such as a pseudonym or
+a UID.</p></li>
+<li><p>The session also prints progress bars, status lines and <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>
+lines as it works. They are not shown here.
+<code class="docutils literal notranslate"><span class="pre">ISOCENTER_SHOW_PROGRESS=0</span></code> turns the bars off.</p></li>
+</ul>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pydicom.data</span>
+
+<span class="n">Path</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"CT_small.dcm"</span><span class="p">,</span> <span class="s2">"MR_small.dcm"</span><span class="p">,</span> <span class="s2">"rtdose.dcm"</span><span class="p">]:</span>
+    <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_testdata_file</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="s2">"input"</span><span class="p">)</span>
+</pre></div>
+</div>
+<section id="1-ingest-three-patients">
+<span id="ingest-three-patients"></span><h2>1. Ingest three patients<a class="headerlink" href="#1-ingest-three-patients" title="Link to this heading">#</a></h2>
+<p>The three files are a CT, an MR and an RT dose grid, one patient each.
+Ingest reads them into a <em>session store</em>. The store is a SQLite <code class="docutils literal notranslate"><span class="pre">.db</span></code>
+file plus a pixel sidecar beside it. The source files are never modified.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
+
+<span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"tutorial.db"</span><span class="p">)</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ingest()</span></code> tells you what it read, and what it could not:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">summary</span>
+<span class="go">IngestSummary(ingested=3, failures=[], declined=0, skipped=0, hidden=0)</span>
+</pre></div>
+</div>
+</section>
+<section id="2-write-a-configuration">
+<span id="write-a-configuration"></span><h2>2. Write a configuration<a class="headerlink" href="#2-write-a-configuration" title="Link to this heading">#</a></h2>
+<p>The configuration is your protocol, written down. This one starts from
+the DICOM standard’s Basic Profile (PS3.15 Annex E Table E.1-1, 2026c
+edition) and changes one rule. Save it as <code class="docutils literal notranslate"><span class="pre">config.yaml</span></code>:</p>
+<!-- tutorial: file=config.yaml -->
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">privacy_profile</span><span class="p">:</span><span class="w"> </span><span class="s">"basic@2026c"</span>
+
+<span class="c1"># Every patient's dates move back by the same number of days,</span>
+<span class="c1"># somewhere from 10 to 30, so intervals between them survive.</span>
+<span class="nt">date_jitter</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">min_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-30</span>
+<span class="w">  </span><span class="nt">max_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-10</span>
+
+<span class="nt">phi_tags</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># The Basic Profile empties Study Date. This protocol keeps it,</span>
+<span class="w">  </span><span class="c1"># shifted by the patient's offset.</span>
+<span class="w">  </span><span class="s">"0008,0020"</span><span class="p p-Indicator">:</span>
+<span class="w">    </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="s">"SHIFT"</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"StudyDate"</span>
+</pre></div>
+</div>
+<p>Why the override: the Basic Profile empties Study Date, so without it
+<code class="docutils literal notranslate"><span class="pre">date_jitter</span></code> would have nothing to shift. With it, each exported Study
+Date is real time moved by a per-patient offset. The
+<a class="reference internal" href="../../configuration/"><span class="std std-doc">Configuration</span></a> guide lists every key and action.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span><span class="s2">"config.yaml"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="3-audit-before-changing-anything">
+<span id="audit-before-changing-anything"></span><h2>3. Audit before changing anything<a class="headerlink" href="#3-audit-before-changing-anything" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">audit()</span></code> scans every patient, study and instance against the policy and
+returns a report of findings. Nothing changes yet.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">report</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">audit</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Suppose you are not yet sure about one tag. Your protocol may allow
+Institution Name, and you want to ask before removing it. So you hold
+those findings back and pass the rest to <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>. Each finding
+says what the scan found and where: <code class="docutils literal notranslate"><span class="pre">f.tag</span></code>, <code class="docutils literal notranslate"><span class="pre">f.value</span></code>, <code class="docutils literal notranslate"><span class="pre">f.patient_id</span></code>
+and <code class="docutils literal notranslate"><span class="pre">f.entity_type</span></code> among others, and <code class="docutils literal notranslate"><span class="pre">report.to_dataframe()</span></code> gives the
+findings as a table
+(<a class="reference internal" href="../../api/results/"><span class="std std-doc">Results and errors</span></a>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">held</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"0008,0080"</span><span class="p">]</span>
+<span class="n">rest</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"0008,0080"</span><span class="p">]</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">held</span><span class="p">)</span>
+<span class="go">['JFK IMAGING CENTER', 'TOSHIBA']</span>
+</pre></div>
+</div>
+</section>
+<section id="4-anonymize-export-and-read-the-grade">
+<span id="anonymize-export-and-read-the-grade"></span><h2>4. Anonymize, export, and read the grade<a class="headerlink" href="#4-anonymize-export-and-read-the-grade" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-draft"</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-draft.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Two choices here are deliberate:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">rtdose.dcm</span></code> stores 32-bit dose values.
+Isocenter’s JPEG 2000 encoder is exact only to 25 bits. So with
+compression on,
+<a class="reference internal" href="../../export-output/#compression"><span class="std std-ref">that instance is written uncompressed</span></a>
+rather than be written wrong, with an INFO note
+(<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/771">#771</a>). Turning
+compression off writes every file in one transfer syntax.</p></li>
+<li><p><strong>The report comes last,</strong> after <code class="docutils literal notranslate"><span class="pre">export()</span></code>. Export writes rows of its
+own, for anything it lost or could not write. The report grades only
+the rows that exist when you call it.</p></li>
+</ul>
+<p>The report is a Markdown file. Its first table holds the grade. This
+small helper prints that line:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">grade_line</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">report_file</span>
+                    <span class="k">if</span> <span class="s2">"Validation Status"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-draft.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **REVIEW_REQUIRED** |</span>
+</pre></div>
+</div>
+<p>The grade is <code class="docutils literal notranslate"><span class="pre">PASS</span></code> or <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, never <code class="docutils literal notranslate"><span class="pre">FAIL</span></code>.
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> means a person has to look before this data leaves.
+Section 5 of the report, the <strong>Grade Basis</strong>, gives one line per reason:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">grade_basis</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="n">report_file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+                 <span class="k">if</span> <span class="s2">"**Grade Basis:**"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">)</span>
+    <span class="n">block</span> <span class="o">=</span> <span class="p">[</span><span class="n">lines</span><span class="p">[</span><span class="n">start</span><span class="p">]]</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"    "</span><span class="p">):</span>
+            <span class="k">break</span>
+        <span class="n">block</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">block</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">grade_basis</span><span class="p">(</span><span class="s2">"report-draft.md"</span><span class="p">)</span>
+<span class="go">*   **Grade Basis:** REVIEW_REQUIRED, for 1 reason(s):</span>
+<span class="go">    *   2 entities read IDENTIFIED: the last PHI scan raised a finding under the policy it ran with, and no `anonymize()` pass since acted on it (patients 0, studies 0, instances 2)</span>
+</pre></div>
+</div>
+<div class="note admonition">
+<p class="admonition-title">These helpers read the report’s layout, which can change</p>
+<p>The grade values <code class="docutils literal notranslate"><span class="pre">PASS</span></code> and <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> are frozen for 1.x. The
+report’s layout and the wording of each Grade Basis line are not
+(<a class="reference internal" href="../../api/stability/"><span class="std std-doc">API stability</span></a>). <code class="docutils literal notranslate"><span class="pre">grade_line</span></code> and
+<code class="docutils literal notranslate"><span class="pre">grade_basis</span></code> are for reading a report, not for gating automation on
+one. If a 1.x release changes the layout, this page goes red in
+Isocenter’s own tests and is updated with it.</p>
+</div>
+<p>The run did what it was asked. But the scan found two values that your
+policy acts on, and nothing acted on them. So the report will not call
+the result clean. This is condition 7 of
+<a class="reference internal" href="../../analytics/#how-the-grade-is-decided"><span class="std std-ref">How the grade is decided</span></a>,
+which lists every condition. The grade reads the store, not your
+intentions: holding a finding back looks, to the report, exactly like
+forgetting it.</p>
+<p>The exported files say the same thing. Each file that is fully
+de-identified carries Patient Identity Removed <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span></code>. The CT and
+the MR, whose Institution Name is still there, do not:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pydicom</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">exported</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Each exported file, keyed by its modality."""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">ds</span><span class="o">.</span><span class="n">Modality</span><span class="p">:</span> <span class="n">ds</span> <span class="k">for</span> <span class="n">ds</span> <span class="ow">in</span>
+            <span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">dcmread</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.dcm"</span><span class="p">))}</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">draft</span> <span class="o">=</span> <span class="n">exported</span><span class="p">(</span><span class="s2">"export-draft"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">draft</span><span class="p">[</span><span class="s2">"CT"</span><span class="p">]</span><span class="o">.</span><span class="n">InstitutionName</span>
+<span class="go">'JFK IMAGING CENTER'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">"PatientIdentityRemoved"</span> <span class="ow">in</span> <span class="n">draft</span><span class="p">[</span><span class="s2">"CT"</span><span class="p">],</span> <span class="s2">"PatientIdentityRemoved"</span> <span class="ow">in</span> <span class="n">draft</span><span class="p">[</span><span class="s2">"MR"</span><span class="p">]</span>
+<span class="go">(False, False)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">draft</span><span class="p">[</span><span class="s2">"RTDOSE"</span><span class="p">]</span><span class="o">.</span><span class="n">PatientIdentityRemoved</span>
+<span class="go">'YES'</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">export-draft</span></code> still holds an institution’s name, so it is not an export
+to share. Delete it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="s2">"export-draft"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="5-act-on-the-held-findings-and-read-pass">
+<span id="act-on-the-held-findings-and-read-pass"></span><h2>5. Act on the held findings, and read PASS<a class="headerlink" href="#5-act-on-the-held-findings-and-read-pass" title="Link to this heading">#</a></h2>
+<p>Your protocol says Institution Name goes. Pass the held findings to
+<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, export again, and generate a new report. The Basic Profile
+says to replace that tag with a dummy value. Isocenter’s dummy value for
+text is the word <code class="docutils literal notranslate"><span class="pre">ANONYMIZED</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export"</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">grade_basis</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">)</span>
+<span class="go">*   **Grade Basis:** PASS...</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">PASS</span></code> means none of the report’s conditions holds: nothing failed,
+nothing graded was lost, and no finding is left open. It does not mean the
+files hold no identifiers. It means the run did what your policy asked
+and recorded doing it. Anything your policy does not name is outside the
+scan. Whether the result meets your protocol is still the data steward’s
+call. <a class="reference internal" href="../../analytics/#how-the-grade-is-decided"><span class="std std-ref">What PASS does not mean</span></a>
+spells out the limits.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PASS</span></code> also says nothing about text burned into the pixels. No rule in
+<code class="docutils literal notranslate"><span class="pre">phi_tags</span></code> reads pixels, and this run wrote no redaction zones.
+<a class="reference internal" href="../redact-burned-in-pixels/"><span class="std std-doc">Redact burned-in text for one machine</span></a>
+shows how to handle a machine that prints identifiers into its images.</p>
+</section>
+<section id="6-what-an-exported-file-says-about-itself">
+<span id="what-an-exported-file-says-about-itself"></span><h2>6. What an exported file says about itself<a class="headerlink" href="#6-what-an-exported-file-says-about-itself" title="Link to this heading">#</a></h2>
+<p>Every file the export writes records how it was de-identified, so a
+recipient can check without your report:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span> <span class="o">=</span> <span class="n">exported</span><span class="p">(</span><span class="s2">"export"</span><span class="p">)[</span><span class="s2">"CT"</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">PatientIdentityRemoved</span>
+<span class="go">'YES'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">DeidentificationMethod</span>
+<span class="go">'isocenter/...; basic@2026c; v1:...'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">LongitudinalTemporalInformationModified</span>
+<span class="go">'MODIFIED'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">InstitutionName</span>
+<span class="go">'ANONYMIZED'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ct</span><span class="o">.</span><span class="n">PatientID</span>
+<span class="go">'ANON_...'</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Patient Identity Removed <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span></code></strong> is written <code class="docutils literal notranslate"><span class="pre">YES</span></code> only when
+every rule of the policy was applied to that file. It describes the
+attributes, not the pixels. So a file whose Burned In Annotation says
+<code class="docutils literal notranslate"><span class="pre">YES</span></code> does not get it. A source file that already said <code class="docutils literal notranslate"><span class="pre">YES</span></code> keeps its
+own value.</p></li>
+<li><p><strong>De-identification Method <code class="docutils literal notranslate"><span class="pre">(0012,0063)</span></code></strong> names the release, the
+profile, and a short fingerprint of the exact rules (<code class="docutils literal notranslate"><span class="pre">v1:</span></code> and 8 hex
+digits). Two configurations that differ by one rule have different
+fingerprints.</p></li>
+<li><p><strong>Longitudinal Temporal Information Modified <code class="docutils literal notranslate"><span class="pre">(0028,0303)</span></code></strong> is
+<code class="docutils literal notranslate"><span class="pre">MODIFIED</span></code> because the file’s dates were shifted rather than removed.</p></li>
+<li><p>The Patient ID is a pseudonym, <code class="docutils literal notranslate"><span class="pre">ANON_</span></code> and 24 hex digits.</p></li>
+</ul>
+<p>The shift is between 10 and 30 days, as <code class="docutils literal notranslate"><span class="pre">date_jitter</span></code> asked:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">study_date</span><span class="p">(</span><span class="n">ds</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">strptime</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">StudyDate</span><span class="p">,</span> <span class="s2">"%Y%m</span><span class="si">%d</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">()</span>
+
+<span class="n">source</span> <span class="o">=</span> <span class="n">pydicom</span><span class="o">.</span><span class="n">dcmread</span><span class="p">(</span><span class="s2">"input/CT_small.dcm"</span><span class="p">)</span>
+<span class="n">shift</span> <span class="o">=</span> <span class="n">study_date</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">-</span> <span class="n">study_date</span><span class="p">(</span><span class="n">ct</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="mi">10</span> <span class="o">&lt;=</span> <span class="n">shift</span><span class="o">.</span><span class="n">days</span> <span class="o">&lt;=</span> <span class="mi">30</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="../../configuration/#what-an-exported-file-says-about-itself"><span class="std std-ref">What an exported file says about itself</span></a>
+covers every case in which these markers are withheld.</p>
+</section>
+<section id="7-come-back-later-the-store-is-the-project">
+<span id="come-back-later-the-store-is-the-project"></span><h2>7. Come back later: the store is the project<a class="headerlink" href="#7-come-back-later-the-store-is-the-project" title="Link to this heading">#</a></h2>
+<p>Close the session. Weeks later you reopen the same store to export again,
+perhaps for a second recipient:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+<span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"tutorial.db"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span><span class="s2">"config.yaml"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-again"</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-again.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Load the configuration again after you reopen the store, before anything
+else. The store remembers which policy each finding was scanned under.
+No configuration at all means the default floor policy, which is a
+different policy.</p>
+<p>An export under a different policy writes a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row. Like every
+row, it stays in the store. So every later report of this store grades
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>
+(<a class="reference internal" href="../select-part-of-a-cohort/#export-with-a-mistyped-id-and-read-the-grade"><span class="std std-ref">Select part of a cohort, step 6</span></a>).
+Running <code class="docutils literal notranslate"><span class="pre">audit()</span></code> and <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> afterwards stops further warnings.
+It does not remove that row.</p>
+<p>The export writes what the store holds. The store holds the
+de-identified graph because each DICOM export above saved the session
+before it wrote. (Every format saves first, an exporter of your own too:
+see <a class="reference internal" href="../write-an-exporter/#close"><span class="std std-ref">Write your own export format</span></a>.) So
+every patient comes out as before:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">identities</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">modality</span><span class="p">:</span> <span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">PatientID</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">StudyDate</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">modality</span><span class="p">,</span> <span class="n">ds</span> <span class="ow">in</span> <span class="n">exported</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">identities</span><span class="p">(</span><span class="s2">"export-again"</span><span class="p">)</span> <span class="o">==</span> <span class="n">identities</span><span class="p">(</span><span class="s2">"export"</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-again.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
+</pre></div>
+</div>
+<section id="a-later-batch-joins-the-same-patient">
+<h3>A later batch joins the same patient<a class="headerlink" href="#a-later-batch-joins-the-same-patient" title="Link to this heading">#</a></h3>
+<p>The store matters most when <strong>new</strong> data arrives. Say the CT patient
+comes back for a second scan. This block makes that scan from
+<code class="docutils literal notranslate"><span class="pre">CT_small.dcm</span></code>: a new study, series and instance, dated 1 March 2004
+instead of 19 January.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pydicom.uid</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_uid</span>
+
+<span class="n">later</span> <span class="o">=</span> <span class="n">pydicom</span><span class="o">.</span><span class="n">dcmread</span><span class="p">(</span><span class="s2">"input/CT_small.dcm"</span><span class="p">)</span>
+<span class="n">later</span><span class="o">.</span><span class="n">StudyInstanceUID</span> <span class="o">=</span> <span class="n">generate_uid</span><span class="p">()</span>
+<span class="n">later</span><span class="o">.</span><span class="n">SeriesInstanceUID</span> <span class="o">=</span> <span class="n">generate_uid</span><span class="p">()</span>
+<span class="n">later</span><span class="o">.</span><span class="n">SOPInstanceUID</span> <span class="o">=</span> <span class="n">generate_uid</span><span class="p">()</span>
+<span class="n">later</span><span class="o">.</span><span class="n">file_meta</span><span class="o">.</span><span class="n">MediaStorageSOPInstanceUID</span> <span class="o">=</span> <span class="n">later</span><span class="o">.</span><span class="n">SOPInstanceUID</span>
+<span class="n">later</span><span class="o">.</span><span class="n">StudyDate</span> <span class="o">=</span> <span class="s2">"20040301"</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"later"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+<span class="n">later</span><span class="o">.</span><span class="n">save_as</span><span class="p">(</span><span class="s2">"later/ct_second_visit.dcm"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Ingest it into the same store, de-identify it and export:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">batch</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"later"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">()</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-later"</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report-later.md"</span><span class="p">)</span>
+
+<span class="n">second_visit</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+    <span class="n">ds</span> <span class="k">for</span> <span class="n">ds</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">dcmread</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+                  <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"export-later"</span><span class="p">)</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.dcm"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">ds</span><span class="o">.</span><span class="n">Modality</span> <span class="o">==</span> <span class="s2">"CT"</span> <span class="ow">and</span> <span class="n">ds</span><span class="o">.</span><span class="n">StudyDate</span> <span class="o">!=</span> <span class="n">ct</span><span class="o">.</span><span class="n">StudyDate</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>(<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> with no argument audits and then acts on every finding.
+That is the shortcut when you are holding nothing back.)</p>
+<p>Do not skip that call for a later batch. Until a scan reads the new
+file, the store holds it as ingested. Until then, an export writes it as
+the store holds it. The rest of this store has been scanned, so the report grades
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> for the new file
+(<a class="reference internal" href="../../analytics/#how-the-grade-is-decided"><span class="std std-ref">condition 9</span></a>).</p>
+<p>The second visit gets the first visit’s pseudonym. Its date moves by the
+same offset, so the 42 days between the two scans survive:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">batch</span>
+<span class="go">IngestSummary(ingested=1, failures=[], declined=0, skipped=0, hidden=0)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">second_visit</span><span class="o">.</span><span class="n">PatientID</span> <span class="o">==</span> <span class="n">ct</span><span class="o">.</span><span class="n">PatientID</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">study_date</span><span class="p">(</span><span class="n">later</span><span class="p">)</span> <span class="o">-</span> <span class="n">study_date</span><span class="p">(</span><span class="n">second_visit</span><span class="p">)</span> <span class="o">==</span> <span class="n">shift</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">study_date</span><span class="p">(</span><span class="n">second_visit</span><span class="p">)</span> <span class="o">-</span> <span class="n">study_date</span><span class="p">(</span><span class="n">ct</span><span class="p">))</span><span class="o">.</span><span class="n">days</span>
+<span class="go">42</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report-later.md"</span><span class="p">))</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
+</pre></div>
+</div>
+<p>This is the store’s real job. The pseudonym and the offset are not
+stored per file. They are derived from the patient’s original ID and a
+secret that the store generated for itself. So any later batch of the
+same patient lands on the same values. The
+configuration does not reproduce them. The same configuration over a
+<strong>new</strong> store, with a new secret, gives every patient a different
+pseudonym:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">other</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"other.db"</span><span class="p">)</span>
+<span class="n">other</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span>
+<span class="n">other</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span><span class="s2">"config.yaml"</span><span class="p">)</span>
+<span class="n">other</span><span class="o">.</span><span class="n">anonymize</span><span class="p">()</span>
+<span class="n">other</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export-other"</span><span class="p">,</span> <span class="n">use_compression</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">other</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">=</span> <span class="p">{</span><span class="n">pid</span> <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">identities</span><span class="p">(</span><span class="s2">"export"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">second</span> <span class="o">=</span> <span class="p">{</span><span class="n">pid</span> <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">identities</span><span class="p">(</span><span class="s2">"export-other"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">pid</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span> <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">second</span><span class="p">)</span>
+<span class="go">['ANON_', 'ANON_', 'ANON_']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">first</span> <span class="o">&amp;</span> <span class="n">second</span>
+<span class="go">set()</span>
+</pre></div>
+</div>
+<p>Data exported from <code class="docutils literal notranslate"><span class="pre">other.db</span></code> will never link to data exported from
+<code class="docutils literal notranslate"><span class="pre">tutorial.db</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="what-to-keep">
+<h2>What to keep<a class="headerlink" href="#what-to-keep" title="Link to this heading">#</a></h2>
+<p>The run depends on three things. Each one gives you something different:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Keep</p></th>
+<th class="head text-left"><p>Because</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong><code class="docutils literal notranslate"><span class="pre">config.yaml</span></code></strong>, under version control</p></td>
+<td class="text-left"><p>It is your policy. Reload it every time you reopen the store. <code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code> names one fixed table in every 1.x release.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>The store</strong>: <code class="docutils literal notranslate"><span class="pre">tutorial.db</span></code> <em>and</em> <code class="docutils literal notranslate"><span class="pre">tutorial_pixels.bin</span></code>, together</p></td>
+<td class="text-left"><p>It holds the project secret. If you lose it, the next export of the same patients gets new pseudonyms, new offsets and new UIDs. These will not link to anything exported before. Never send it with an export. Whoever holds it can undo the date shifts.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>The report</strong>, beside the export it describes</p></td>
+<td class="text-left"><p>It is the record of what this run did. Generate it after <code class="docutils literal notranslate"><span class="pre">export()</span></code>, and read the grade <em>and</em> its Grade Basis.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <a class="reference internal" href="../reversible-anonymization/"><span class="std std-doc">reversible anonymization</span></a>
+there is a fourth thing to keep, <code class="docutils literal notranslate"><span class="pre">isocenter.key</span></code>. The Configuration
+guide’s <a class="reference internal" href="../../configuration/#what-to-keep"><span class="std std-ref">What to keep</span></a> is the full
+table.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Tutorials</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../select-part-of-a-cohort/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Select part of a cohort</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ingest-three-patients">1. Ingest three patients</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#write-a-configuration">2. Write a configuration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#audit-before-changing-anything">3. Audit before changing anything</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#anonymize-export-and-read-the-grade">4. Anonymize, export, and read the grade</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#act-on-the-held-findings-and-read-pass">5. Act on the held findings, and read PASS</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-an-exported-file-says-about-itself">6. What an exported file says about itself</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#come-back-later-the-store-is-the-project">7. Come back later: the store is the project</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-later-batch-joins-the-same-patient">A later batch joins the same patient</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-to-keep">What to keep</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/tutorials/deidentify-and-read-the-grade.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

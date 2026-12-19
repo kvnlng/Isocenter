@@ -1,0 +1,808 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Quick Start &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'quickstart';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Tutorials" href="../tutorials/" />
+    <link rel="prev" title="Installation" href="../installation/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../installation/">Installation</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Quick Start</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../get-started/" class="nav-link">Get started</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Quick Start</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="quick-start">
+<h1>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h1>
+<p>This page walks the pipeline once, step by step, on your own data. Each step is one or two calls. For a walkthrough on files bundled with pydicom, start with the tutorial <a class="reference internal" href="../tutorials/deidentify-and-read-the-grade/"><span class="std std-doc">De-identify a cohort and read the grade</span></a>. That tutorial runs as written and shows the output of each step.</p>
+<section id="1-initialize-a-session">
+<span id="initialize-a-session"></span><h2>1. Initialize a Session<a class="headerlink" href="#1-initialize-a-session" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">Session</span></code> keeps its work in a <strong>session store</strong>. So you can pause, resume and audit a job without re-scanning thousands of files.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
+
+<span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"my_project.db"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The store is the file you name, plus a sidecar beside it. With no name, the store is <code class="docutils literal notranslate"><span class="pre">$ISOCENTER_DB_PATH</span></code>, else <code class="docutils literal notranslate"><span class="pre">isocenter.db</span></code>. <code class="docutils literal notranslate"><span class="pre">Session(&quot;my_project.db&quot;)</span></code> creates these files:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">my_project.db</span></code>, the store’s SQLite file, with its <code class="docutils literal notranslate"><span class="pre">-wal</span></code> and <code class="docutils literal notranslate"><span class="pre">-shm</span></code> files.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">my_project_pixels.bin</span></code>, the pixel and waveform data. Two <code class="docutils literal notranslate"><span class="pre">.lock</span></code> files appear beside it at the first <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code> in the current directory.</p></li>
+</ul>
+<div class="warning admonition">
+<p class="admonition-title">Keep the store on local disk</p>
+<p>The store is the <code class="docutils literal notranslate"><span class="pre">.db</span></code> with its <code class="docutils literal notranslate"><span class="pre">-wal</span></code> and <code class="docutils literal notranslate"><span class="pre">-shm</span></code> files, and the <code class="docutils literal notranslate"><span class="pre">_pixels.bin</span></code> with its two <code class="docutils literal notranslate"><span class="pre">.lock</span></code> files. Keep the store on a filesystem that is local to the machine that runs the session. Open a store from one host at a time.</p>
+<p>The store uses SQLite’s WAL mode. SQLite documents that WAL mode does not work over a network filesystem. The store’s locks are <code class="docutils literal notranslate"><span class="pre">flock</span></code>. The behaviour of <code class="docutils literal notranslate"><span class="pre">flock</span></code> on NFS, SMB, Lustre and GPFS depends on the mount. Isocenter has not been tested on one.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Session()</span></code> recognises some network filesystems: NFS, SMB, AFP, WebDAV, Lustre, GPFS, Ceph, BeeGFS, GlusterFS, SSHFS and a few others. If the store is on one of them, <code class="docutils literal notranslate"><span class="pre">Session()</span></code> logs one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> that says so. Then it opens the store anyway. <code class="docutils literal notranslate"><span class="pre">Session()</span></code> cannot recognise every network filesystem. So no warning is not proof that the disk is local.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">Session(&quot;:memory:&quot;)</span></code>, the pixel file goes in the temporary directory (<code class="docutils literal notranslate"><span class="pre">$TMPDIR</span></code>). That directory should be local too.</p>
+<p>The source files that <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> reads, and the folder that <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes, may be on network storage. Ingest only reads. Export writes each file under a temporary name beside its target, then renames it, with no lock.</p>
+</div>
+<div class="warning admonition">
+<p class="admonition-title">The session store holds PHI</p>
+<p><code class="docutils literal notranslate"><span class="pre">my_project.db</span></code> and <code class="docutils literal notranslate"><span class="pre">my_project_pixels.bin</span></code> keep the original identifiers and pixels. Until <code class="docutils literal notranslate"><span class="pre">export()</span></code>, the session writes only the store, <code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code> and files you ask for. Those files are a configuration, a key, a report, a manifest or a cohort table. Keep the store where PHI may live. Do not send the store with the export.</p>
+</div>
+<div class="tip admonition">
+<p class="admonition-title">Context manager</p>
+<p><code class="docutils literal notranslate"><span class="pre">Session</span></code> supports the <code class="docutils literal notranslate"><span class="pre">with</span></code> statement: <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">Session(&quot;my_project.db&quot;)</span> <span class="pre">as</span> <span class="pre">session:</span></code>. On exit, it calls <code class="docutils literal notranslate"><span class="pre">session.close()</span></code>. <code class="docutils literal notranslate"><span class="pre">close()</span></code> releases the session’s background threads and worker pool. Steps 2 to 6 work the same way inside that block. Step 7 opens a separate <code class="docutils literal notranslate"><span class="pre">Session</span></code>, with its own <code class="docutils literal notranslate"><span class="pre">with</span></code> block.</p>
+<p>Leaving the block does <strong>not</strong> save. Edits made since the last <code class="docutils literal notranslate"><span class="pre">save()</span></code> or <code class="docutils literal notranslate"><span class="pre">export()</span></code> are dropped, and <code class="docutils literal notranslate"><span class="pre">close()</span></code> warns with the names of the instances. To keep the edits, call <code class="docutils literal notranslate"><span class="pre">session.save(sync=True)</span></code> first. <code class="docutils literal notranslate"><span class="pre">export()</span></code> saves the session itself before it writes.</p>
+</div>
+<div class="warning admonition">
+<p class="admonition-title">Scripts need a main guard</p>
+<p>Isocenter starts its worker processes by <em>spawn</em>. A spawned worker re-imports the script that started it. In a <code class="docutils literal notranslate"><span class="pre">.py</span></code> file, put everything that uses the session under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code>. Without the guard, the first <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> fails with <code class="docutils literal notranslate"><span class="pre">BrokenProcessPool</span></code>. Notebooks and the interactive interpreter need no guard.</p>
+</div>
+</section>
+<section id="2-ingest-examine">
+<span id="ingest-examine"></span><h2>2. Ingest &amp; Examine<a class="headerlink" href="#2-ingest-examine" title="Link to this heading">#</a></h2>
+<p>Ingest reads your folders recursively and adds every DICOM file to the store. It never moves or modifies the source files. It tries every file it finds, except hidden ones. A hidden file is one whose name starts with <code class="docutils literal notranslate"><span class="pre">.</span></code>. Ingest still searches a hidden folder. A file that is not DICOM is refused, not skipped (see below).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">summary</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"/path/to/dicom/data"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>      <span class="c1"># IngestSummary(ingested=..., failures=[...], declined=..., skipped=..., hidden=...)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">examine</span><span class="p">()</span>   <span class="c1"># the cohort and its equipment</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ingest()</span></code> does not raise for a file it cannot read. It returns an <code class="docutils literal notranslate"><span class="pre">IngestSummary</span></code> that puts every file in one of five places:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ingested</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failures</span></code>: one <code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">reason)</span></code> pair per refused file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">declined</span></code>: the file’s SOP Instance UID is already in the session. Or the file’s Study Instance UID belongs to a patient with a different Patient ID.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">skipped</span></code>: an earlier <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> already read the file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hidden</span></code>: the file’s name starts with <code class="docutils literal notranslate"><span class="pre">.</span></code>, such as <code class="docutils literal notranslate"><span class="pre">.DS_Store</span></code>, so it was not read. A directory whose name starts with <code class="docutils literal notranslate"><span class="pre">.</span></code> is still walked.</p></li>
+</ul>
+<p>A refused or declined file also writes an audit row, so the report grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> and names the file. Check the summary. The <a class="reference internal" href="../api/session/"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">ingest()</span></code> reference</span></a> has the details.</p>
+</section>
+<section id="3-configure-audit">
+<span id="configure-audit"></span><h2>3. Configure &amp; Audit<a class="headerlink" href="#3-configure-audit" title="Link to this heading">#</a></h2>
+<p>Write down the policy you want, then measure the cohort against it before anything changes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">create_config</span><span class="p">(</span><span class="s2">"config.yaml"</span><span class="p">)</span>   <span class="c1"># a scaffold built from the inventory</span>
+<span class="c1"># edit config.yaml for your protocol</span>
+<span class="n">session</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span><span class="s2">"config.yaml"</span><span class="p">)</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">audit</span><span class="p">()</span>
+<span class="n">session</span><span class="o">.</span><span class="n">save_analysis</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="p">)</span><span class="si">}</span><span class="s2"> findings"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">audit()</span></code> scans the tags against the policy. Each finding is one value that a rule acts on. So a small cohort can have hundreds of findings. <code class="docutils literal notranslate"><span class="pre">audit()</span></code> does not read the pixels.</p>
+<p>With no configuration loaded, a <strong>floor policy</strong> of 649 tag rules still applies. It is the PS3.15 Annex E Basic Profile table (2026c), with these settings:</p>
+<ul class="simple">
+<li><p>Study Date is shifted.</p></li>
+<li><p>Patient’s Sex and Age are kept.</p></li>
+<li><p>Private tags are removed.</p></li>
+</ul>
+<p>The configuration is where you record the policy you actually want. See <a class="reference internal" href="../configuration/#privacy-profile"><span class="std std-ref">Configuration</span></a>.</p>
+<p>The scaffold lists each machine in the cohort that has a Device Serial Number, with empty <code class="docutils literal notranslate"><span class="pre">redaction_zones</span></code>. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> changes nothing until you add zones to them. See <a class="reference internal" href="../configuration/#pixel-redaction-machines"><span class="std std-ref">Pixel Redaction (Machines)</span></a>. To find where a machine writes text, see <a class="reference internal" href="../ocr/"><span class="std std-doc">Burned-in text (OCR)</span></a>.</p>
+</section>
+<section id="4-backup-identity-optional">
+<span id="backup-identity-optional"></span><h2>4. Backup Identity (Optional)<a class="headerlink" href="#4-backup-identity-optional" title="Link to this heading">#</a></h2>
+<p>Reversible anonymization encrypts each patient’s original identifiers into the Encrypted Attributes Sequence <code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code> of their files. Whoever holds the key can recover the identifiers later. Lock <strong>before</strong> <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Keep the key outside the project: whoever holds the key and an export</span>
+<span class="c1"># can read the identities in it. The first lock that writes a token creates the key file.</span>
+<span class="n">session</span><span class="o">.</span><span class="n">enable_reversible_anonymization</span><span class="p">(</span><span class="s2">"/secure/keys/my_project.key"</span><span class="p">)</span>
+
+<span class="c1"># Lock every patient the audit found, by the Patient ID in the findings.</span>
+<span class="c1"># tags_to_lock is optional (default: Name, ID, Birth Date, Sex, Accession Number).</span>
+<span class="n">locked</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">lock_identities</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">tags_to_lock</span><span class="o">=</span><span class="p">[</span><span class="s2">"0010,0010"</span><span class="p">,</span> <span class="s2">"0010,0020"</span><span class="p">,</span> <span class="s2">"0010,0030"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">locked</span><span class="p">)</span>   <span class="c1"># &lt;LockingResult: N instances secured&gt;</span>
+<span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The lock replaces any Encrypted Attributes Sequence <code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code> that the source file already carried. There is one exception. If that sequence holds an Isocenter identity token that the lock cannot read or would change, the lock refuses with <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> before <code class="docutils literal notranslate"><span class="pre">enable_reversible_anonymization()</span></code> raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. If you lock again before anonymizing, the new token replaces the stored token. But if the new token would lose a value that the existing token holds, the lock raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> and writes nothing. Encryption is Fernet (AES-128-CBC with HMAC-SHA256) from the <code class="docutils literal notranslate"><span class="pre">cryptography</span></code> package.</p>
+<p>Locking after <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> secures nothing:</p>
+<ul class="simple">
+<li><p>Given the report, <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> finds none of its Patient IDs, because <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> replaced them. It logs one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> and returns an empty result.</p></li>
+<li><p>Given a patient’s new ID, <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>.</p></li>
+</ul>
+<p>Neither call creates the key file. Only a lock that writes a token creates it. Check the count that <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> returns.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Session()</span></code> loads a key by itself only from <code class="docutils literal notranslate"><span class="pre">./isocenter.key</span></code> in the current working directory. For a key kept anywhere else, name it with <code class="docutils literal notranslate"><span class="pre">enable_reversible_anonymization(path)</span></code>, as above. <a class="reference internal" href="../configuration/#what-to-keep"><span class="std std-ref">What to keep</span></a> lists the key, the store and the configuration, and what each is for.</p>
+<p>Worked example: <a class="reference internal" href="../tutorials/reversible-anonymization/"><span class="std std-doc">Reversible anonymization: keep a way back</span></a> locks, exports, and recovers one patient.</p>
+</section>
+<section id="5-anonymize-redact-export">
+<span id="anonymize-redact-export"></span><h2>5. Anonymize, Redact &amp; Export<a class="headerlink" href="#5-anonymize-redact-export" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> and <code class="docutils literal notranslate"><span class="pre">redact()</span></code> change the in-memory graph. <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes the result to a new directory.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>   <span class="c1"># remove, replace or shift tags, as the policy says</span>
+<span class="n">session</span><span class="o">.</span><span class="n">redact</span><span class="p">()</span>            <span class="c1"># blank the configured zones on matching machines</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> acts on the findings that you give it. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> returns the number of instances that had at least one zone applied. Each redacted instance takes a new SOP Instance UID.</p>
+<section id="verify">
+<h3>Verify<a class="headerlink" href="#verify" title="Link to this heading">#</a></h3>
+<p>Audit again before you export. A clean run leaves no findings, and every patient, study and instance reads <code class="docutils literal notranslate"><span class="pre">CLEARED</span></code> or <code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">remaining</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">audit</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">remaining</span><span class="p">))</span>                 <span class="c1"># 0 when nothing is left to change</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">phi_status_summary</span><span class="p">())</span>
+</pre></div>
+</div>
+</section>
+<section id="export">
+<h3>Export<a class="headerlink" href="#export" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Lossless JPEG 2000 by default; use_compression=False writes uncompressed.</span>
+<span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"/path/to/export_clean"</span><span class="p">,</span> <span class="n">check_burned_in</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Files land at <code class="docutils literal notranslate"><span class="pre">&lt;folder&gt;/Subject_&lt;PatientID&gt;/Study_…/Series_…/&lt;SOPInstanceUID&gt;.dcm</span></code>. The folder names are built from the exported values. So run <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> first.</p>
+<p><code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code> runs <code class="docutils literal notranslate"><span class="pre">audit()</span></code> again. The export then withholds every instance that still carries an identifier in its tags, with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row for each.</p>
+<ul class="simple">
+<li><p>Without a <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code></span></a> policy, it checks tags, not pixels. Redaction zones handle burned-in text, and <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> finds it.</p></li>
+<li><p>With a <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy, it also reads with OCR the pixels that it is about to write. It does this for every image in the policy’s <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">scope</span></code></span></a>.</p></li>
+</ul>
+</section>
+<section id="what-the-export-writes">
+<h3>What the export writes<a class="headerlink" href="#what-the-export-writes" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../export-output/"><span class="std std-doc">What the export writes</span></a> covers the layout, compression and colour images, the de-identification markers, and what <code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code> and <code class="docutils literal notranslate"><span class="pre">verify_readback=True</span></code> add.</p>
+</section>
+</section>
+<section id="6-report">
+<span id="report"></span><h2>6. Report<a class="headerlink" href="#6-report" title="Link to this heading">#</a></h2>
+<p>Generate the compliance report <strong>last, after <code class="docutils literal notranslate"><span class="pre">export()</span></code></strong>. Export writes the final data-loss, error and warning rows. The report grades only what the audit log holds when you call it. A report generated before any export says so.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"compliance_report.md"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>See <a class="reference internal" href="../analytics/"><span class="std std-doc">Analytics &amp; Reporting</span></a> for what each section means and how the grade is decided.</p>
+</section>
+<section id="7-recover-identity-optional">
+<span id="recover-identity-optional"></span><h2>7. Recover Identity (Optional)<a class="headerlink" href="#7-recover-identity-optional" title="Link to this heading">#</a></h2>
+<p>To recover a patient’s original identity, do these steps:</p>
+<ol class="arabic simple">
+<li><p>Open the session under the key that the data was locked with.</p></li>
+<li><p>Name the patient by the ID that it was exported under. This ID is the <code class="docutils literal notranslate"><span class="pre">ANON_…</span></code> value in the Patient ID <code class="docutils literal notranslate"><span class="pre">(0010,0020)</span></code> of the exported files. It is also in the <code class="docutils literal notranslate"><span class="pre">Subject_ANON_…</span></code> folder name.</p></li>
+</ol>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"my_project.db"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">enable_reversible_anonymization</span><span class="p">(</span><span class="s2">"/secure/keys/my_project.key"</span><span class="p">)</span>
+
+    <span class="c1"># Read the original identity without writing it back.</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">recover_patient_identity</span><span class="p">(</span><span class="s2">"ANON_5b5ce7b47f254ef3a0d90c0f"</span><span class="p">,</span> <span class="n">restore</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">identity</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>   <span class="c1"># the patient-level answer</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="s2">"0010,0020"</span><span class="p">],</span> <span class="n">first</span><span class="p">[</span><span class="s2">"0010,0010"</span><span class="p">])</span>   <span class="c1"># original Patient ID and name</span>
+
+    <span class="c1"># Or write the original values back onto the instances, in memory.</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">recover_patient_identity</span><span class="p">(</span><span class="s2">"ANON_5b5ce7b47f254ef3a0d90c0f"</span><span class="p">,</span> <span class="n">restore</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">recover_patient_identity()</span></code> returns a <code class="docutils literal notranslate"><span class="pre">dict</span></code>. The dict maps the SOP Instance UID of each instance that carries an identity token to the values that token holds. The entries are in study, series and instance order. The first entry speaks for the patient. <code class="docutils literal notranslate"><span class="pre">restore=False</span></code> only reads. This read also checks that the patient is recoverable under the key.</p>
+<p><code class="docutils literal notranslate"><span class="pre">recover_patient_identity()</span></code> prints nothing. It raises an exception when it cannot recover:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code> when no key file exists at that path.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when no patient in the session holds the ID.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> when the patient has no identity token, or the key does not open it.</p></li>
+</ul>
+<p>No message names the Patient ID.</p>
+<p>Restore sets only the locked tags back to their original values. Every other date stays shifted by the patient’s offset, so intervals are intact. <a class="reference internal" href="../tutorials/reversible-anonymization/"><span class="std std-doc">Reversible anonymization: keep a way back</span></a> works through recovery and what happens without the key.</p>
+</section>
+<section id="next-the-tutorials">
+<h2>Next: the tutorials<a class="headerlink" href="#next-the-tutorials" title="Link to this heading">#</a></h2>
+<p>Each tutorial follows one question end to end over files bundled with pydicom. Every code block runs in the test suite:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../tutorials/deidentify-and-read-the-grade/"><span class="std std-doc">De-identify a cohort and read the grade</span></a></p></li>
+<li><p><a class="reference internal" href="../tutorials/select-part-of-a-cohort/"><span class="std std-doc">Select part of a cohort</span></a></p></li>
+<li><p><a class="reference internal" href="../tutorials/reversible-anonymization/"><span class="std std-doc">Reversible anonymization: keep a way back</span></a></p></li>
+<li><p><a class="reference internal" href="../tutorials/redact-burned-in-pixels/"><span class="std std-doc">Redact burned-in text for one machine</span></a></p></li>
+<li><p><a class="reference internal" href="../tutorials/write-an-exporter/"><span class="std std-doc">Write your own export format</span></a></p></li>
+<li><p><a class="reference internal" href="../tutorials/physionet-challenge-ecgs/"><span class="std std-doc">Prepare your own ECGs for a PhysioNet Challenge</span></a></p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../installation/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Installation</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../tutorials/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Tutorials</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#initialize-a-session">1. Initialize a Session</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ingest-examine">2. Ingest &amp; Examine</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configure-audit">3. Configure &amp; Audit</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backup-identity-optional">4. Backup Identity (Optional)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#anonymize-redact-export">5. Anonymize, Redact &amp; Export</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verify">Verify</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#export">Export</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-export-writes">What the export writes</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#report">6. Report</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recover-identity-optional">7. Recover Identity (Optional)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-the-tutorials">Next: the tutorials</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/quickstart.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,1913 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Entities API &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/entities';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Exporter registry" href="../exporters/" />
+    <link rel="prev" title="Configuration API" href="../configuration/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../stability/">API stability</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../session/">Session</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../results/">Results and errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Entities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../exporters/">Exporter registry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocr/">OCR API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../persistence/">Audit trail</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../" class="nav-link">API Reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Entities API</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="entities-api">
+<h1>Entities API<a class="headerlink" href="#entities-api" title="Link to this heading">#</a></h1>
+<p>The object graph <code class="docutils literal notranslate"><span class="pre">session.store</span></code> holds: <code class="docutils literal notranslate"><span class="pre">session.store.patients</span></code> is a
+list of <code class="docutils literal notranslate"><span class="pre">Patient</span></code>, and each holds <code class="docutils literal notranslate"><span class="pre">Study</span></code> → <code class="docutils literal notranslate"><span class="pre">Series</span></code> → <code class="docutils literal notranslate"><span class="pre">Instance</span></code>.
+<code class="docutils literal notranslate"><span class="pre">attributes</span></code> on every entity is keyed by lowercase <code class="docutils literal notranslate"><span class="pre">&quot;gggg,eeee&quot;</span></code> tag
+strings, not keywords. This page renders the names of
+<code class="docutils literal notranslate"><span class="pre">isocenter.entities</span></code> that <a class="reference internal" href="../stability/"><span class="std std-doc">API stability</span></a> places in tier 1
+or tier 2.</p>
+<!-- The blocks below follow stability.md's classification of this
+     module, copied by hand: tier 1 from "Frozen at 1.0", tier 2 from
+     "Documented but internal". A name added to either tier there is added
+     here too. The filters on the tier-1 classes hide the recording
+     helpers and persistence bookkeeping (tier 2, listed on stability.md
+     and not rendered): they are what the scan, remediation and the lock
+     call, not what a user calls. -->
+<section id="frozen-tier-1">
+<h2>Frozen (tier 1)<a class="headerlink" href="#frozen-tier-1" title="Link to this heading">#</a></h2>
+<p>The entity classes as reached from <code class="docutils literal notranslate"><span class="pre">session.store</span></code>, and the key a subject
+with no Patient ID is held under, with its test. A class in this section
+does not make every method rendered under it tier 1. The frozen methods
+are <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code>, <code class="docutils literal notranslate"><span class="pre">set_pixel_data()</span></code>, <code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">discard_pixel_data()</span></code>, <code class="docutils literal notranslate"><span class="pre">get_waveform_data()</span></code> and <code class="docutils literal notranslate"><span class="pre">set_attr()</span></code>. The other
+methods shown, such as <code class="docutils literal notranslate"><span class="pre">Instance.regenerate_uid()</span></code> and the sequence
+methods, are tier 2. So are <code class="docutils literal notranslate"><span class="pre">pixel_array</span></code> and <code class="docutils literal notranslate"><span class="pre">waveform_array</span></code> in
+<code class="docutils literal notranslate"><span class="pre">Instance</span></code>’s attribute table.</p>
+<p><strong>What <code class="docutils literal notranslate"><span class="pre">set_attr()</span></code> stores.</strong> It stores the value it is given, with one
+exception. It stores a numpy bool, integer or float (a scalar or a 0-d
+array) as the Python number it equals. It stores a <code class="docutils literal notranslate"><span class="pre">list</span></code> or <code class="docutils literal notranslate"><span class="pre">tuple</span></code>
+that directly holds a numpy value as a new container of the same type,
+with each numpy number in it replaced in the same way. So
+<code class="docutils literal notranslate"><span class="pre">set_attr(&quot;0018,1150&quot;,</span> <span class="pre">np.int64(7))</span></code> leaves the <code class="docutils literal notranslate"><span class="pre">int</span></code> 7 in
+<code class="docutils literal notranslate"><span class="pre">attributes</span></code>, and <code class="docutils literal notranslate"><span class="pre">set_attr(&quot;0018,1150&quot;,</span> <span class="pre">(np.int64(7),))</span></code> leaves the
+<code class="docutils literal notranslate"><span class="pre">tuple</span></code> <code class="docutils literal notranslate"><span class="pre">(7,)</span></code>. A live export writes the numbers that a reopened
+session writes. An array of one or more dimensions is not converted.
+Pass <code class="docutils literal notranslate"><span class="pre">.tolist()</span></code> or <code class="docutils literal notranslate"><span class="pre">.tobytes()</span></code> instead. No other numpy value is
+converted either. A <code class="docutils literal notranslate"><span class="pre">datetime64</span></code>, a <code class="docutils literal notranslate"><span class="pre">timedelta64</span></code>, a complex number and a masked
+value stay as given, and the save refuses them.</p>
+<p>The entity does not see a value written straight into <code class="docutils literal notranslate"><span class="pre">attributes</span></code>
+(call <code class="docutils literal notranslate"><span class="pre">mark_modified()</span></code>). A numpy number written that way is converted
+when it is saved. <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes such a number as the Python number
+it equals, whether or not it was saved. So the file is the same before
+and after a save and a reopen. <code class="docutils literal notranslate"><span class="pre">export()</span></code> also writes a <code class="docutils literal notranslate"><span class="pre">tuple</span></code> as the
+list it equals, and a finite <code class="docutils literal notranslate"><span class="pre">Decimal</span></code> that a float can hold as the
+<code class="docutils literal notranslate"><span class="pre">float</span></code> it equals. Under an element whose VR is <code class="docutils literal notranslate"><span class="pre">AT</span></code> (a standard
+element, or a private element whose source stated <code class="docutils literal notranslate"><span class="pre">AT</span></code>), there is one
+exception. <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes a <code class="docutils literal notranslate"><span class="pre">tuple</span></code> of exactly two integers, or
+of exactly two <code class="docutils literal notranslate"><span class="pre">str</span></code>, as one tag, as pydicom reads it (#1009). The pair
+must still be a <code class="docutils literal notranslate"><span class="pre">tuple</span></code> when the export reads it. After <code class="docutils literal notranslate"><span class="pre">set_attr()</span></code>, a
+<code class="docutils literal notranslate"><span class="pre">tuple</span></code> that holds a numpy number is still a <code class="docutils literal notranslate"><span class="pre">tuple</span></code> (above), so a pair
+of numpy integers set that way is one tag. Each half must be from 0 to
+0xFFFF. A pair of full tags, or a pair with a half past 0xFFFF, is two
+tags, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> it equals is. A <code class="docutils literal notranslate"><span class="pre">list</span></code> of two integers is
+two tags. A store that was saved and opened again holds every other
+<code class="docutils literal notranslate"><span class="pre">tuple</span></code> as a <code class="docutils literal notranslate"><span class="pre">list</span></code>
+(<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1003">#1003</a>). The pair
+under an <code class="docutils literal notranslate"><span class="pre">AT</span></code> element, standard or private, is the one exception: the
+save stores it as the one tag it names, as an <code class="docutils literal notranslate"><span class="pre">int</span></code>, so the export after
+a reopen writes the same tag
+(<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1016">#1016</a>,
+<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1201">#1201</a>). The
+save refuses a <code class="docutils literal notranslate"><span class="pre">Decimal</span></code>, and only a value written straight into
+<code class="docutils literal notranslate"><span class="pre">attributes</span></code>, or a graph built by hand, can hold one. <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes
+a <code class="docutils literal notranslate"><span class="pre">bytearray</span></code> as the <code class="docutils literal notranslate"><span class="pre">bytes</span></code> it equals. <code class="docutils literal notranslate"><span class="pre">export()</span></code> changes none of these
+values in <code class="docutils literal notranslate"><span class="pre">attributes</span></code>.</p>
+<p>A Code String, date, time, UID or URL (AE, AS, CS, DA, DT, TM, UI or UR)
+is written one byte to a character, in ISO 8859-1, whatever Specific
+Character Set the file states. So a <code class="docutils literal notranslate"><span class="pre">str</span></code> with a character above U+00FF
+(<code class="docutils literal notranslate"><span class="pre">set_attr(&quot;0008,0060&quot;,</span> <span class="pre">&quot;\uff23\uff34&quot;)</span></code>) is not written. The file is
+exported without that element, under one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row
+(<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1063">#1063</a>).</p>
+<p>A number under a standard element whose VR holds text
+(<code class="docutils literal notranslate"><span class="pre">set_attr(&quot;0008,1090&quot;,</span> <span class="pre">7)</span></code>) is not written. The file is exported
+without that element, under one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row that names the tag, the
+type and the VR. Pass the text instead. This includes a subclass of
+<code class="docutils literal notranslate"><span class="pre">int</span></code> or <code class="docutils literal notranslate"><span class="pre">float</span></code>, such as an <code class="docutils literal notranslate"><span class="pre">IntEnum</span></code>. A list member that holds a
+backslash (<code class="docutils literal notranslate"><span class="pre">[&quot;A\\B&quot;,</span> <span class="pre">&quot;C&quot;]</span></code>) is several values, and is not written
+either. A value that a source file wrote under IS or DS for a text
+element is written as the file’s own text, and so is pydicom’s IS or
+DS value made from a <code class="docutils literal notranslate"><span class="pre">str</span></code> in code (<code class="docutils literal notranslate"><span class="pre">IS(&quot;7&quot;)</span></code>), which holds that text
+too. One made from a number (<code class="docutils literal notranslate"><span class="pre">IS(7)</span></code>) is not written.</p>
+<p>The same holds for the other standard VRs. Each value below is not
+written, and the file is exported without that element under one
+<code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row:</p>
+<ul class="simple">
+<li><p>under OB, OW, OF, OD, OL or OV, a value that is not <code class="docutils literal notranslate"><span class="pre">bytes</span></code>. A number,
+text, a list and a numpy array are not written. Pass <code class="docutils literal notranslate"><span class="pre">.tobytes()</span></code>;</p></li>
+<li><p>under US, SS, UL, SL, UV or SV, a value that is not an integer in the
+VR’s range;</p></li>
+<li><p>under FL or FD, a value that is not a number, or a number too large
+for FL;</p></li>
+<li><p>under AT, a value that is not a tag. A float, a <code class="docutils literal notranslate"><span class="pre">bool</span></code> and <code class="docutils literal notranslate"><span class="pre">None</span></code> are
+not tags. An integer from 0 to 0xFFFFFFFF is a tag, a group-0000 tag
+included;</p></li>
+<li><p>under any of these VRs, and under IS and DS, a numpy value that is
+not a number, such as a <code class="docutils literal notranslate"><span class="pre">timedelta64</span></code>, a <code class="docutils literal notranslate"><span class="pre">datetime64</span></code>, a complex or a
+masked value, or an array.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">[]</span></code> are written as the element with no value, under
+every VR. The store holds <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">str</span></code>,
+<code class="docutils literal notranslate"><span class="pre">bytes</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code>, <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, pydicom’s DS and IS values, and lists
+of those. <code class="docutils literal notranslate"><span class="pre">set_attr()</span></code> does not raise for a value of another type. The
+next <code class="docutils literal notranslate"><span class="pre">save(sync=True)</span></code>, <code class="docutils literal notranslate"><span class="pre">export()</span></code> or <code class="docutils literal notranslate"><span class="pre">compact()</span></code> raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>
+that names the instance, the tag and the type
+(<a class="reference internal" href="../stability/"><span class="std std-doc">API stability</span></a>, Exceptions). <code class="docutils literal notranslate"><span class="pre">Instance.set_attr()</span></code> can
+raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for an edit to a pixel descriptor, which is a
+different check (<a class="reference internal" href="../stability/"><span class="std std-doc">API stability</span></a>).</p>
+<p><strong>What assigning <code class="docutils literal notranslate"><span class="pre">Instance.sop_instance_uid</span></code> does.</strong> It moves the field
+and the <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code> element together, and marks the instance edited.
+For example, <code class="docutils literal notranslate"><span class="pre">instance.sop_instance_uid</span> <span class="pre">=</span> <span class="pre">&quot;1.2.3.4&quot;</span></code> leaves <code class="docutils literal notranslate"><span class="pre">&quot;1.2.3.4&quot;</span></code>
+in <code class="docutils literal notranslate"><span class="pre">instance.attributes[&quot;0008,0018&quot;]</span></code>, and the export writes the file as
+<code class="docutils literal notranslate"><span class="pre">1.2.3.4.dcm</span></code> with that UID inside. The export does not write an
+instance assigned <code class="docutils literal notranslate"><span class="pre">''</span></code>. Its file-name rule refuses a UID that cannot
+name a file, and reports the instance as a failure keyed <code class="docutils literal notranslate"><span class="pre">UNKNOWN</span></code>.
+Assigning the value that the field already holds changes nothing.
+<code class="docutils literal notranslate"><span class="pre">series.series_instance_uid</span></code>, <code class="docutils literal notranslate"><span class="pre">study.study_instance_uid</span></code> and
+<code class="docutils literal notranslate"><span class="pre">patient.patient_id</span></code> need no such step. The export stamps each file’s
+copy from the owner.</p>
+<p id="module-isocenter.entities">The in-memory DICOM object graph.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Patient</span></code>, <code class="docutils literal notranslate"><span class="pre">Study</span></code>, <code class="docutils literal notranslate"><span class="pre">Series</span></code> and <code class="docutils literal notranslate"><span class="pre">Instance</span></code>, the <code class="docutils literal notranslate"><span class="pre">DicomItem</span></code> and
+<code class="docutils literal notranslate"><span class="pre">DicomSequence</span></code> nesting beneath an instance, <code class="docutils literal notranslate"><span class="pre">Equipment</span></code>, and the
+persistence (<code class="docutils literal notranslate"><span class="pre">TrackedEntity</span></code>) and PHI-status (<code class="docutils literal notranslate"><span class="pre">PhiStatus</span></code>, <code class="docutils literal notranslate"><span class="pre">ScanPolicy</span></code>)
+bookkeeping every graph entity carries.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="isocenter.entities.NO_PATIENT_ID_PREFIX">
+<span class="sig-name descname"><span class="pre">NO_PATIENT_ID_PREFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'\\no-patient-id\\'</span></span><a class="headerlink" href="#isocenter.entities.NO_PATIENT_ID_PREFIX" title="Link to this definition">#</a></dt>
+<dd><p>The prefix of the <code class="docutils literal notranslate"><span class="pre">patient_id</span></code> that ingest gives a subject whose files
+carry no usable Patient ID: <code class="docutils literal notranslate"><span class="pre">NO_PATIENT_ID_PREFIX</span> <span class="pre">+</span> <span class="pre">&lt;StudyInstanceUID&gt;</span></code>.</p>
+<p><strong>The backslash is the point.</strong> It is DICOM’s value delimiter, so
+pydicom reads a Patient ID that holds one as a <code class="docutils literal notranslate"><span class="pre">MultiValue</span></code>, and ingest
+refuses a multi-valued Patient ID. So no single-valued Patient ID read
+from a file can equal a key built on this prefix. No placeholder string
+(<code class="docutils literal notranslate"><span class="pre">UnknownPatient</span></code>, <code class="docutils literal notranslate"><span class="pre">''</span></code>) could promise that, because a real Patient ID
+<code class="docutils literal notranslate"><span class="pre">UnknownPatient</span></code> can exist, and it would merge with every ID-less file.</p>
+<p>The key is not <code class="docutils literal notranslate"><span class="pre">ANON_</span></code>-shaped, so <code class="docutils literal notranslate"><span class="pre">_is_replacement_id</span></code> and
+<code class="docutils literal notranslate"><span class="pre">canonical_patient_key</span></code> treat it as an original. Its date offset is the
+pseudonym it would be replaced by, under the project secret, and the key
+is never replaced. The key never leaves the store, because every writer
+reads <code class="docutils literal notranslate"><span class="pre">exported_patient_id</span></code>. It embeds the <strong>source</strong> Study Instance UID,
+and it stays anchored there whatever a later UID replacement does to the
+study.</p>
+<p><code class="docutils literal notranslate"><span class="pre">is_synthetic_patient_id</span></code> is the only test for it. Do not spell the
+prefix anywhere else.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.is_synthetic_patient_id">
+<span class="sig-name descname"><span class="pre">is_synthetic_patient_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#isocenter.entities.is_synthetic_patient_id" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">value</span></code> is the key ingest gave a subject with no Patient ID.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>Any</em>) – A <code class="docutils literal notranslate"><span class="pre">patient_id</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True for a string that starts with <code class="docutils literal notranslate"><span class="pre">NO_PATIENT_ID_PREFIX</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p><code class="docutils literal notranslate"><span class="pre">NO_PATIENT_ID_PREFIX</span></code> is the start of the key a subject whose files
+carry no Patient ID is held under. The key never reaches an exported
+file.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.Patient">
+<span class="sig-name descname"><span class="pre">Patient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">patient_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patient_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">studies</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.entities.Study" title="isocenter.entities.Study"><span class="pre">Study</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">list()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Patient" title="Link to this definition">#</a></dt>
+<dd><p>Root of the object hierarchy. Groups Studies by Patient ID.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">patient_id</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The primary patient identifier.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">patient_name</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The patient’s name.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">studies</span></code></p></td>
+<td><p><em>List</em><em>[</em><a class="reference internal" href="#isocenter.entities.Study" title="isocenter.entities.Study"><em>Study</em></a><em>]</em></p></td>
+<td><p>List of studies belonging to this patient.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.Study">
+<span class="sig-name descname"><span class="pre">Study</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">study_instance_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">study_date</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">series</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.entities.Series" title="isocenter.entities.Series"><span class="pre">Series</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_shifted</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">study_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Study" title="Link to this definition">#</a></dt>
+<dd><p>Groups Series by Study Instance UID.
+Represents a single patient visit or examination.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">study_instance_uid</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The unique identifier for the study.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">study_date</span></code></p></td>
+<td><p><em>Any</em></p></td>
+<td><p>The date of the study.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">series</span></code></p></td>
+<td><p><em>List</em><em>[</em><a class="reference internal" href="#isocenter.entities.Series" title="isocenter.entities.Series"><em>Series</em></a><em>]</em></p></td>
+<td><p>List of series belonging to this study.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">date_shifted</span></code></p></td>
+<td><p><em>bool</em></p></td>
+<td><p>Whether dates in this study have been shifted.
+<code class="docutils literal notranslate"><span class="pre">date_shift_vouches_for</span></code> answers whether <em>this</em> study date is
+one that the shift produced.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">study_time</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><em>str</em><em>]</em></p></td>
+<td><p>A time of the study that a caller may
+hold here. Ingest never sets it. The store has no column for it
+(it reads None after a reopen). No export writes it: each file
+carries its own instance’s Study Time <code class="docutils literal notranslate"><span class="pre">(0008,0030)</span></code> (#953), as
+it carries its own Series Number and Modality. Assigning it
+is not a change to the study (#988): it moves no revision and
+leaves a recorded PHI status current.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.Series">
+<span class="sig-name descname"><span class="pre">Series</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">series_instance_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modality</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">series_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">equipment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.Equipment" title="isocenter.entities.Equipment"><span class="pre">Equipment</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instances</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.entities.Instance" title="isocenter.entities.Instance"><span class="pre">Instance</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">list()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Series" title="Link to this definition">#</a></dt>
+<dd><p>Groups Instances by Series Instance UID.
+Typically represents a single scan or reconstruction.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">series_instance_uid</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The unique identifier for the series.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">modality</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The source’s Modality as ingested (e.g., ‘CT’,
+‘MR’). The export writes each instance’s own <code class="docutils literal notranslate"><span class="pre">0008,0060</span></code>, after
+the configuration’s rules, not this value (#869).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">series_number</span></code></p></td>
+<td><p><em>int</em></p></td>
+<td><p>The source’s Series Number as ingested. The
+export writes each instance’s own <code class="docutils literal notranslate"><span class="pre">0020,0011</span></code>, after the
+configuration’s rules, not this value. The folder and WFDB
+record names read the same instance attribute (#869). An
+assignment to it changes no file and does not mark the
+instances edited.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">equipment</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><a class="reference internal" href="#isocenter.entities.Equipment" title="isocenter.entities.Equipment"><em>Equipment</em></a><em>]</em></p></td>
+<td><p>The equipment used for this series.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">instances</span></code></p></td>
+<td><p><em>List</em><em>[</em><a class="reference internal" href="#isocenter.entities.Instance" title="isocenter.entities.Instance"><em>Instance</em></a><em>]</em></p></td>
+<td><p>List of instances belonging to this series.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.Instance">
+<span class="sig-name descname"><span class="pre">Instance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sop_instance_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sop_class_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instance_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pixel_array</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">waveform_array</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Instance" title="Link to this definition">#</a></dt>
+<dd><p>One DICOM file’s worth of data (an SOP Instance), with its pixels
+loaded on demand.</p>
+<p><code class="docutils literal notranslate"><span class="pre">attributes</span></code>, <code class="docutils literal notranslate"><span class="pre">sequences</span></code> and <code class="docutils literal notranslate"><span class="pre">attribute_vrs</span></code> come from <code class="docutils literal notranslate"><span class="pre">DicomItem</span></code>.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sop_instance_uid</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>SOP Instance UID (0008,0018). <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>
+and <code class="docutils literal notranslate"><span class="pre">redact()</span></code> can replace it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sop_class_uid</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>SOP Class UID (0008,0016).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">instance_number</span></code></p></td>
+<td><p><em>int</em></p></td>
+<td><p>Instance Number (0020,0013). It is not
+unique within a series. It is 0 for an ingested file that has
+none, and <code class="docutils literal notranslate"><span class="pre">0020,0013</span></code> is then absent from <code class="docutils literal notranslate"><span class="pre">attributes</span></code> (#870).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">file_path</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><em>str</em><em>]</em></p></td>
+<td><p>A file whose pixels match this instance
+now. It is read when the store holds no frame for the instance.
+It is None after redaction.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">source_path</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><em>str</em><em>]</em></p></td>
+<td><p>The file this instance was read from.
+Redaction does not change it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pixel_array</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><em>np.ndarray</em><em>]</em></p></td>
+<td><p>The pixels while resident, else
+None. Read them with <code class="docutils literal notranslate"><span class="pre">get_pixel_data()</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform_array</span></code></p></td>
+<td><p><em>Optional</em><em>[</em><em>np.ndarray</em><em>]</em></p></td>
+<td><p>The waveform samples while
+resident, else None. Read them with <code class="docutils literal notranslate"><span class="pre">get_waveform_data()</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.regenerate_uid">
+<span class="sig-name descname"><span class="pre">regenerate_uid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">new_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Instance.regenerate_uid" title="Link to this definition">#</a></dt>
+<dd><p>Gives this instance the SOP Instance UID its redacted pixels take.</p>
+<p>Call this whenever the pixel data changes, so that the changed image
+is never mistaken for the original. <code class="docutils literal notranslate"><span class="pre">new_uid</span></code> is <strong>required</strong>. The
+redaction pass derives it from the source SOP Instance UID, the
+redaction’s zones and the project secret. So the same redaction gives
+the same UID, and no worker process holds the secret.</p>
+<p>This method does three things:</p>
+<ul class="simple">
+<li><p>It sets the property and the <code class="docutils literal notranslate"><span class="pre">0008,0018</span></code> element together.</p></li>
+<li><p>The first time the instance’s UID moves, it records the UID that
+the instance held before in <code class="docutils literal notranslate"><span class="pre">SOURCE_SOP_UID_ATTR</span></code>.</p></li>
+<li><p>It detaches the instance from its source file (<code class="docutils literal notranslate"><span class="pre">file_path</span> <span class="pre">=</span> <span class="pre">None</span></code>),
+because the instance no longer matches that file’s pixels.</p></li>
+</ul>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>new_uid</strong> (<em>str</em>) – The derived SOP Instance UID.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.set_attr">
+<span class="sig-name descname"><span class="pre">set_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Instance.set_attr" title="Link to this definition">#</a></dt>
+<dd><p>Sets an attribute, and keeps resident pixels reading as it declares.</p>
+<p>Every tag is written as <code class="docutils literal notranslate"><span class="pre">DicomItem.set_attr</span></code> writes it. Some
+descriptors control how a frame is read: Rows, Columns,
+SamplesPerPixel, NumberOfFrames, BitsAllocated and
+PixelRepresentation. An edit to one of them while pixels are
+resident also settles the resident array. This is because a save
+writes the array’s bytes, and every later read takes those bytes
+under the edit. <strong>The declaration wins:</strong></p>
+<ul class="simple">
+<li><p>An edit under which the bytes read as they read now (the same
+dtype and shape) is a plain write.</p></li>
+<li><p>An array that a save wrote is released after the write. The next
+read then rebuilds it under the edit: from the store, or from the
+source file for an instance read from its source file. Its bytes
+are stored, so nothing is lost. A memory-only array has nowhere to
+be reloaded from, so it stays, as <code class="docutils literal notranslate"><span class="pre">unload_pixel_data</span></code> refuses to
+drop it.</p></li>
+<li><p>An array set through <code class="docutils literal notranslate"><span class="pre">set_pixel_data()</span></code> and not yet written is
+published again as the edit reads its bytes. That is a view under
+the new dtype, in the new shape, published together with the
+write, so no read sees the new declaration beside the old array.
+The array stays unwritten, and <code class="docutils literal notranslate"><span class="pre">discard_pixel_data()</span></code> still
+restores what the set replaced.</p></li>
+</ul>
+<p>Each edit is judged alone. Suppose that you change a geometry in two
+steps, and the bytes fit the end state (BitsAllocated 8, then
+Columns 8, over a 4x4 uint16 set). Then the first step is refused.
+Instead, set the array that you mean, which writes its own
+descriptors.</p>
+<p>A read in flight when the edit lands is not published under the old
+declaration. It reads again under the new descriptors.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tag</strong> (<em>str</em>) – The DICOM tag string. Case-insensitive.</p></li>
+<li><p><strong>value</strong> (<em>Any</em>) – The value to set.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If all of these are true: the edit is to a described
+    tag, the resident array was set through <code class="docutils literal notranslate"><span class="pre">set_pixel_data()</span></code>
+    and not written since, and the edit reads its bytes as a
+    different number of bytes or does not parse as an integer.
+    The message reads, for example: “BitsAllocated
+    would read the unsaved uint16 (4, 4) array set by
+    set_pixel_data() as 16 1-byte uint8 samples, 16 bytes, and
+    the array holds 32. Pass the array you mean to
+    set_pixel_data(), which writes its own descriptors.” The
+    value is never in the message. It is raised before anything
+    is written, so the attribute and the revision are unchanged.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.unload_pixel_data">
+<span class="sig-name descname"><span class="pre">unload_pixel_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.unload_pixel_data" title="Link to this definition">#</a></dt>
+<dd><p>Frees the cached pixel_array, but only when it can be brought back.</p>
+<p>Two things must both be true:</p>
+<ul class="simple">
+<li><p>There is somewhere to reload from (the source file, or the
+store’s sidecar).</p></li>
+<li><p>The resident array was not replaced through <code class="docutils literal notranslate"><span class="pre">set_pixel_data()</span></code>
+since it was last written.</p></li>
+</ul>
+<p>Otherwise the array is the only copy of those pixels, and it is kept.</p>
+<p>An array changed <strong>in place</strong> is not detected. Only a writeable
+array can be changed in place, and a frame read from a file or from
+the store is read-only (an assignment into it raises). The case that
+can occur is a replacement that a save has since written. That array
+is writeable, so <code class="docutils literal notranslate"><span class="pre">arr</span> <span class="pre">=</span> <span class="pre">inst.get_pixel_data();</span> <span class="pre">arr[...]</span> <span class="pre">=</span> <span class="pre">0</span></code> on it
+diverges from the stored frame, and an unload then drops the change.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">discard_pixel_data()</span></code> when you mean to drop unsaved pixels.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>True if unloaded (or already absent), False if it was
+unsafe to unload: either the data is in memory only and
+nothing could bring it back, or it has diverged from what
+is stored.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.discard_pixel_data">
+<span class="sig-name descname"><span class="pre">discard_pixel_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.discard_pixel_data" title="Link to this definition">#</a></dt>
+<dd><p>Frees the cached pixel_array even if it has unwritten changes.</p>
+<p>Use it to throw the resident array away, so that the next
+<code class="docutils literal notranslate"><span class="pre">get_pixel_data()</span></code> reloads the stored frame, read under the
+instance’s current descriptors.</p>
+<p><strong>It undoes the whole</strong> <code class="docutils literal notranslate"><span class="pre">set_pixel_data()</span></code> <strong>it discards</strong>. The pixels
+go back to what they were before the first unwritten replacement. So
+does every descriptor that call wrote (Rows, Columns,
+SamplesPerPixel, NumberOfFrames, PhotometricInterpretation,
+PlanarConfiguration, BitsAllocated, PixelRepresentation and the
+float/bool dtype carrier), absent ones included. A pixel descriptor
+edited between the set and the discard goes back with them, because
+while the replacement is resident, that edit describes the
+replacement. So the next read is the stored frame as it was stored.</p>
+<p>Once the replacement is written (by a save or by redaction), it <em>is</em>
+the stored frame, and there is nothing to undo. The array is
+dropped, and the descriptors, which describe it, stay. A refusal
+(below) keeps both the array and the descriptors that describe it.
+A discard of an unwritten replacement leaves the instance dirty, as
+the set did.</p>
+<p><code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> answers “free this if it is safe”. This method
+answers “throw this away”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>True if discarded (or already absent), False if there
+is nowhere to reload from at all.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.get_pixel_data">
+<span class="sig-name descname"><span class="pre">get_pixel_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.get_pixel_data" title="Link to this definition">#</a></dt>
+<dd><p>Returns pixel_array, loading it if it is not in memory.</p>
+<p>In order, it:</p>
+<ol class="arabic simple">
+<li><p>Returns the cached <code class="docutils literal notranslate"><span class="pre">pixel_array</span></code>.</p></li>
+<li><p>Loads the frame from the store’s sidecar, if it holds one.</p></li>
+<li><p>Reads <code class="docutils literal notranslate"><span class="pre">file_path</span></code> with the decode that <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> uses: pydicom,
+then imagecodecs where pydicom has no plugin. A file that ingest
+refuses is refused here, in the same words. The decoded samples
+are read under the instance’s pixel descriptors where the
+instance holds them, as the sidecar’s samples are. The file
+supplies the samples and any descriptor that the instance lacks.</p></li>
+</ol>
+<p>A read whose decoder returns RGB from a YBR-labelled file says so.
+These sources come back converted to RGB:</p>
+<ul class="simple">
+<li><p>an 8-bit <code class="docutils literal notranslate"><span class="pre">YBR_FULL</span></code> JPEG-LS file read through the imagecodecs
+fallback, as <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> stores it</p></li>
+<li><p>a JPEG 2000 <code class="docutils literal notranslate"><span class="pre">YBR_RCT</span></code>/<code class="docutils literal notranslate"><span class="pre">YBR_ICT</span></code> file, whose codec undoes the
+colour transform</p></li>
+<li><p>any 8-bit YBR source that pydicom decodes, which pydicom returns
+as RGB by default</p></li>
+</ul>
+<p>An instance that carries a PhotometricInterpretation is then
+relabelled <code class="docutils literal notranslate"><span class="pre">RGB</span></code> to match, and that advances its revision. This is
+the one write that a read makes, and it is made only when the decode
+converted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The pixel data as a numpy array, or None
+when the instance carries no pixel element. From a file, the
+dataset alone decides that. The result is None when the file
+was read and holds none of Pixel Data (7FE0,0010), Float
+Pixel Data (7FE0,0008) and Double Float Pixel Data
+(7FE0,0009), whatever its transfer syntax. It is never None
+because of what a failure’s message says. A frame that
+could not be decoded is not None: it raises. A file with no
+pixel element whose pixels are elsewhere also raises, when
+pydicom has no decoder for its transfer syntax. Such a file
+holds Pixel Data Provider URL (0028,7FE0) at the top level,
+or is under a JPIP Referenced syntax.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Optional[np.ndarray]</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If loading fails because of transfer syntax
+    issues, missing codecs, or a pixel element that the reader
+    could not decode. Also from a file, when an encapsulated
+    pixel element’s offset table names a different number of
+    frames from NumberOfFrames: <code class="docutils literal notranslate"><span class="pre">Lazy</span> <span class="pre">load</span> <span class="pre">failed</span> <span class="pre">for</span> <span class="pre">instance</span>
+&#160;&#160;&#160; <span class="pre">&lt;uid&gt;:</span> <span class="pre">RuntimeError:</span> <span class="pre">&lt;table&gt;</span> <span class="pre">names</span> <span class="pre">N</span> <span class="pre">frame(s);</span>
+&#160;&#160;&#160; <span class="pre">NumberOfFrames</span> <span class="pre">declares</span> <span class="pre">M</span></code>. The message names the
+    instance, never the source file. Also from a file that
+    ingest would refuse, in ingest’s words. Such a file has a
+    header that pydicom’s validation rejects, whether or not
+    pydicom has a plugin for its syntax
+    (<code class="docutils literal notranslate"><span class="pre">Missing</span> <span class="pre">required</span> <span class="pre">element:</span> <span class="pre">(0028,0101)</span> <span class="pre">'Bits</span>
+&#160;&#160;&#160; <span class="pre">Stored'</span></code>), or a 16-bit YBR_FULL frame.
+    Also from the sidecar, when a descriptor written since the
+    frame was stored asks for a reading that the stored bytes
+    cannot satisfy (BitsAllocated 16 -&gt; 8, or Rows x Columns
+    smaller than the stored samples): <code class="docutils literal notranslate"><span class="pre">Pixel</span> <span class="pre">Loader</span> <span class="pre">failed</span>
+&#160;&#160;&#160; <span class="pre">for</span> <span class="pre">&lt;uid&gt;:</span> <span class="pre">Integrity</span> <span class="pre">Error:</span> <span class="pre">...</span></code>. A reopened session
+    gives the same refusal. A file gives the same refusal for
+    the same edit, as <code class="docutils literal notranslate"><span class="pre">Lazy</span> <span class="pre">load</span> <span class="pre">failed</span> <span class="pre">for</span> <span class="pre">instance</span> <span class="pre">&lt;uid&gt;:</span>
+&#160;&#160;&#160; <span class="pre">RuntimeError:</span> <span class="pre">Integrity</span> <span class="pre">Error:</span> <span class="pre">frame</span> <span class="pre">for</span> <span class="pre">&lt;uid&gt;</span> <span class="pre">holds</span> <span class="pre">N</span>
+&#160;&#160;&#160; <span class="pre">samples;</span> <span class="pre">geometry</span> <span class="pre">(R,</span> <span class="pre">C)</span> <span class="pre">needs</span> <span class="pre">M</span> <span class="pre">(one</span> <span class="pre">trailing</span> <span class="pre">pad</span> <span class="pre">byte</span> <span class="pre">is</span>
+&#160;&#160;&#160; <span class="pre">tolerated,</span> <span class="pre">nothing</span> <span class="pre">else)</span></code>.</p></li>
+<li><p><strong>FileNotFoundError</strong> – If the file path does not exist.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.unload_waveform_data">
+<span class="sig-name descname"><span class="pre">unload_waveform_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.unload_waveform_data" title="Link to this definition">#</a></dt>
+<dd><p>Clear cached waveform samples to free memory.</p>
+<p>It unloads only when the store holds the samples to read them back
+from. Unlike for <code class="docutils literal notranslate"><span class="pre">unload_pixel_data</span></code>, a source file alone is not
+enough.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>True if unloaded (or already absent). False if unsafe,
+that is, if the samples are in memory only and nothing could
+reload them.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.get_waveform_bytes">
+<span class="sig-name descname"><span class="pre">get_waveform_bytes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bytes</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.get_waveform_bytes" title="Link to this definition">#</a></dt>
+<dd><p>Return the original Waveform Data (5400,1010) bytes, undecoded.</p>
+<p>The DICOM export writes these back verbatim, so a DICOM to DICOM round
+trip is byte-exact. They are not cached, so an instance does not hold
+both the bytes and the decoded array.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Raw sample bytes, or None when this instance
+has no waveform or its samples are not backed by the sidecar.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Optional[bytes]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.get_waveform_data">
+<span class="sig-name descname"><span class="pre">get_waveform_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#isocenter.entities.Instance.get_waveform_data" title="Link to this definition">#</a></dt>
+<dd><p>Return decoded waveform samples, loading from the sidecar if needed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int16 array of shape
+(num_samples, num_channels), or None if this instance has no
+waveform.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Optional[np.ndarray]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Instance.set_pixel_data">
+<span class="sig-name descname"><span class="pre">set_pixel_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">array</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Instance.set_pixel_data" title="Link to this definition">#</a></dt>
+<dd><p>Sets the pixel array and updates the descriptors that describe it.</p>
+<p>The instance’s own attributes decide what each axis of the array
+means, not the array’s shape, because <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">rows,</span> <span class="pre">cols)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">(rows,</span> <span class="pre">cols,</span> <span class="pre">samples)</span></code> are the same rank. The array decides how
+<em>large</em> each axis is.</p>
+<p>It updates these tags, each only when the value actually changes:</p>
+<ul class="simple">
+<li><p>Rows (0028,0010)</p></li>
+<li><p>Columns (0028,0011)</p></li>
+<li><p>SamplesPerPixel (0028,0002)</p></li>
+<li><p>NumberOfFrames (0028,0008), if &gt; 1 or already declared</p></li>
+<li><p>PhotometricInterpretation (0028,0004), only to correct an
+outright contradiction – YBR_FULL and MONOCHROME1 survive</p></li>
+<li><p>PlanarConfiguration (0028,0006), only when colour and undeclared</p></li>
+<li><p>BitsAllocated (0028,0100), from the array’s itemsize</p></li>
+<li><p>PixelRepresentation (0028,0103), from the array’s dtype kind:
+1 for signed integers, 0 for unsigned and bool. Left alone
+for a float array, because PS3.5 Section 8.2 forbids it
+beside a float pixel element and the export deletes it
+there.</p></li>
+</ul>
+<p>A genuinely ambiguous shape is <strong>accepted</strong> with a WARNING, so a
+hand-built graph can take pixels before its attributes (for
+<code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code>). The export worker refuses the same
+geometry.</p>
+<p>The prior value, or absence, of each descriptor that it can write is
+recorded once, at the first replacement since the array was last
+written. A later set keeps that first record. The record is kept
+until the array is written (by a save or by redaction), or until
+<code class="docutils literal notranslate"><span class="pre">discard_pixel_data()</span></code> puts it back. Until the array is written,
+<code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> refuses to drop it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>array</strong> (<em>np.ndarray</em>) – The pixel data to set. It can be 1D, 2D, 3D,
+or 4D.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>ValueError</strong> – If the sidecar cannot round-trip <code class="docutils literal notranslate"><span class="pre">array.dtype</span></code>. The
+    accepted set is unsigned and signed integers of 1, 2, 4 or
+    8 bytes, <code class="docutils literal notranslate"><span class="pre">bool</span></code>, and <code class="docutils literal notranslate"><span class="pre">float16</span></code>/<code class="docutils literal notranslate"><span class="pre">float32</span></code>/<code class="docutils literal notranslate"><span class="pre">float64</span></code>.
+    <code class="docutils literal notranslate"><span class="pre">complex64</span></code>, <code class="docutils literal notranslate"><span class="pre">object</span></code>, strings, structured and void dtypes,
+    datetimes and <code class="docutils literal notranslate"><span class="pre">float128</span></code> are refused. Byte order is
+    <strong>normalised, not refused</strong>, so a big-endian array is
+    accepted and stored native-order. This check runs before
+    any change, so a caught <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> leaves the instance
+    exactly as it was.</p></li>
+<li><p><strong>ValueError</strong> – If the instance declares a SamplesPerPixel that no
+    axis of <code class="docutils literal notranslate"><span class="pre">array</span></code> can carry, or if the rank is unsupported.
+    <strong>This one raises after</strong> <code class="docutils literal notranslate"><span class="pre">pixel_array</span></code> <strong>has been assigned.</strong></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.DicomItem">
+<span class="sig-name descname"><span class="pre">DicomItem</span></span><a class="headerlink" href="#isocenter.entities.DicomItem" title="Link to this definition">#</a></dt>
+<dd><p>Base class for any entity that holds DICOM attributes and sequences.</p>
+<p>This class gives a dictionary-like interface to manage DICOM attributes.
+Persistence state comes from TrackedEntity. Items nested in
+sequences are not stored separately, so the subtree form below reaches
+them.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">attributes</span></code></p></td>
+<td><p><em>Dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em></p></td>
+<td><p>A dictionary mapping generic DICOM tags to values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sequences</span></code></p></td>
+<td><p><em>Dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#isocenter.entities.DicomSequence" title="isocenter.entities.DicomSequence"><em>DicomSequence</em></a><em>]</em></p></td>
+<td><p>A dictionary mapping tags to nested DicomSequences.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">attribute_vrs</span></code></p></td>
+<td><p><em>Dict</em><em>[</em><em>str</em><em>, </em><em>str</em><em>]</em></p></td>
+<td><p>The source Value Representation of
+private tags, where one was known.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.DicomItem.set_attr">
+<span class="sig-name descname"><span class="pre">set_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.DicomItem.set_attr" title="Link to this definition">#</a></dt>
+<dd><p>Sets a generic attribute by its hex tag (e.g., ‘0010,0010’).</p>
+<p>The tag is lowercased first, so <code class="docutils literal notranslate"><span class="pre">0008,103E</span></code> and <code class="docutils literal notranslate"><span class="pre">0008,103e</span></code> name
+one attribute. Ingested keys are always lowercase, and a key in
+another casing would read as absent rather than raise.</p>
+<p>The value is stored as the object given, except that a numpy bool,
+integer or float becomes the Python number it equals (<code class="docutils literal notranslate"><span class="pre">np.int64(7)</span></code>
+becomes 7). A <code class="docutils literal notranslate"><span class="pre">list</span></code> or <code class="docutils literal notranslate"><span class="pre">tuple</span></code> that directly holds any numpy value,
+<code class="docutils literal notranslate"><span class="pre">np.str_</span></code> included, becomes a new container of the same type (a
+<code class="docutils literal notranslate"><span class="pre">list</span></code> stays a <code class="docutils literal notranslate"><span class="pre">list</span></code>, a <code class="docutils literal notranslate"><span class="pre">tuple</span></code> a <code class="docutils literal notranslate"><span class="pre">tuple</span></code>, #1173) in which each
+numpy number is converted. So a live export writes the numbers that
+a reopened session writes. A subclass of <code class="docutils literal notranslate"><span class="pre">list</span></code> or <code class="docutils literal notranslate"><span class="pre">tuple</span></code> is not
+converted. An array of one or more dimensions is not converted:
+pass a list or bytes.</p>
+<p>Nothing is refused here. The store holds <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">bytes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">bool</span></code>, <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, pydicom’s DS and IS values, and lists of
+those. For any other value, the next <code class="docutils literal notranslate"><span class="pre">save(sync=True)</span></code>, <code class="docutils literal notranslate"><span class="pre">export()</span></code>
+or <code class="docutils literal notranslate"><span class="pre">compact()</span></code> raises a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> that names the instance, the tag
+and the type.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tag</strong> (<em>str</em>) – The DICOM tag string. Case-insensitive.</p></li>
+<li><p><strong>value</strong> (<em>Any</em>) – The value to set.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.DicomItem.add_sequence">
+<span class="sig-name descname"><span class="pre">add_sequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#isocenter.entities.DicomSequence" title="isocenter.entities.DicomSequence"><span class="pre">DicomSequence</span></a></span></span><a class="headerlink" href="#isocenter.entities.DicomItem.add_sequence" title="Link to this definition">#</a></dt>
+<dd><p>The sequence at <code class="docutils literal notranslate"><span class="pre">tag</span></code>, created empty if it is not there yet.</p>
+<p>A sequence with no items is kept as one. Ingest and hydration call
+this before they add items, so a zero-item <code class="docutils literal notranslate"><span class="pre">SQ</span></code> survives both.</p>
+<p>It calls <code class="docutils literal notranslate"><span class="pre">mark_modified()</span></code> <strong>only when it creates</strong> the sequence. A call
+on a tag that already has one changes nothing that the store must hold.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tag</strong> (<em>str</em>) – The DICOM tag for the sequence. Case-insensitive.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the sequence now at <code class="docutils literal notranslate"><span class="pre">tag</span></code>, existing or new.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#isocenter.entities.DicomSequence" title="isocenter.entities.DicomSequence">DicomSequence</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.DicomItem.add_sequence_item">
+<span class="sig-name descname"><span class="pre">add_sequence_item</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.DicomItem.add_sequence_item" title="Link to this definition">#</a></dt>
+<dd><p>Appends a new item to a sequence, creating the sequence if needed.</p>
+<p>Sets the item’s <code class="docutils literal notranslate"><span class="pre">_parent</span></code> to this item and marks this item modified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tag</strong> (<em>str</em>) – The DICOM tag for the sequence.</p></li>
+<li><p><strong>item</strong> (<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a>) – The item to append.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.Equipment">
+<span class="sig-name descname"><span class="pre">Equipment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manufacturer</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device_serial_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.Equipment" title="Link to this definition">#</a></dt>
+<dd><p>Immutable Equipment definition.
+It is frozen, so it can be hashed, and sets of unique equipment can be
+built from it.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">manufacturer</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The manufacturer of the equipment.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">model_name</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The model name of the equipment.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">device_serial_number</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The serial number (optional).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.Equipment.from_parts">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_parts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manufacturer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device_serial_number</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#isocenter.entities.Equipment" title="isocenter.entities.Equipment"><span class="pre">Equipment</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#isocenter.entities.Equipment.from_parts" title="Link to this definition">#</a></dt>
+<dd><p>Builds an <code class="docutils literal notranslate"><span class="pre">Equipment</span></code> from a file’s or a row’s three fields, or nothing.</p>
+<p>A series has equipment if and only if it has a manufacturer, a model
+name or a Device Serial Number. A serial alone is equipment (review
+of #1111, owner ruling of 2026-10-14). Every <code class="docutils literal notranslate"><span class="pre">serial_number</span></code> rule
+matches on the serial. A series that held a serial but no equipment
+was reached by no exact rule, and was reached by <code class="docutils literal notranslate"><span class="pre">serial_number:</span> <span class="pre">&quot;&quot;</span></code>
+although it had a serial. A store saved before that ruling held such
+a series with no equipment and wrote <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> for its serial. So that
+series reloads as a series with no serial.</p>
+<p>The arguments are positional, in field order, and all three are
+required. <strong>No normalisation:</strong> <code class="docutils literal notranslate"><span class="pre">None</span></code> stays <code class="docutils literal notranslate"><span class="pre">None</span></code>, so
+<code class="docutils literal notranslate"><span class="pre">from_parts(&quot;ACME&quot;,</span> <span class="pre">None,</span> <span class="pre">None)</span></code> equals
+<code class="docutils literal notranslate"><span class="pre">Equipment(&quot;ACME&quot;,</span> <span class="pre">None,</span> <span class="pre">None)</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>manufacturer</strong> (<em>Optional</em><em>[</em><em>str</em><em>]</em>) – Manufacturer (0008,0070).</p></li>
+<li><p><strong>model_name</strong> (<em>Optional</em><em>[</em><em>str</em><em>]</em>) – Manufacturer’s Model Name (0008,1090).</p></li>
+<li><p><strong>device_serial_number</strong> (<em>Optional</em><em>[</em><em>str</em><em>]</em>) – Device Serial Number
+(0018,1000).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the equipment, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when none of the
+three is present.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Optional[<a class="reference internal" href="#isocenter.entities.Equipment" title="isocenter.entities.Equipment">Equipment</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="documented-but-internal-tier-2">
+<h2>Documented but internal (tier 2)<a class="headerlink" href="#documented-but-internal-tier-2" title="Link to this heading">#</a></h2>
+<p>These names are safe to call. They may change in a minor 1.x release,
+never in a patch release. The minor release says so in a <code class="docutils literal notranslate"><span class="pre">Breaking</span></code>
+CHANGELOG entry that names the old spelling and the new one
+(<a class="reference internal" href="../stability/#renames-and-removals-after-1-0"><span class="std std-ref">API stability</span></a>).</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity">
+<span class="sig-name descname"><span class="pre">TrackedEntity</span></span><a class="headerlink" href="#isocenter.entities.TrackedEntity" title="Link to this definition">#</a></dt>
+<dd><p>Tracks whether an entity holds changes the session store does not have.</p>
+<p>This is persistence bookkeeping and nothing else. It says whether the
+object in memory has been written to the session store. It does not
+say whether the object still carries identifiers, which is a separate
+question with its own vocabulary (<code class="docutils literal notranslate"><span class="pre">phi_status</span></code>).</p>
+<p>Read the state through <code class="docutils literal notranslate"><span class="pre">has_unsaved_changes</span></code>, and move it through
+<code class="docutils literal notranslate"><span class="pre">mark_modified()</span></code> and <code class="docutils literal notranslate"><span class="pre">mark_persisted()</span></code>. There is no setter: an entity
+can be told what happened to it, but not told what it is.</p>
+<dl class="py property">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.has_unsaved_changes">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">has_unsaved_changes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#isocenter.entities.TrackedEntity.has_unsaved_changes" title="Link to this definition">#</a></dt>
+<dd><p>Whether this entity holds changes the store does not have.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.mark_modified">
+<span class="sig-name descname"><span class="pre">mark_modified</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.TrackedEntity.mark_modified" title="Link to this definition">#</a></dt>
+<dd><p>Records that this entity changed and needs writing again.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.mark_persisted">
+<span class="sig-name descname"><span class="pre">mark_persisted</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">revision</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.TrackedEntity.mark_persisted" title="Link to this definition">#</a></dt>
+<dd><p>Records that a revision of this entity reached the store.</p>
+<p>Never moves backwards: a revision older than one already recorded
+changes nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>revision</strong> (<em>int</em><em>, </em><em>optional</em>) – The revision that was written.
+Defaults to the current one, which is only correct when
+nothing can have changed since the write. A save that
+takes time should capture the revision before it starts
+and pass that here.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.phi_status">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">phi_status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#isocenter.entities.PhiStatus" title="isocenter.entities.PhiStatus"><span class="pre">PhiStatus</span></a></span><a class="headerlink" href="#isocenter.entities.TrackedEntity.phi_status" title="Link to this definition">#</a></dt>
+<dd><p>What the last scan concluded, if it still applies.</p>
+<p>It reads UNSCANNED once the entity has changed since the scan ran, because no
+status can describe content that the entity no longer holds. A status is
+recorded under a policy, which <code class="docutils literal notranslate"><span class="pre">phi_status_policy</span></code> names. This property reads
+the status as recorded and never consults the policy in force. A nested
+<code class="docutils literal notranslate"><span class="pre">DicomItem</span></code> takes a status from remediation only (<code class="docutils literal notranslate"><span class="pre">audit()</span></code> records none on
+it), and the store keeps that status across a reopen.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.phi_status_policy">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">phi_status_policy</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#isocenter.entities.ScanPolicy" title="isocenter.entities.ScanPolicy"><span class="pre">ScanPolicy</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#isocenter.entities.TrackedEntity.phi_status_policy" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">ScanPolicy</span></code> the current <code class="docutils literal notranslate"><span class="pre">phi_status</span></code> was recorded under.</p>
+<p>It is None when the status is UNSCANNED, when the status was recorded
+by a store written before 1.0, and on a nested item, which is never
+scanned. It is stale exactly when the status is, by the same revision check.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.record_phi_status">
+<span class="sig-name descname"><span class="pre">record_phi_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.PhiStatus" title="isocenter.entities.PhiStatus"><span class="pre">PhiStatus</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;object</span> <span class="pre">object&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.TrackedEntity.record_phi_status" title="Link to this definition">#</a></dt>
+<dd><p>Records what a scan concluded about this entity’s current state.</p>
+<p>Call this <em>after</em> any change that the status describes. Remediation
+changes the entity, so a REMEDIATED recorded first would stamp a
+revision that the entity leaves behind at once.</p>
+<p>A new status, or the same status under a different policy (compared
+by value), advances the revision and leaves the entity with unsaved
+changes. A call with the status that the entity already carries, under
+the same policy, changes nothing. So an entity loaded at REMEDIATED and
+remediated again records nothing here. The remediation must then call
+<code class="docutils literal notranslate"><span class="pre">mark_modified()</span></code> itself, so that the next save writes the entity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>status</strong> (<a class="reference internal" href="#isocenter.entities.PhiStatus" title="isocenter.entities.PhiStatus"><em>PhiStatus</em></a>) – What the scan concluded.</p></li>
+<li><p><strong>policy</strong> (<em>Optional</em><em>[</em><a class="reference internal" href="#isocenter.entities.ScanPolicy" title="isocenter.entities.ScanPolicy"><em>ScanPolicy</em></a><em>]</em>) – The policy that the status is
+recorded under. Omit it to keep the policy already recorded,
+even when that status has gone stale. <code class="docutils literal notranslate"><span class="pre">None</span></code> is a value, not
+an omission: it records “no policy”. The default is a private
+sentinel because <code class="docutils literal notranslate"><span class="pre">None</span></code> is taken (#815). Five callers pass a
+policy: a scan, hydration, the patient merge, a pass that
+settles its statuses against a report carried from another
+session (which records the report’s policy), and a pass that
+puts back the status of an entity that was already stale when
+the pass began (<code class="docutils literal notranslate"><span class="pre">Session._keep_stale</span></code>, #752).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="isocenter.entities.TrackedEntity.mark_subtree_persisted">
+<span class="sig-name descname"><span class="pre">mark_subtree_persisted</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.TrackedEntity.mark_subtree_persisted" title="Link to this definition">#</a></dt>
+<dd><p>Marks this entity and everything beneath it as stored.</p>
+<p>Use it for hydration only, where a whole graph comes from the store
+and the claim is true of every node at once. After you commit a
+single row, call <code class="docutils literal notranslate"><span class="pre">mark_persisted()</span></code> instead: it speaks for one entity
+and does not vouch for unsaved siblings.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.PhiStatus">
+<span class="sig-name descname"><span class="pre">PhiStatus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.PhiStatus" title="Link to this definition">#</a></dt>
+<dd><p>What the last scan concluded about an entity, and when.</p>
+<p>It answers a different question from <code class="docutils literal notranslate"><span class="pre">has_unsaved_changes</span></code>, which is
+persistence bookkeeping.</p>
+<p>A status is only valid for the revision that it was computed at. After
+an edit to the entity, the status reads UNSCANNED, because a conclusion
+about earlier content says nothing about the current content.</p>
+<p><strong>One exception: pixel redaction.</strong> Redaction records an instance’s
+REMEDIATED, CLEARED or IDENTIFIED again after its own writes, when that
+status was current before them (#896). The comparison leaves out the
+pixels, their descriptors, the new SOP Instance UID and its bookkeeping.
+It accepts the flags that redaction writes (ImageType, BurnedInAnnotation,
+DerivationDescription, the Derivation Code Sequence) only as they were or
+at exactly what redaction writes. Every other attribute and nested item
+must be exactly as before the pass. If anything else changed, the status
+is left UNSCANNED. So the anonymize, redact, export order keeps the
+redacted instances’ statuses.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code></p></td>
+<td><p></p></td>
+<td><p>Never inspected, or inspected before the entity’s
+current revision.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code></p></td>
+<td><p></p></td>
+<td><p>The scan found identifiers here, and nothing has acted
+on them.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code></p></td>
+<td><p></p></td>
+<td><p>Identifiers were found and remediation was applied.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CLEARED</span></code></p></td>
+<td><p></p></td>
+<td><p>The tag scan found no identifiers. Burned-in pixel text is
+a separate scan, and CLEARED does not approve the entity for
+release.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="isocenter.entities.PhiStatus.UNSCANNED">
+<span class="sig-name descname"><span class="pre">UNSCANNED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'unscanned'</span></span><a class="headerlink" href="#isocenter.entities.PhiStatus.UNSCANNED" title="Link to this definition">#</a></dt>
+<dd><p>Never inspected, or inspected before the entity’s current revision.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="isocenter.entities.PhiStatus.IDENTIFIED">
+<span class="sig-name descname"><span class="pre">IDENTIFIED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'identified'</span></span><a class="headerlink" href="#isocenter.entities.PhiStatus.IDENTIFIED" title="Link to this definition">#</a></dt>
+<dd><p>The scan found identifiers here, and nothing has acted on them.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="isocenter.entities.PhiStatus.REMEDIATED">
+<span class="sig-name descname"><span class="pre">REMEDIATED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'remediated'</span></span><a class="headerlink" href="#isocenter.entities.PhiStatus.REMEDIATED" title="Link to this definition">#</a></dt>
+<dd><p>Identifiers were found and remediation was applied.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="isocenter.entities.PhiStatus.CLEARED">
+<span class="sig-name descname"><span class="pre">CLEARED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'cleared'</span></span><a class="headerlink" href="#isocenter.entities.PhiStatus.CLEARED" title="Link to this definition">#</a></dt>
+<dd><p>The scan found no identifiers. It means that the configured <em>tag</em> scan
+found nothing. It does not mean that burned-in pixel text was checked,
+which is a separate scan, or that the entity is approved for release.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.ScanPolicy">
+<span class="sig-name descname"><span class="pre">ScanPolicy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fingerprint</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.ScanPolicy" title="Link to this definition">#</a></dt>
+<dd><p>The policy a PHI status was recorded under.</p>
+<p>A status says what a scan concluded, and a scan concludes under the
+rules it ran with. The store keeps the policy beside each status, so a
+store scanned under one configuration and exported under another says
+so.</p>
+<p><code class="docutils literal notranslate"><span class="pre">fingerprint</span></code> decides whether two policies are the same. It is <code class="docutils literal notranslate"><span class="pre">&quot;v1:&quot;</span></code>
+and the sha256 of the policy’s canonical form, which covers what a scan
+reads: every rule key but <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">remove_private_tags</span></code> and the
+configuration version. <code class="docutils literal notranslate"><span class="pre">base</span></code> is what a person reads: <code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code>,
+<code class="docutils literal notranslate"><span class="pre">floor</span> <span class="pre">over</span> <span class="pre">basic&#64;2026c</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or an external profile’s path. Two
+policies with one fingerprint and different bases scan identically (for
+example, a scaffold and the bare floor). So compare fingerprints, never
+bases.</p>
+<p>It is frozen, so a slot that holds one is replaced whole. It is compared
+by value, so each audit’s fresh object equals the last one’s.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fingerprint</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;v1:&quot;</span></code> and a sha256 hex digest. Equal
+fingerprints scan identically.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">base</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The profile the policy was built on, for a reader.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="isocenter.entities.DicomSequence">
+<span class="sig-name descname"><span class="pre">DicomSequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">items</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">list()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.DicomSequence" title="Link to this definition">#</a></dt>
+<dd><p>Represents a DICOM Sequence (SQ) containing multiple DicomItems.</p>
+<p class="rubric">Attributes:</p>
+<div class="pst-scrollable-table-container"><table class="ledger-attributes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tag</span></code></p></td>
+<td><p><em>str</em></p></td>
+<td><p>The DICOM tag for this sequence (e.g., “0008,1111”).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">items</span></code></p></td>
+<td><p><em>List</em><em>[</em><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a><em>]</em></p></td>
+<td><p>A list of DicomItem objects contained in this sequence.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.clone_sequences">
+<span class="sig-name descname"><span class="pre">clone_sequences</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">into</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#isocenter.entities.clone_sequences" title="Link to this definition">#</a></dt>
+<dd><p>Deep-copies an item’s sequences, for <code class="docutils literal notranslate"><span class="pre">into</span></code> to hold.</p>
+<p>Each copied item carries its attributes and its date-shift record, and
+is linked to its copied container as its parent. A worker’s copy shares
+no sequence item with the session. Match items between copies by the
+<code class="docutils literal notranslate"><span class="pre">iter_item_tree</span></code> path, not by identity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>item</strong> (<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a>) – The item whose sequences are copied.</p></li>
+<li><p><strong>into</strong> (<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a>) – The container the copies will sit in. The caller
+assigns the result to <code class="docutils literal notranslate"><span class="pre">into.sequences</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">{tag:</span> <span class="pre">DicomSequence}</span></code> of the copies.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.exported_patient_id">
+<span class="sig-name descname"><span class="pre">exported_patient_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">patient</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#isocenter.entities.exported_patient_id" title="Link to this definition">#</a></dt>
+<dd><p>The Patient ID a writer puts in a file for <code class="docutils literal notranslate"><span class="pre">patient</span></code>.</p>
+<p>It is <code class="docutils literal notranslate"><span class="pre">''</span></code> for a subject whose files carried no Patient ID (what the
+source had, under <code class="docutils literal notranslate"><span class="pre">KEEP</span></code> and <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code> alike). Otherwise it is
+<code class="docutils literal notranslate"><span class="pre">patient.patient_id</span></code>. Every output path reads the Patient ID through
+this function: the stamp, the folder name, the WFDB record name and the
+instance copies. So the synthetic key, and the source Study Instance UID
+inside it, never reach an exported file or path.</p>
+<p>A plugin exporter (<code class="docutils literal notranslate"><span class="pre">exporters.register</span></code>) does not call it. Since 1.1
+(#783) the export applies this rule before a plugin’s <code class="docutils literal notranslate"><span class="pre">write</span></code> gets the
+dataset, and <code class="docutils literal notranslate"><span class="pre">ExportItem.patient_id</span></code> holds what this function returns.
+This function is documented but internal (tier 2).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>patient</strong> (<a class="reference internal" href="#isocenter.entities.Patient" title="isocenter.entities.Patient"><em>Patient</em></a>) – The patient being written.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The Patient ID to write, or <code class="docutils literal notranslate"><span class="pre">''</span></code> for a synthetic key.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.iter_item_tree">
+<span class="sig-name descname"><span class="pre">iter_item_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.iter_item_tree" title="Link to this definition">#</a></dt>
+<dd><p>Yields <code class="docutils literal notranslate"><span class="pre">(item,</span> <span class="pre">path)</span></code> for <code class="docutils literal notranslate"><span class="pre">item</span></code> and every item nested below it.</p>
+<p>The walk is depth-first and in declaration order, so two copies of the
+same graph are walked identically. A path matches a sequence item back
+to the same item in another copy of the graph. Nested items carry no
+UID, so position is their only identity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>item</strong> (<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a>) – The root of the walk.</p></li>
+<li><p><strong>path</strong> (<em>tuple</em>) – The root’s own path, or <code class="docutils literal notranslate"><span class="pre">()</span></code> for a top-level walk.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Yields<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>tuple</em> – <code class="docutils literal notranslate"><span class="pre">(DicomItem,</span> <span class="pre">path)</span></code>, where <code class="docutils literal notranslate"><span class="pre">path</span></code> is a tuple of
+<code class="docutils literal notranslate"><span class="pre">(sequence_tag,</span> <span class="pre">index)</span></code> steps from the root, empty for the root
+itself.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.normalize_study_date">
+<span class="sig-name descname"><span class="pre">normalize_study_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.entities.normalize_study_date" title="Link to this definition">#</a></dt>
+<dd><p>The one spelling of “text that names a day becomes a <code class="docutils literal notranslate"><span class="pre">date</span></code>”.</p>
+<p>It reads the extended form <code class="docutils literal notranslate"><span class="pre">2024-01-15</span></code>, which the store writes. It
+also reads the DICOM basic form <code class="docutils literal notranslate"><span class="pre">20240115</span></code>, which a hand-built graph or
+a <code class="docutils literal notranslate"><span class="pre">DicomBuilder.add_study</span></code> call supplies. <code class="docutils literal notranslate"><span class="pre">Study</span></code> applies the same rule
+when <code class="docutils literal notranslate"><span class="pre">study_date</span></code> is assigned.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>Any</em>) – A date string, a <code class="docutils literal notranslate"><span class="pre">date</span></code>, or None.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The <code class="docutils literal notranslate"><span class="pre">date</span></code> that it names, or None for None. Anything that it
+cannot read comes back exactly as it was given, neither invented
+nor discarded.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Any</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="isocenter.entities.resolve_item_path">
+<span class="sig-name descname"><span class="pre">resolve_item_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><span class="pre">DicomItem</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#isocenter.entities.resolve_item_path" title="Link to this definition">#</a></dt>
+<dd><p>Follows a path from <code class="docutils literal notranslate"><span class="pre">iter_item_tree</span></code> back to an item, or None.</p>
+<p>The caller must treat None as “this item is gone”, never as “use the
+root instead”. A nested tag written onto the root fabricates a
+top-level element that was never in the file, and leaves the real value
+in place.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>root</strong> (<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem"><em>DicomItem</em></a>) – The item the path starts from.</p></li>
+<li><p><strong>path</strong> (<em>tuple</em>) – <code class="docutils literal notranslate"><span class="pre">(sequence_tag,</span> <span class="pre">index)</span></code> steps. Empty or None means the
+root itself.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The item at <code class="docutils literal notranslate"><span class="pre">path</span></code>, or None when the graph
+changed after the path was recorded (an item removed, or a
+sequence shortened).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Optional[<a class="reference internal" href="#isocenter.entities.DicomItem" title="isocenter.entities.DicomItem">DicomItem</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="isocenter.entities.SOURCE_SOP_UID_ATTR">
+<span class="sig-name descname"><span class="pre">SOURCE_SOP_UID_ATTR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'_ISOCENTER_SOURCE_SOP_UID'</span></span><a class="headerlink" href="#isocenter.entities.SOURCE_SOP_UID_ATTR" title="Link to this definition">#</a></dt>
+<dd><p>Attribute key under which an instance records the SOP Instance UID it
+was ingested under, before UID replacement or redaction first moved it
+(<code class="docutils literal notranslate"><span class="pre">Instance._take_sop_uid</span></code>).</p>
+<p>It is assigned into <code class="docutils literal notranslate"><span class="pre">attributes</span></code> <strong>directly</strong>, never through <code class="docutils literal notranslate"><span class="pre">set_attr</span></code>.
+<code class="docutils literal notranslate"><span class="pre">set_attr</span></code> runs the key through <code class="docutils literal notranslate"><span class="pre">_canonical_tag</span></code>, which lowercases it,
+and every reader spells it upper-case. <code class="docutils literal notranslate"><span class="pre">services.py</span></code> writes
+<code class="docutils literal notranslate"><span class="pre">_ISOCENTER_REDACTION_HASH</span></code> the same way, for the same reason.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../configuration/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Configuration API</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../exporters/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Exporter registry</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frozen-tier-1">Frozen (tier 1)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.NO_PATIENT_ID_PREFIX"><code class="docutils literal notranslate"><span class="pre">NO_PATIENT_ID_PREFIX</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.is_synthetic_patient_id"><code class="docutils literal notranslate"><span class="pre">is_synthetic_patient_id</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Patient"><code class="docutils literal notranslate"><span class="pre">Patient</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Study"><code class="docutils literal notranslate"><span class="pre">Study</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Series"><code class="docutils literal notranslate"><span class="pre">Series</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance"><code class="docutils literal notranslate"><span class="pre">Instance</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.regenerate_uid"><code class="docutils literal notranslate"><span class="pre">regenerate_uid</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.set_attr"><code class="docutils literal notranslate"><span class="pre">set_attr</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.unload_pixel_data"><code class="docutils literal notranslate"><span class="pre">unload_pixel_data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.discard_pixel_data"><code class="docutils literal notranslate"><span class="pre">discard_pixel_data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.get_pixel_data"><code class="docutils literal notranslate"><span class="pre">get_pixel_data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.unload_waveform_data"><code class="docutils literal notranslate"><span class="pre">unload_waveform_data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.get_waveform_bytes"><code class="docutils literal notranslate"><span class="pre">get_waveform_bytes</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.get_waveform_data"><code class="docutils literal notranslate"><span class="pre">get_waveform_data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Instance.set_pixel_data"><code class="docutils literal notranslate"><span class="pre">set_pixel_data</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.DicomItem"><code class="docutils literal notranslate"><span class="pre">DicomItem</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.DicomItem.set_attr"><code class="docutils literal notranslate"><span class="pre">set_attr</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.DicomItem.add_sequence"><code class="docutils literal notranslate"><span class="pre">add_sequence</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.DicomItem.add_sequence_item"><code class="docutils literal notranslate"><span class="pre">add_sequence_item</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Equipment"><code class="docutils literal notranslate"><span class="pre">Equipment</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.Equipment.from_parts"><code class="docutils literal notranslate"><span class="pre">from_parts</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#documented-but-internal-tier-2">Documented but internal (tier 2)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity"><code class="docutils literal notranslate"><span class="pre">TrackedEntity</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.has_unsaved_changes"><code class="docutils literal notranslate"><span class="pre">has_unsaved_changes</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.mark_modified"><code class="docutils literal notranslate"><span class="pre">mark_modified</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.mark_persisted"><code class="docutils literal notranslate"><span class="pre">mark_persisted</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.phi_status"><code class="docutils literal notranslate"><span class="pre">phi_status</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.phi_status_policy"><code class="docutils literal notranslate"><span class="pre">phi_status_policy</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.record_phi_status"><code class="docutils literal notranslate"><span class="pre">record_phi_status</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.TrackedEntity.mark_subtree_persisted"><code class="docutils literal notranslate"><span class="pre">mark_subtree_persisted</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.PhiStatus"><code class="docutils literal notranslate"><span class="pre">PhiStatus</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.PhiStatus.UNSCANNED"><code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.PhiStatus.IDENTIFIED"><code class="docutils literal notranslate"><span class="pre">IDENTIFIED</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.PhiStatus.REMEDIATED"><code class="docutils literal notranslate"><span class="pre">REMEDIATED</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.PhiStatus.CLEARED"><code class="docutils literal notranslate"><span class="pre">CLEARED</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.ScanPolicy"><code class="docutils literal notranslate"><span class="pre">ScanPolicy</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.DicomSequence"><code class="docutils literal notranslate"><span class="pre">DicomSequence</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.clone_sequences"><code class="docutils literal notranslate"><span class="pre">clone_sequences</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.exported_patient_id"><code class="docutils literal notranslate"><span class="pre">exported_patient_id</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.iter_item_tree"><code class="docutils literal notranslate"><span class="pre">iter_item_tree</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.normalize_study_date"><code class="docutils literal notranslate"><span class="pre">normalize_study_date</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.resolve_item_path"><code class="docutils literal notranslate"><span class="pre">resolve_item_path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.entities.SOURCE_SOP_UID_ATTR"><code class="docutils literal notranslate"><span class="pre">SOURCE_SOP_UID_ATTR</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/api/entities.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

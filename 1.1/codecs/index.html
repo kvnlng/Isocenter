@@ -1,0 +1,718 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Codec support &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'codecs';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Import CTP rules" href="../ctp-import/" />
+    <link rel="prev" title="Waveforms and WFDB Export" href="../waveforms/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../analytics/">Analytics &amp; Reporting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../export-output/">What the export writes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocr/">Burned-in text (OCR)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../waveforms/">Waveforms &amp; WFDB</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Codec support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ctp-import/">Import CTP rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../environment/">Environment Variables</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../guides/" class="nav-link">Guides</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Codec support</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="codec-support">
+<h1>Codec support<a class="headerlink" href="#codec-support" title="Link to this heading">#</a></h1>
+<p>Isocenter reads compressed pixel data at ingest and writes one of two transfer syntaxes on export. This page lists which decoder reads each syntax, what the export writes, and the limits a decode cannot catch.</p>
+<section id="what-reads-what">
+<h2>What reads what<a class="headerlink" href="#what-reads-what" title="Link to this heading">#</a></h2>
+<p>Every read of a compressed frame goes through one decode: <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>, <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code>, an icon, and the export’s readback. A file gets the same answer everywhere.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Transfer syntax</p></th>
+<th class="head text-left"><p>UID</p></th>
+<th class="head text-left"><p>Decoded by</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>JPEG Baseline, JPEG Extended</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.50</span></code>, <code class="docutils literal notranslate"><span class="pre">.51</span></code></p></td>
+<td class="text-left"><p>Pillow. Monochrome, unsigned files Pillow cannot read (12-bit JPEG Extended, for example) go through <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>JPEG Lossless</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.57</span></code>, <code class="docutils literal notranslate"><span class="pre">.70</span></code></p></td>
+<td class="text-left"><p>pydicom’s plugins where one is installed, otherwise <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>JPEG-LS</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.80</span></code>, <code class="docutils literal notranslate"><span class="pre">.81</span></code></p></td>
+<td class="text-left"><p>pydicom’s plugins where one is installed, otherwise <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>JPEG 2000</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.90</span></code>, <code class="docutils literal notranslate"><span class="pre">.91</span></code></p></td>
+<td class="text-left"><p>pydicom’s plugins where one is installed, otherwise <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>High-Throughput JPEG 2000</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.201</span></code>, <code class="docutils literal notranslate"><span class="pre">.202</span></code>, <code class="docutils literal notranslate"><span class="pre">.203</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> (openjpeg)</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>RLE Lossless</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.5</span></code></p></td>
+<td class="text-left"><p>pydicom’s own decoder</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> and Pillow are required dependencies and install with Isocenter. <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> is also the JPEG 2000 encoder the default compressed export uses.</p>
+<p>A file under any other compressed syntax (a video syntax such as MPEG2, or a private one) is refused at ingest when it holds pixels, with a row naming the syntax. A file with no pixel element (a report, a waveform, an encapsulated document) has nothing to decode. It is ingested and exported whatever transfer syntax its file meta names, and <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> returns <code class="docutils literal notranslate"><span class="pre">None</span></code> for it. That answer comes from the file’s elements alone: Pixel Data, Float Pixel Data and Double Float Pixel Data. A file that holds one of them and does not decode raises.</p>
+<p>A JPIP Referenced image (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.94</span></code>, <code class="docutils literal notranslate"><span class="pre">.95</span></code>, and the HTJ2K pair <code class="docutils literal notranslate"><span class="pre">.204</span></code>, <code class="docutils literal notranslate"><span class="pre">.205</span></code>) is not such a file. It has no pixel element because its pixels are on a server, named by Pixel Data Provider URL <code class="docutils literal notranslate"><span class="pre">(0028,7FE0)</span></code>, and Isocenter does not fetch them. It is refused at ingest, in a sentence that names the syntax by its UID and never quotes the URL (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1097">#1097</a>). So is any file with no pixel element that carries the URL at the top level of its data set, under any syntax: such a file was exported with the URL as it stood, and a JPIP URL’s query can carry the image’s UIDs. A store filled by 1.0.x can hold such an instance. <code class="docutils literal notranslate"><span class="pre">export()</span></code> writes nothing for it and leaves one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row: the row names the transfer syntax for a JPIP one, and gives the ingest sentence for a URL under any other syntax. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> under a rule whose zone matches a JPIP one raises <code class="docutils literal notranslate"><span class="pre">RedactionError</span></code>. A URL inside a sequence item is not looked for. A file with pixels and a URL is ingested.</p>
+<p>A file with pixels whose pixel description cannot be read is refused at ingest in this library’s words, before any decode, and the row quotes no value (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/942">#942</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1056">#1056</a>):</p>
+<ul class="simple">
+<li><p><strong>A NumberOfFrames that is not a number</strong> (<code class="docutils literal notranslate"><span class="pre">1A</span></code>, <code class="docutils literal notranslate"><span class="pre">nan</span></code>, or a value of spaces) is refused as <code class="docutils literal notranslate"><span class="pre">NumberOfFrames</span> <span class="pre">(0028,0008)</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">hold</span> <span class="pre">a</span> <span class="pre">whole</span> <span class="pre">number;</span> <span class="pre">the</span> <span class="pre">frame</span> <span class="pre">count</span> <span class="pre">divides</span> <span class="pre">Pixel</span> <span class="pre">Data</span> <span class="pre">into</span> <span class="pre">frames,</span> <span class="pre">so</span> <span class="pre">the</span> <span class="pre">image</span> <span class="pre">cannot</span> <span class="pre">be</span> <span class="pre">read</span> <span class="pre">without</span> <span class="pre">one.</span></code> pydicom is not asked: its answer is Python’s <code class="docutils literal notranslate"><span class="pre">int()</span></code> quoting the value. The test is that same <code class="docutils literal notranslate"><span class="pre">int()</span></code>: a NumberOfFrames stated under a text VR such as LO that <code class="docutils literal notranslate"><span class="pre">int()</span></code> reads (<code class="docutils literal notranslate"><span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span></code> or <code class="docutils literal notranslate"><span class="pre">+1</span></code>) is read as pydicom reads it, and a zero-length one under a text VR is refused. A zero-length NumberOfFrames under IS is read as 1, as pydicom reads it. <code class="docutils literal notranslate"><span class="pre">1.5</span></code> under IS or DS is not refused in this sentence. It keeps the answer it had before: pydicom’s own words, and under JPEG-LS it is ingested (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1215">#1215</a>). <code class="docutils literal notranslate"><span class="pre">1.5</span></code> under a text VR such as LO, which <code class="docutils literal notranslate"><span class="pre">int()</span></code> refuses, is refused in this sentence. A NumberOfFrames that reads as infinite is refused as <code class="docutils literal notranslate"><span class="pre">NumberOfFrames</span> <span class="pre">(0028,0008)</span> <span class="pre">reads</span> <span class="pre">as</span> <span class="pre">infinite;</span> <span class="pre">...</span></code>, which no longer quotes the file’s text.</p></li>
+<li><p><strong>Two values in PhotometricInterpretation, NumberOfFrames, Rows, Columns, BitsAllocated or BitsStored</strong> are refused as, for example, <code class="docutils literal notranslate"><span class="pre">PhotometricInterpretation</span> <span class="pre">(0028,0004)</span> <span class="pre">holds</span> <span class="pre">2</span> <span class="pre">values</span> <span class="pre">and</span> <span class="pre">takes</span> <span class="pre">one;</span> <span class="pre">the</span> <span class="pre">image's</span> <span class="pre">pixels</span> <span class="pre">are</span> <span class="pre">read</span> <span class="pre">by</span> <span class="pre">it,</span> <span class="pre">and</span> <span class="pre">none</span> <span class="pre">is</span> <span class="pre">chosen</span> <span class="pre">for</span> <span class="pre">it.</span></code> pydicom’s reader is asked first. The sentence is given only where pydicom answers in the interpreter’s words (a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, whose text for PhotometricInterpretation differs between Python 3.12 and 3.14t). Where pydicom answers in its own sentence, that sentence is kept: two values in Samples per Pixel or Pixel Representation, for example, give <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">(0028,0002)</span> <span class="pre">'Samples</span> <span class="pre">per</span> <span class="pre">Pixel'</span> <span class="pre">value</span> <span class="pre">of</span> <span class="pre">'[1,</span> <span class="pre">1]'</span> <span class="pre">is</span> <span class="pre">invalid,</span> <span class="pre">it</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">1</span> <span class="pre">or</span> <span class="pre">3</span></code>.</p></li>
+</ul>
+<p>Two values in HighBit or Planar Configuration are ingested, as before. A file with no pixel element is ingested whatever these elements hold.</p>
+<p>A refusal that is pydicom’s own can quote a group 0028 value: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">(0028,0101)</span> <span class="pre">'Bits</span> <span class="pre">Stored'</span> <span class="pre">value</span> <span class="pre">of</span> <span class="pre">'17'</span> <span class="pre">is</span> <span class="pre">invalid,</span> <span class="pre">...</span></code>, or <code class="docutils literal notranslate"><span class="pre">Unknown</span> <span class="pre">(0028,0004)</span> <span class="pre">'Photometric</span> <span class="pre">Interpretation'</span> <span class="pre">value</span> <span class="pre">'FOO'</span></code>. Isocenter keeps pydicom’s sentence wherever pydicom names the element (owner ruling of 2026-10-11). Each character that is not printable in such a sentence is written as its escape (<code class="docutils literal notranslate"><span class="pre">\x1b</span></code>) in the row, the summary and the console line (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1076">#1076</a>).</p>
+<p>Where <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">imagecodecs</span></code> itself fails, so does <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">isocenter</span></code>, with that <code class="docutils literal notranslate"><span class="pre">ImportError</span></code>. The library imports <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> when the library is imported, so no file is read and no row is written. Where <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> imports and one of its codecs does not load (a wheel with a missing shared library, for example), a file that needs that codec is refused. Its ingest row ends with <code class="docutils literal notranslate"><span class="pre">imagecodecs</span> <span class="pre">could</span> <span class="pre">not</span> <span class="pre">decode</span> <span class="pre">it</span> <span class="pre">either:</span> <span class="pre">ImagecodecsUnavailable:</span> <span class="pre">imagecodecs</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">available:</span> <span class="pre">its</span> <span class="pre">codec</span> <span class="pre">module</span> <span class="pre">imagecodecs._ljpeg</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">load</span></code>. The error from <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> holds the same words, and its last line is the advice: <code class="docutils literal notranslate"><span class="pre">Missing</span> <span class="pre">image</span> <span class="pre">codecs:</span> <span class="pre">imagecodecs</span> <span class="pre">imported,</span> <span class="pre">and</span> <span class="pre">its</span> <span class="pre">codec</span> <span class="pre">module</span> <span class="pre">imagecodecs._ljpeg</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">load.</span></code> That line also gives the command that shows the import’s own error, <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">imagecodecs._ljpeg&quot;</span></code>. The module comes from the library’s own table of the codec module for each transfer syntax: <code class="docutils literal notranslate"><span class="pre">_ljpeg</span></code> for JPEG Lossless, <code class="docutils literal notranslate"><span class="pre">_jpeg</span></code> for JPEG Baseline and Extended, <code class="docutils literal notranslate"><span class="pre">_jpegls</span></code> for JPEG-LS, and <code class="docutils literal notranslate"><span class="pre">_jpeg2k</span></code> for JPEG 2000 and HTJ2K. The import’s own message is not quoted, because it can hold an install path.</p>
+<p>The library also has words for the case where <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> did not import at all. They are <code class="docutils literal notranslate"><span class="pre">imagecodecs</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">available:</span> <span class="pre">its</span> <span class="pre">import</span> <span class="pre">raised</span> <span class="pre">ImportError</span></code>, with the module it was importing where the failure names one, and a last line that begins <code class="docutils literal notranslate"><span class="pre">Missing</span> <span class="pre">image</span> <span class="pre">codecs:</span> <span class="pre">imagecodecs</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">import.</span></code> Neither quotes the import failure’s own message, which can hold an install path. An installation reaches these words only through a codec module that did not load, as above; a whole <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> that did not import stops <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">isocenter</span></code> first. The words without a module are there for a process in which the module was removed after import. Advice beginning <code class="docutils literal notranslate"><span class="pre">Missing</span> <span class="pre">image</span> <span class="pre">codecs:</span></code> is given only when a decoder is missing from the installation, never for a file refused on what it holds.</p>
+</section>
+<section id="what-the-export-writes">
+<h2>What the export writes<a class="headerlink" href="#what-the-export-writes" title="Link to this heading">#</a></h2>
+<p>The export writes two transfer syntaxes and no others:</p>
+<ul class="simple">
+<li><p>Explicit VR Little Endian (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.1</span></code>), with <code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>. It is also written for every file with no pixel data, floating-point pixels, or 32- or 64-bit integer samples, which JPEG 2000 Lossless here cannot carry exactly (#771). It was Implicit VR Little Endian before #1107.</p></li>
+<li><p>JPEG 2000 Lossless (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.90</span></code>), with <code class="docutils literal notranslate"><span class="pre">use_compression=True</span></code>, the default.</p></li>
+</ul>
+<p>A source in any other syntax is decoded at ingest and re-encoded into one of those two. Nothing writes High-Throughput JPEG 2000. An HTJ2K source exports uncompressed or as JPEG 2000. <a class="reference internal" href="../export-output/#compression"><span class="std std-ref">What the export writes</span></a> covers what compression does to colour images and lossy sources.</p>
+</section>
+<section id="decode-limits">
+<h2>Decode limits<a class="headerlink" href="#decode-limits" title="Link to this heading">#</a></h2>
+<ul>
+<li><p><strong>A stream corrupted mid-stream can decode to plausible wrong values with no error.</strong> openjpeg (JPEG 2000, through Pillow and through <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>) and lj92 (JPEG Lossless) report nothing for a stream with bytes damaged in the middle, and a second decoder returns the same wrong array. libjpeg-turbo (JPEG Baseline and Extended) reads a stream that lost data from its middle and still ends in its EOI marker, and fills the missing rows with mid-grey. A truncated stream is refused: a JPEG one because it does not end in EOI. JPEG-LS (CharLS) refuses mid-stream damage too.</p></li>
+<li><p><strong>16-bit <code class="docutils literal notranslate"><span class="pre">YBR_FULL</span></code> JPEG-LS and JPEG 2000 files are refused.</strong> The conversion to RGB takes 8-bit samples only.</p></li>
+<li><p><strong>A 16-bit colour image exported with <code class="docutils literal notranslate"><span class="pre">use_compression=True</span></code> is JPEG 2000 that pydicom cannot read with Pillow alone.</strong> The file is conformant and lossless, and Isocenter reads it back exactly. pydicom’s Pillow plugin refuses every JPEG 2000 image with more than 8 bits and more than one sample per pixel. pydicom with <code class="docutils literal notranslate"><span class="pre">pylibjpeg</span></code> and <code class="docutils literal notranslate"><span class="pre">pylibjpeg-openjpeg</span></code> reads it exactly. <code class="docutils literal notranslate"><span class="pre">pylibjpeg-openjpeg</span></code> has no wheel for the free-threaded 3.14t build. For a recipient whose reader has only Pillow, export with <code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>. The export names each such instance at INFO. pydicom on its own installs no JPEG 2000 decoder, so any compressed export assumes the recipient has one.</p></li>
+<li><p><strong>High-Throughput JPEG 2000</strong> is decoded under JPEG 2000’s rules for colour, signedness and sample width.</p></li>
+<li><p><strong>JPEG Baseline and Extended files Pillow cannot decode are read only when monochrome and unsigned.</strong> A colour one is refused, because the fallback decoder’s colour output differs from pydicom’s. A signed one is refused, because nothing here re-signs a lossy JPEG decode.</p></li>
+<li><p><strong>A JPEG 2000 codestream that is signed where PixelRepresentation 0 declares unsigned samples is refused.</strong> No decoder here returns those samples unsigned. Where pydicom refuses the file’s header too (a Bits Stored of 17 under Bits Allocated 16, for example), the refusal is pydicom’s, which names that element (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1085">#1085</a>). Where pydicom cannot be asked about the header, the file is still refused as signed, so it never reaches a decoder that would shift its samples.</p></li>
+<li><p><strong>Frames beyond NumberOfFrames are dropped with a <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row</strong>, whether an offset table names them, pydicom’s walk of the fragments finds them, or a native element’s length holds them (one native shape is not fixed; see the 1-bit bullet below). <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> on such a file refuses and names both counts. A multi-fragment file that declares one frame (or none) and has no offset table is read as one frame, with two exceptions. Under a JPEG, JPEG-LS, JPEG 2000 or HTJ2K syntax, where every fragment is a whole stream (it begins with the stream’s start marker and ends with its end marker), each fragment is counted as one frame: frame 0 is kept, with the <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row above (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1088">#1088</a>). A frame split across fragments is still read as one frame. RLE fragments are counted one per frame when there are more of them than declared frames and each begins an RLE frame header. Where pydicom finds no frame boundary in the fragments, the file is refused and both counts are named.</p></li>
+<li><p><strong>Bytes beyond the declared frames that are not a frame are said.</strong> A native Pixel Data may hold one pad byte after an odd number of bytes. Where it holds more than that, but not one more whole frame, the declared frames are read and the other bytes are not in the exported file. Ingest writes one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row naming the bytes held and the bytes the declared frames need, in STANDARD scope, so the row is listed and does not cost PASS (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1090">#1090</a>). The pixels are unchanged.</p></li>
+<li><p><strong>An Extended Offset Table is read as pydicom reads it.</strong> pydicom ignores the table when its Lengths element is a different length, and reads the frames from the fragments. Such a table that names more frames than NumberOfFrames still gets the <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row above, except over a populated Basic Offset Table that names fewer frames than NumberOfFrames. pydicom reads that file by the Basic Offset Table, so the file is refused in a sentence that names the Basic Offset Table’s count and the declared count (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1067">#1067</a>). Such a table that names fewer, or the same number, is not counted. The file is then read exactly as the same file without the table is read: by its Basic Offset Table where that is populated, by its fragments where it is RLE Lossless, and by pydicom’s walk otherwise. When pydicom does read by the table and the table’s length is not a multiple of 8 bytes, the table names no whole number of frames. The file is then refused in a sentence that names the table’s length. When the Lengths element is absent, or holds no value, pydicom cannot read the file. The file is refused in a sentence that names both elements and the frames the table names (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1086">#1086</a>). Where the table names fewer frames than NumberOfFrames, the refusal that names both counts is given instead. Where pydicom refuses the file’s header (a missing or invalid Bits Stored, Pixel Representation or Photometric Interpretation, for example), the refusal is pydicom’s, which names that element.</p></li>
+<li><p><strong>A native 1-bit image whose frame is not a whole number of bytes keeps its declared frames when its Pixel Data holds more.</strong> A bit-packed frame of 3 by 3 pixels is nine bits. Ingest reads the declared frames, as pydicom reads them, and writes one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row that names the bytes held, the frames they have room for and the bytes the declared frames need (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1094">#1094</a>). A NumberOfFrames that holds no value in the file is read as 1. <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> on such a source file refuses and names both counts, as for every other excess. Bytes that hold no further frame are not frames: one pad byte is read as padding, and more than that get the row of the bullet above. A file labelled <code class="docutils literal notranslate"><span class="pre">YBR_FULL_422</span></code> is not counted this way. pydicom refuses or pads it by its own rule for that label. A file whose header pydicom refuses is refused in pydicom’s sentence, which names the missing or invalid element. This is not fixed for a frame that is a whole number of bytes. Where NumberOfFrames holds no value in the file and the Pixel Data holds one or more whole further frames, ingest stores every byte and writes no row. The stored frame then does not load: <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> raises, and the export writes no file for it, with one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row. <code class="docutils literal notranslate"><span class="pre">Instance.get_pixel_data()</span></code> on that source file returns every frame it holds, with no error.</p></li>
+<li><p><strong>A stream whose precision exceeds BitsStored is read by the stream’s precision.</strong> JPEG, JPEG-LS and JPEG 2000 streams carry their own sample precision. Some encoders write BitsAllocated there (precision 16 under BitsStored 12). Where every decoded sample still fits BitsStored, nothing else happens. Where one does not, ingest writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row per instance, which grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, and an export writes BitsStored from the samples.</p></li>
+<li><p><strong>A JPEG Lossless stream whose decoded samples exceed its own declared precision is reported when <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> read it.</strong> For JPEG Lossless (<code class="docutils literal notranslate"><span class="pre">.57</span></code>/<code class="docutils literal notranslate"><span class="pre">.70</span></code>), <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> returns the samples the stream encodes (up to 4970 for a precision-12 stream), and pydicom with <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code> saturates them to 4095. Ingest writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row per instance where a decoded sample lies outside the stream’s own precision. It does so for unsigned samples, and for signed samples where BitsStored is wider than the stream’s precision. The check reads the decoded samples, for every codec whose precision is read, so it can report only what a decoder returned. Four limits come with it:</p>
+<ul class="simple">
+<li><p>The row cannot fire when pydicom’s plugin read the file, because a clamped array always fits its precision. What is reported depends on which decoder read the file.</p></li>
+<li><p><strong>A JPEG 2000 codestream holding such a sample is clamped at decode, and no row is written.</strong> A codestream can declare precision 12 and hold 4970. The two JPEG 2000 decoders that install with Isocenter, Pillow and <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>, both decode with openjpeg. openjpeg returns that sample as 4095, the most that the declared precision holds. The clamped samples fit the precision, so ingest writes no row, and they are what is stored and exported. Nothing in Isocenter detects this, and nothing it writes says that it happened. Measured for a JPEG 2000 Lossless (<code class="docutils literal notranslate"><span class="pre">.90</span></code>) file with unsigned samples, through Pillow and through <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>. pydicom decodes first, and uses another plugin where one is installed. <code class="docutils literal notranslate"><span class="pre">pylibjpeg-openjpeg</span></code> (measured at 2.6.0) is openjpeg too, and returns the same clamped samples. GDCM was not tried, and neither was any other JPEG 2000 decoder that is not openjpeg (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1057">#1057</a>). This is kept as a stated limit (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1058">#1058</a>).</p></li>
+<li><p><strong>No JPEG-LS stream was found that decodes to such a sample, so no row has been seen for JPEG-LS.</strong> Two encoders were asked and neither writes one. <code class="docutils literal notranslate"><span class="pre">imagecodecs.jpegls_encode</span></code> declares precision 16 for 16-bit samples. Where it takes a precision (2026.10.10), it masks each sample into that precision as it encodes: 4970 at precision 12 is written, and read, as 874. DCMTK’s <code class="docutils literal notranslate"><span class="pre">dcmcjpls</span></code> does the same two things, with <code class="docutils literal notranslate"><span class="pre">+pr</span></code> and with <code class="docutils literal notranslate"><span class="pre">+pc</span></code>. A stream rewritten by hand to declare less than it holds does not decode beyond its precision either. <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> decodes JPEG-LS with CharLS, and CharLS refuses a stream whose preset parameters state a largest sample above what the declared precision holds. A 16-bit stream from either encoder carries that statement, so its rewrite is refused as it stands. Where nothing states more than the precision holds, the outcome depends on the samples that were encoded. (An 8-bit stream carries no statement, and a 16-bit one can have its own taken out.) Some rewritten streams are refused. Some decode, at both widths, to samples that are not the ones encoded, every one of them inside the rewritten precision. Ingest reads those, the check finds nothing beyond the precision, and no row is written. Nothing reports that the samples are wrong. Measured with imagecodecs 2026.8.16 and 2026.10.10 (CharLS 2.4.4 in both) and DCMTK 3.7.0. pydicom decodes first and uses a plugin where one is installed. <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code> (2.4.0, measured on Python 3.12 only), which is not CharLS, decodes every rewritten stream that was tried on it, those CharLS refuses included, each to samples inside the rewritten precision. Ingest of four such files stored those samples and wrote no row. <code class="docutils literal notranslate"><span class="pre">pyjpegls</span></code> (1.5.1), which is CharLS, was asked directly and answers as <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> does, apart from a one-pixel stream it refuses. GDCM was not tried, and neither was any other JPEG-LS decoder (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/684">#684</a>).</p></li>
+<li><p>A signed JPEG Lossless stream beyond its own precision, under a BitsStored no wider than that precision, may read differently on the two routes. The fallback reads such a sample from its low bits (4970 at precision 12 reads 874). Its decode says so in a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, read from the codec’s array before the sign extension (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/682">#682</a>). A pydicom plugin decodes first when one is installed, and on that route no row is written. JPEG-LS and JPEG 2000 have nothing to report here. Their sign extension keeps every sample inside the stream’s precision.</p></li>
+</ul>
+</li>
+<li><p><strong>A colour image with no Planar Configuration is read color-by-pixel.</strong> Planar Configuration (0028,0006) is required when an image has more than one sample per pixel. Where it is absent or holds no value, ingest reads the samples color-by-pixel (0) and records 0 on the instance. The export writes 0 with an INFO note in the log. Section 5 of the compliance report counts such images and icons. No audit row is written, and the grade does not move (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1134">#1134</a>). Nothing checks the layout against the pixels. A native file that is really stored color-by-plane reads with its colours wrong.</p>
+<p>For JPEG-LS, JPEG 2000 and HTJ2K, the codestream fixes the layout, and PS3.5 says the value “shall be set to 0”. For JPEG, PS3.5 says the stream is “always color-by-pixel and should be specified as such”. With pydicom’s Pillow plugin (JPEG Baseline and Extended, JPEG 2000), the element is what tells pydicom how to arrange Pillow’s output, so 0 is the right value there. An RLE Lossless image with no Planar Configuration is still refused in pydicom’s words. (RLE’s decoder fixes its own layout, and the exclusion is a ruling.) A value other than 0 or 1 under a native syntax or RLE is refused in the same way. A declared value under a compressed syntax is the subject of the next bullet.</p>
+</li>
+<li><p><strong>Under a compressed syntax, a declared Planar Configuration is read as 0.</strong> Under JPEG (<code class="docutils literal notranslate"><span class="pre">.50</span></code>, <code class="docutils literal notranslate"><span class="pre">.51</span></code>, <code class="docutils literal notranslate"><span class="pre">.57</span></code>, <code class="docutils literal notranslate"><span class="pre">.70</span></code>), JPEG-LS (<code class="docutils literal notranslate"><span class="pre">.80</span></code>, <code class="docutils literal notranslate"><span class="pre">.81</span></code>), JPEG 2000 (<code class="docutils literal notranslate"><span class="pre">.90</span></code>, <code class="docutils literal notranslate"><span class="pre">.91</span></code>) and HTJ2K (<code class="docutils literal notranslate"><span class="pre">.201</span></code>, <code class="docutils literal notranslate"><span class="pre">.202</span></code>, <code class="docutils literal notranslate"><span class="pre">.203</span></code>), any declared value but 0 is read as 0. That covers 1, 2 or more, or several values. The instance or icon holds 0, and the export writes 0 with an INFO note in the log. Section 5 of the compliance report counts such images and icons on a line of its own. No audit row is written, and the grade does not move (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1137">#1137</a>).</p>
+<p>PS3.5 says the stream decides:</p>
+<ul class="simple">
+<li><p>JPEG-LS: “The Value of Planar Configuration (0028,0006) is irrelevant since the manner of encoding components is specified in the JPEG-LS bit stream as component, line or sample interleaved, hence it shall be set to 0.”</p></li>
+<li><p>JPEG 2000 and HTJ2K: “The Value of Planar Configuration (0028,0006) is irrelevant since the manner of encoding components is specified in the JPEG 2000 standard, hence it shall be set to 0.”</p></li>
+<li><p>JPEG: “JPEG compressed data streams are always color-by-pixel and should be specified as such (a decoder can essentially ignore this Data Element however as the value for JPEG compressed data is already known).”</p></li>
+</ul>
+<p>Before #1137, pydicom’s Pillow plugin (JPEG Baseline and Extended, 8-bit JPEG 2000) read a declared 1 with its colours scrambled, and a 2 was refused. Under a native syntax, a declared 1 still means the bytes are color-by-plane and is read so, and RLE Lossless is unchanged.</p>
+</li>
+<li><p><strong>HighBit other than BitsStored − 1 is read, and says so.</strong> Samples are read right-aligned, by BitsStored or by the stream’s own precision. Ingest writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row per such instance, which grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, and an export writes HighBit as BitsStored − 1.</p></li>
+</ul>
+</section>
+<section id="free-threaded-python-and-pylibjpeg-libjpeg">
+<h2>Free-threaded Python and <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code><a class="headerlink" href="#free-threaded-python-and-pylibjpeg-libjpeg" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code> has no free-threaded wheel. On CPython 3.14t, <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> builds it from source and either fails or installs a package whose extension does not import. Built by hand, it imports and turns the GIL back on unless <code class="docutils literal notranslate"><span class="pre">PYTHON_GIL=0</span></code> is set. Isocenter does not need it. Without it, JPEG Lossless and JPEG-LS decode through <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>, which ships free-threaded wheels. Which decoder reads a file is what the precision limits above depend on.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../waveforms/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Waveforms and WFDB Export</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../ctp-import/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Import CTP rules</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-reads-what">What reads what</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-export-writes">What the export writes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decode-limits">Decode limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#free-threaded-python-and-pylibjpeg-libjpeg">Free-threaded Python and <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/codecs.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

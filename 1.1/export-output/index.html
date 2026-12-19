@@ -1,0 +1,749 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>What the export writes &#8212; Isocenter</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/ledger.css?v=b7d448bb" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../_static/documentation_options.js?v=2ec92f8b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'export-output';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Burned-in text (OCR)" href="../ocr/" />
+    <link rel="prev" title="Analytics &amp; Reporting" href="../analytics/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0rc1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search/"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Isocenter</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get-started/">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../guides/">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../midi-b/">
+    MIDI-B benchmark
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api/">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about/">
+    About
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/kvnlng/Isocenter" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="mailto:support@isocenter.net" title="Email support@isocenter.net" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-paper-plane fa-lg" aria-hidden="true"></i><span class="visually-hidden">Email support@isocenter.net</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../analytics/">Analytics &amp; Reporting</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">What the export writes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ocr/">Burned-in text (OCR)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../waveforms/">Waveforms &amp; WFDB</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../codecs/">Codec support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ctp-import/">Import CTP rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../environment/">Environment Variables</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../guides/" class="nav-link">Guides</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">What the export writes</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="what-the-export-writes">
+<h1>What the export writes<a class="headerlink" href="#what-the-export-writes" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">session.export(folder)</span></code> writes de-identified copies of the session’s instances to a new directory. Until <code class="docutils literal notranslate"><span class="pre">export()</span></code>, the session writes only the store, <code class="docutils literal notranslate"><span class="pre">isocenter.log</span></code> and files you ask for (a configuration, a key, a report, a manifest or a cohort table). This page describes the files: where they land, how they are encoded, what the export changes on the way out, and what the two checking options add.</p>
+<section id="where-files-land">
+<h2>Where files land<a class="headerlink" href="#where-files-land" title="Link to this heading">#</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&lt;folder&gt;/Subject_&lt;PatientID&gt;/Study_&lt;date&gt;_&lt;description&gt;_&lt;uid&gt;/Series_&lt;number&gt;_&lt;modality&gt;_&lt;description&gt;_&lt;uid&gt;/&lt;SOPInstanceUID&gt;.dcm
+</pre></div>
+</div>
+<p>The directory names are built from the values being exported, so <strong>run <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> first</strong>. The Series number and modality are the first instance’s own Series Number and Modality after the configuration’s rules. A removed number reads <code class="docutils literal notranslate"><span class="pre">0</span></code>, an empty one <code class="docutils literal notranslate"><span class="pre">NoNumber</span></code>, and a removed or empty modality <code class="docutils literal notranslate"><span class="pre">OT</span></code>. Without <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, the real Patient ID and descriptions appear in the paths. After <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> the Patient ID is the <code class="docutils literal notranslate"><span class="pre">ANON_…</span></code> pseudonym, so the folder reads <code class="docutils literal notranslate"><span class="pre">Subject_ANON_…</span></code>. A patient whose files carried no Patient ID is written under <code class="docutils literal notranslate"><span class="pre">Subject_UnknownPatient</span></code>.</p>
+<p>The filename is the SOP Instance UID, because InstanceNumber is not unique within a series. A redacted instance takes a new SOP Instance UID, so its filename is not its source’s.</p>
+<p><strong>An instance whose SOP Instance UID cannot name a file is not written.</strong> The UID is used as it stands, never cleaned. So a UID is refused when it holds anything but letters, digits, <code class="docutils literal notranslate"><span class="pre">_</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code> and <code class="docutils literal notranslate"><span class="pre">.</span></code> (a path separator, a space, a control character), or when it begins with <code class="docutils literal notranslate"><span class="pre">.</span></code>. An empty UID is refused too, and so is one that is not text: a value that your code assigned to <code class="docutils literal notranslate"><span class="pre">instance.sop_instance_uid</span></code> and that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>. A file that states <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code> under a VR that is not text (<code class="docutils literal notranslate"><span class="pre">OB</span></code>, <code class="docutils literal notranslate"><span class="pre">US</span></code>, <code class="docutils literal notranslate"><span class="pre">SQ</span></code>) never reaches the export. <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> refuses that file, with an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row that names the element and the VR, and ingests the rest of the folder (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1022">#1022</a>).</p>
+<p>No file is written for an instance whose UID is refused, inside the folder or outside it. The instance is in <code class="docutils literal notranslate"><span class="pre">ExportSummary.failures</span></code> under its UID (<code class="docutils literal notranslate"><span class="pre">UNKNOWN</span></code> for an empty one), with one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row (<code class="docutils literal notranslate"><span class="pre">Export</span> <span class="pre">failed</span> <span class="pre">for</span> <span class="pre">instance</span> <span class="pre">…:</span> <span class="pre">FileNameRefused:</span> <span class="pre">SOP</span> <span class="pre">Instance</span> <span class="pre">UID</span> <span class="pre">(0008,0018)</span> <span class="pre">cannot</span> <span class="pre">name</span> <span class="pre">a</span> <span class="pre">file</span> <span class="pre">…</span></code>). The row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, and the other instances are written. A UID of digits and dots is never refused. Under the default configuration, <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> replaces every SOP Instance UID with a <code class="docutils literal notranslate"><span class="pre">2.25.</span></code> UID. So the refusal is met by an export with no <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> before it, or under a configuration that keeps <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code>. Releases before 1.0.0rc16 wrote such a file where its name pointed, which could be outside the export folder (GHSA-2rc2-r9r5-x7hm). <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> refuses the same UIDs, and raises its <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> after writing the rest. A UID that is not text meets the refusal there. At <code class="docutils literal notranslate"><span class="pre">session.export()</span></code>, the save that begins the export raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for it first.</p>
+<p><strong>Two instances whose file names the export volume treats as one name are one file, and the export says so.</strong> A UID of digits and dots cannot meet this. A UID that holds letters can. <code class="docutils literal notranslate"><span class="pre">SOPa.dcm</span></code> and <code class="docutils literal notranslate"><span class="pre">SOPA.dcm</span></code> are one file on a volume that ignores letter case (the default on macOS and Windows), and two files on a volume that does not. Some volumes also treat differently composed Unicode letters as one. Each write replaces the one before it, so the folder holds one file, carrying whichever instance was written last. After the batch, the export asks the volume which of the files it wrote are one file (the same device and inode under different planned names). Then the export reads that file’s SOP Instance UID back.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ExportSummary.written_uids</span></code> then holds only the instance whose content the file carries. Each other instance is in <code class="docutils literal notranslate"><span class="pre">ExportSummary.failures</span></code> under its UID. One <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row names them all (<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">exported</span> <span class="pre">instances</span> <span class="pre">(SOPA,</span> <span class="pre">SOPa)</span> <span class="pre">were</span> <span class="pre">written</span> <span class="pre">under</span> <span class="pre">file</span> <span class="pre">names</span> <span class="pre">this</span> <span class="pre">volume</span> <span class="pre">resolves</span> <span class="pre">to</span> <span class="pre">one</span> <span class="pre">file:</span> <span class="pre">…</span> <span class="pre">That</span> <span class="pre">file</span> <span class="pre">carries</span> <span class="pre">SOPa;</span> <span class="pre">the</span> <span class="pre">other</span> <span class="pre">was</span> <span class="pre">not</span> <span class="pre">delivered.</span></code>), and the row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. If the file cannot be read back as any of them, none is reported written and the row says that instead. The names are never compared as text, so a volume that keeps them apart writes two files and no row. Under the default configuration, <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> gives every instance its own <code class="docutils literal notranslate"><span class="pre">2.25.</span></code> UID, and this cannot happen. This case is met by an export with no <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> before it, or under a configuration that keeps <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code>. Releases before this one wrote the one file, listed both UIDs as written and wrote no row (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1020">#1020</a>). <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> returns no summary and writes no rows, so it does not report this. It writes the one file and returns. Two instances that share one SOP Instance UID are a different case with its own <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row (<code class="docutils literal notranslate"><span class="pre">…</span> <span class="pre">share</span> <span class="pre">SOP</span> <span class="pre">Instance</span> <span class="pre">UID</span> <span class="pre">…</span> <span class="pre">and</span> <span class="pre">were</span> <span class="pre">written</span> <span class="pre">to</span> <span class="pre">one</span> <span class="pre">file</span> <span class="pre">…</span></code>), and both stay in <code class="docutils literal notranslate"><span class="pre">written_uids</span></code> under the one UID.</p>
+<p>Each file is written under a temporary name and renamed when complete, so a crash never leaves a partial file under a real name. A stray <code class="docutils literal notranslate"><span class="pre">*.tmp</span></code> left by a killed worker is safe to delete.</p>
+<p><code class="docutils literal notranslate"><span class="pre">export()</span></code> returns an <code class="docutils literal notranslate"><span class="pre">ExportSummary</span></code> of what it wrote and raises <code class="docutils literal notranslate"><span class="pre">ExportError</span></code> if it planned files and reports none of them written. A partial export returns what it wrote. <code class="docutils literal notranslate"><span class="pre">written_uids</span></code>, <code class="docutils literal notranslate"><span class="pre">failures</span></code> and <code class="docutils literal notranslate"><span class="pre">withheld</span></code> list instances in plan order, the store’s patient, study, series and instance order, which is the order of the output tree; a failure from a worker that died before it named its instance comes last (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/999">#999</a>). The per-instance audit rows are written in the same order, and <code class="docutils literal notranslate"><span class="pre">ExportError</span></code>’s <code class="docutils literal notranslate"><span class="pre">First:</span></code> names the first planned failure. A failed instance has an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> audit row keyed on its own UID, with one exception. Instances replaced in a file that several names resolved to (above) share one row for the whole group. That row is keyed on the UID of the instance that the file carries, which is in <code class="docutils literal notranslate"><span class="pre">written_uids</span></code>, or on <code class="docutils literal notranslate"><span class="pre">MULTIPLE</span></code> when the file could not be read back. So a UID in <code class="docutils literal notranslate"><span class="pre">failures</span></code> does not always key a row. The row’s text names every UID of the group.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ExportError</span></code> normally means the folder holds none of the planned files. In one case it holds one. In that case, every planned instance was written under names that the volume resolved to one file, and that file could not be read back as any of them. None is reported written. The <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row reads <code class="docutils literal notranslate"><span class="pre">wrote</span> <span class="pre">0</span> <span class="pre">of</span> <span class="pre">N</span> <span class="pre">planned</span> <span class="pre">instances</span></code>, and the <code class="docutils literal notranslate"><span class="pre">MULTIPLE</span></code> row says what happened. The exception’s message says “none is reported as written” (it said “nothing reached disk” before <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1020">#1020</a>).</p>
+</section>
+<section id="compression">
+<h2>Compression<a class="headerlink" href="#compression" title="Link to this heading">#</a></h2>
+<p>The export writes two transfer syntaxes and no others: JPEG 2000 Lossless (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.4.90</span></code>) with <code class="docutils literal notranslate"><span class="pre">use_compression=True</span></code>, the default, and Explicit VR Little Endian (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.1.2.1</span></code>) with <code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>. A file with no pixel data, a file of floating-point pixels, and an image of 32- or 64-bit integer samples are always Explicit VR Little Endian. Both syntaxes state each element’s VR, so a private element is read back under the VR the export wrote for it, never under a reader’s dictionary guess (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1107">#1107</a>). An uncompressed export of a native little-endian source with whole-byte samples, Planar Configuration 0 (or none, read as 0) and a label other than <code class="docutils literal notranslate"><span class="pre">YBR_FULL_422</span></code> carries the source’s Pixel Data bytes unchanged. A big-endian, encapsulated or 1-bit source is decoded and written in the export’s own layout. A source in any other syntax is decoded at ingest and re-encoded into one of those two, and nothing records the source syntax. <a class="reference internal" href="../codecs/"><span class="std std-doc">Codec support</span></a> lists which decoder reads each source syntax.</p>
+<p>Compression is lossless, but it changes how colour images are labelled:</p>
+<ul class="simple">
+<li><p>An <code class="docutils literal notranslate"><span class="pre">RGB</span></code> image is encoded with JPEG 2000’s reversible colour transform and declared <code class="docutils literal notranslate"><span class="pre">YBR_RCT</span></code>, as the standard requires. A YBR source that decodes to RGB is already stored as <code class="docutils literal notranslate"><span class="pre">RGB</span></code>. An image labelled <code class="docutils literal notranslate"><span class="pre">YBR_ICT</span></code> (the irreversible transform’s name) is encoded with the reversible transform too, so it is declared <code class="docutils literal notranslate"><span class="pre">YBR_RCT</span></code>, and an INFO log note says so (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1080">#1080</a>).</p></li>
+<li><p>32- and 64-bit integer images cannot be compressed exactly. JPEG 2000 Lossless here is exact only to 25 bits. Under <code class="docutils literal notranslate"><span class="pre">use_compression=True</span></code>, each such instance is written uncompressed, Explicit VR Little Endian, and the export names it at INFO, with no audit row. The samples are written exactly. Other instances of the same export are still compressed (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/771">#771</a>).</p></li>
+<li><p>A 16-bit colour image is compressed too, and pydicom cannot read it with Pillow alone. With <code class="docutils literal notranslate"><span class="pre">pylibjpeg-openjpeg</span></code> installed, pydicom reads it exactly. The export names each such instance at INFO.</p></li>
+</ul>
+<p>If a recipient’s reader cannot handle JPEG 2000, export with <code class="docutils literal notranslate"><span class="pre">use_compression=False</span></code>.</p>
+<p>A source that was compressed lossily is re-encoded losslessly from its decoded samples. Its <code class="docutils literal notranslate"><span class="pre">LossyImageCompression</span> <span class="pre">(0028,2110)</span></code> is carried only if the source declared it. So a near-lossless JPEG-LS source that did not declare it exports with no record that it was lossy.</p>
+</section>
+<section id="what-the-export-changes-on-the-way-out">
+<h2>What the export changes on the way out<a class="headerlink" href="#what-the-export-changes-on-the-way-out" title="Link to this heading">#</a></h2>
+<ul>
+<li><p><strong>De-identification markers.</strong> An instance whose patient, study and own status are de-identified under the policy in force gets up to three markers:</p>
+<ul class="simple">
+<li><p>Patient Identity Removed <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span></code> <code class="docutils literal notranslate"><span class="pre">YES</span></code></p></li>
+<li><p>a De-identification Method <code class="docutils literal notranslate"><span class="pre">(0012,0063)</span></code> value that names Isocenter and the policy</p></li>
+<li><p>Longitudinal Temporal Information Modified <code class="docutils literal notranslate"><span class="pre">(0028,0303)</span></code>, read from the file’s own dates</p></li>
+</ul>
+<p>The markers describe the attributes, not the pixels. <a class="reference internal" href="../configuration/#what-an-exported-file-says-about-itself"><span class="std std-ref">What an exported file says about itself</span></a> says when each is written.</p>
+</li>
+<li><p><strong>Two SOP Class UIDs.</strong> A source that holds two values in SOP Class UID <code class="docutils literal notranslate"><span class="pre">(0008,0016)</span></code>, or in the file meta’s <code class="docutils literal notranslate"><span class="pre">(0002,0002)</span></code> when the dataset has none, is exported with both values in <code class="docutils literal notranslate"><span class="pre">(0008,0016)</span></code> and in the file meta’s Media Storage SOP Class UID <code class="docutils literal notranslate"><span class="pre">(0002,0002)</span></code>, as the source’s text (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/998">#998</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1039">#1039</a>). The export does not choose one class. Such a file is checked against no module, not even Common: no Type 1 element is checked and no absent Type 2 element is written empty. So it is written even when it lacks a Type 1 element, unlike the CT, MR and PET images below, which are not written then. For example, a CT image with no Pixel Spacing <code class="docutils literal notranslate"><span class="pre">(0028,0030)</span></code> is not written under one SOP Class UID, and is written without it under two, with no row. <code class="docutils literal notranslate"><span class="pre">validate()</span></code> reports no error for such a file. <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1247">#1247</a> is the follow-up.</p></li>
+<li><p><strong>Patient, study and series tags</strong> are written onto each file from the patient, study and series that own them. Series Number <code class="docutils literal notranslate"><span class="pre">(0020,0011)</span></code>, Modality <code class="docutils literal notranslate"><span class="pre">(0008,0060)</span></code>, Study Time <code class="docutils literal notranslate"><span class="pre">(0008,0030)</span></code> and the equipment tags come from the instance, which is what <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> edits. So a configuration’s rule on any of them reaches the file. <code class="docutils literal notranslate"><span class="pre">Series.series_number</span></code> and <code class="docutils literal notranslate"><span class="pre">Series.modality</span></code> are the source’s values as ingested and are not written. <code class="docutils literal notranslate"><span class="pre">Study.study_time</span></code>, which only a caller can set, is not written either. An instance with no Study Time is written with an empty one.</p></li>
+<li><p><strong>A file with no Modality</strong>, because the configuration removed or emptied it or the source carried none, is written as it is, with one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row that says it is not conformant. Modality is Type 1. The row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p></li>
+<li><p><strong>An Encapsulated Document without its document.</strong> An instance of an Encapsulated Document class (PDF, CDA, STL, OBJ or MTL, <code class="docutils literal notranslate"><span class="pre">1.2.840.10008.5.1.4.1.1.104.1</span></code> to <code class="docutils literal notranslate"><span class="pre">.5</span></code>) whose graph holds no Encapsulated Document <code class="docutils literal notranslate"><span class="pre">(0042,0011)</span></code>, or holds one whose value holds nothing (None, <code class="docutils literal notranslate"><span class="pre">b''</span></code> or <code class="docutils literal notranslate"><span class="pre">''</span></code>: an <code class="docutils literal notranslate"><span class="pre">EMPTY</span></code> rule, or a source’s zero-length element), is written without its document, with one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row: <code class="docutils literal notranslate"><span class="pre">DICOM</span> <span class="pre">export</span> <span class="pre">to</span> <span class="pre">&lt;folder&gt;</span> <span class="pre">wrote</span> <span class="pre">instance</span> <span class="pre">&lt;uid&gt;</span> <span class="pre">without</span> <span class="pre">Encapsulated</span> <span class="pre">Document</span> <span class="pre">(0042,0011),</span> <span class="pre">which</span> <span class="pre">is</span> <span class="pre">Type</span> <span class="pre">1</span> <span class="pre">for</span> <span class="pre">its</span> <span class="pre">SOP</span> <span class="pre">Class</span> <span class="pre">(PS3.3</span> <span class="pre">C.24.2):</span> <span class="pre">ingest</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">hold</span> <span class="pre">the</span> <span class="pre">document,</span> <span class="pre">a</span> <span class="pre">rule</span> <span class="pre">removed</span> <span class="pre">or</span> <span class="pre">emptied</span> <span class="pre">it,</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">source</span> <span class="pre">carried</span> <span class="pre">none.</span></code> The row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. Ingest does not hold a document over 65534 bytes, and says so then with a STANDARD <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row (<a class="reference internal" href="../configuration/#the-65534-byte-limit"><span class="std std-ref">The 65534-byte limit</span></a>). A value-less REPLACE writes its dummy only over an element the graph holds, so under <code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code> such a document is absent too, not the two-byte dummy (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/946">#946</a>). <code class="docutils literal notranslate"><span class="pre">write_tree()</span></code> writes no row.</p></li>
+<li><p><strong>A CT, MR or PET image missing a Type 1 element other than Modality is not written.</strong> For CT Image Storage (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.5.1.4.1.1.2</span></code>) the export checks six Type 1 elements: SOP Class UID <code class="docutils literal notranslate"><span class="pre">(0008,0016)</span></code>, SOP Instance UID <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code>, Series Instance UID <code class="docutils literal notranslate"><span class="pre">(0020,000E)</span></code>, Image Position (Patient) <code class="docutils literal notranslate"><span class="pre">(0020,0032)</span></code>, Image Orientation (Patient) <code class="docutils literal notranslate"><span class="pre">(0020,0037)</span></code> and Pixel Spacing <code class="docutils literal notranslate"><span class="pre">(0028,0030)</span></code>. For MR Image Storage (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.5.1.4.1.1.4</span></code>) and PET Image Storage (<code class="docutils literal notranslate"><span class="pre">1.2.840.10008.5.1.4.1.1.128</span></code>), it checks the three geometry elements of the Image Plane module. For those, the row reads <code class="docutils literal notranslate"><span class="pre">Missing</span> <span class="pre">0020,0032</span> <span class="pre">in</span> <span class="pre">ImagePlane</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/879">#879</a>).</p>
+<p>When an instance reaches the write with one of the checked elements absent or empty, the instance is withheld. Typically a configuration rule removed or emptied the element, or the source lacked it. No file is written for the instance, and one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row names it, for example <code class="docutils literal notranslate"><span class="pre">Export</span> <span class="pre">failed</span> <span class="pre">for</span> <span class="pre">instance</span> <span class="pre">2.25.…:</span> <span class="pre">ValueError:</span> <span class="pre">Validation</span> <span class="pre">Errors:</span> <span class="pre">['[Type</span> <span class="pre">1</span> <span class="pre">Error]</span> <span class="pre">Missing</span> <span class="pre">0020,0032</span> <span class="pre">in</span> <span class="pre">CTImage']</span></code>. The row grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>, and an export that wrote nothing raises <code class="docutils literal notranslate"><span class="pre">ExportError</span></code>, as <a class="reference internal" href="#where-files-land">above</a>.</p>
+<p>Series Instance UID never trips this check, because the series that owns it stamps it on every file. Because of that stamp, the loader refuses some rules on Series Instance UID <code class="docutils literal notranslate"><span class="pre">(0020,000E)</span></code> or Study Instance UID <code class="docutils literal notranslate"><span class="pre">(0020,000D)</span></code>: a <code class="docutils literal notranslate"><span class="pre">REMOVE</span></code> or <code class="docutils literal notranslate"><span class="pre">EMPTY</span></code> rule, or a <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code> with a <code class="docutils literal notranslate"><span class="pre">value:</span></code>. The refusal is a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when the configuration is loaded, and it names <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code> with no <code class="docutils literal notranslate"><span class="pre">value:</span></code> key (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/877">#877</a>). Releases before that fix loaded the rule, and the export wrote the <strong>source</strong> UID. Under <code class="docutils literal notranslate"><span class="pre">REMOVE</span></code>, it did so with a <code class="docutils literal notranslate"><span class="pre">PASS</span></code> grade and <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span> <span class="pre">YES</span></code>. Keep the profile’s <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code> on both tags, which writes a <a class="reference internal" href="../configuration/#what-basic-2026c-contains"><span class="std std-ref">replacement UID</span></a>.</p>
+<p>This differs from Modality on purpose (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/874">#874</a>). Modality is metadata that you may choose to hide. The geometry is what makes the pixels usable, so a file without it is not written. No other SOP class is checked. An Enhanced MR image, say, keeps its geometry in the per-frame functional groups. On such an image, a rule that removes a top-level Image Position (Patient) is applied, and the file is written without it, with no row. Releases before #879 checked CT alone, and wrote an MR or PET image that way. <a class="reference internal" href="../configuration/#a-rule-the-export-refuses"><span class="std std-ref">Configuration</span></a> says which rules this is.</p>
+</li>
+<li><p><strong>Photometric Interpretation</strong> spelled in lower case or with a leading space (<code class="docutils literal notranslate"><span class="pre">'</span> <span class="pre">rgb</span> <span class="pre">'</span></code>) is written as the Code String it spells (<code class="docutils literal notranslate"><span class="pre">RGB</span></code>), with an INFO line. Whitespace is removed from the two ends: the space, and also a tab, a line feed, a carriage return, a no-break space and every other character Python’s <code class="docutils literal notranslate"><span class="pre">str.strip()</span></code> removes. When one that is not a space was removed, the INFO line names it by code point and by end (<code class="docutils literal notranslate"><span class="pre">the</span> <span class="pre">whitespace</span> <span class="pre">that</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">space</span> <span class="pre">removed</span> <span class="pre">from</span> <span class="pre">its</span> <span class="pre">end</span> <span class="pre">(U+0009)</span></code>). Only the letters <code class="docutils literal notranslate"><span class="pre">a</span></code> to <code class="docutils literal notranslate"><span class="pre">z</span></code> are upper-cased. A label that holds another character the file can hold (a <code class="docutils literal notranslate"><span class="pre">ß</span></code>, a tab in the middle) keeps that character and is written as held. It gets the <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row that a label no transfer syntax defines gets.</p>
+<p>A Code String is written one byte to a character, so the file can hold <code class="docutils literal notranslate"><span class="pre">U+0000</span></code> to <code class="docutils literal notranslate"><span class="pre">U+00FF</span></code> and nothing above. A label that holds a character above that (a dotless <code class="docutils literal notranslate"><span class="pre">ı</span></code>, a long <code class="docutils literal notranslate"><span class="pre">ſ</span></code>) is written as it was before <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/612">#612</a>. It is upper-cased by Unicode’s rules (<code class="docutils literal notranslate"><span class="pre">monochrome2ı</span></code> as <code class="docutils literal notranslate"><span class="pre">MONOCHROME2I</span></code>), with one more <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row. That row names the character by code point, the label written, and any whitespace other than the space that was removed from its ends. The row is raised only when the file holds that spelling. Over one sample per pixel, the export writes <code class="docutils literal notranslate"><span class="pre">MONOCHROME2</span></code> whatever was declared, and says nothing. Where that spelling cannot be held either (fullwidth letters), a label over pixels fails the file: the instance is not exported, and its <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row says so (<code class="docutils literal notranslate"><span class="pre">the</span> <span class="pre">label</span> <span class="pre">for</span> <span class="pre">0028,0004</span> <span class="pre">cannot</span> <span class="pre">be</span> <span class="pre">written</span> <span class="pre">over</span> <span class="pre">pixels</span> <span class="pre">(…);</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">written</span></code>). A label on an instance with no pixel element describes nothing, so the file is written without it, under one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row. An Icon Image Sequence item whose label cannot be written is not exported, under one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row that names the item, as for an icon whose Pixel Data was not ingested (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1063">#1063</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1078">#1078</a>).</p>
+<p>Every sentence quotes a label in ASCII, a character outside it as its escape (<code class="docutils literal notranslate"><span class="pre">'RG\xdf'</span></code>). Only a label held as text is respelled. A label held as <code class="docutils literal notranslate"><span class="pre">bytes</span></code>, which a file brings in by stating a binary VR for <code class="docutils literal notranslate"><span class="pre">(0028,0004)</span></code>, is written as held, with no note. A <code class="docutils literal notranslate"><span class="pre">bytearray</span></code> or <code class="docutils literal notranslate"><span class="pre">memoryview</span></code> label is the <code class="docutils literal notranslate"><span class="pre">bytes</span></code> it holds, and is written and judged as those bytes (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1079">#1079</a>). A label of <code class="docutils literal notranslate"><span class="pre">YBR_FULL_422</span></code> over three full samples per pixel is written <code class="docutils literal notranslate"><span class="pre">YBR_FULL</span></code>, at the top level and in an Icon Image Sequence item.</p>
+<p>An Icon Image Sequence item whose label disagrees with its own Samples per Pixel (<code class="docutils literal notranslate"><span class="pre">RGB</span></code> over one sample, <code class="docutils literal notranslate"><span class="pre">MONOCHROME2</span></code> over three) is written as declared, labels and pixels unchanged. One <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row names the item, the label and the sample count, and the run grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1081">#1081</a>). At the top level, the same disagreement is corrected, as above.</p>
+</li>
+<li><p><strong>A file pydicom refuses to write</strong> is not exported. Its <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row names each element that pydicom’s writer refused, in tag order, and quotes no word of pydicom’s: <code class="docutils literal notranslate"><span class="pre">ValueError:</span> <span class="pre">pydicom's</span> <span class="pre">writer</span> <span class="pre">refused</span> <span class="pre">0008,1090;</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">written</span></code>. An element in a sequence item is named with its sequences, outermost first (<code class="docutils literal notranslate"><span class="pre">(0008,1140)</span> <span class="pre">&gt;</span> <span class="pre">0008,1090</span></code>), and an element of the file meta as <code class="docutils literal notranslate"><span class="pre">0002,0002</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">meta</span></code>. A list that holds <code class="docutils literal notranslate"><span class="pre">None</span></code> under LO is one such value (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1203">#1203</a>). When the writer refuses no element on its own (a full disk, for example), the row gives the error as it was raised: its class and message, never its path (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1063">#1063</a>).</p></li>
+<li><p><strong>A SOP Class UID or SOP Instance UID that a UI cannot hold</strong> fails the file, because the file meta repeats it: <code class="docutils literal notranslate"><span class="pre">ValueError:</span> <span class="pre">SOP</span> <span class="pre">Instance</span> <span class="pre">UID</span> <span class="pre">(0008,0018)</span> <span class="pre">holds</span> <span class="pre">text</span> <span class="pre">that</span> <span class="pre">a</span> <span class="pre">UI</span> <span class="pre">cannot</span> <span class="pre">hold,</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">meta</span> <span class="pre">repeats</span> <span class="pre">it;</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">written</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1037">#1037</a>). A Study or Series Instance UID that its study or series holds and that a UI cannot hold also fails the file: <code class="docutils literal notranslate"><span class="pre">the</span> <span class="pre">owner's</span> <span class="pre">value</span> <span class="pre">for</span> <span class="pre">0020,000d</span> <span class="pre">cannot</span> <span class="pre">be</span> <span class="pre">written</span> <span class="pre">(…);</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">written</span></code>.</p></li>
+<li><p><strong>A value that its standard VR cannot hold</strong> is not written. The file is written without that element, and one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row names the tag, the type of the value and the VR, never the value. Before 1.1, most of these failed the whole file. These values are not written:</p>
+<ul class="simple">
+<li><p>under OB, OW, OF, OD, OL or OV, a value that is not <code class="docutils literal notranslate"><span class="pre">bytes</span></code> (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">int</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">bytes,</span> <span class="pre">and</span> <span class="pre">OB</span> <span class="pre">holds</span> <span class="pre">bytes</span></code>). A numpy array is not written either: pass <code class="docutils literal notranslate"><span class="pre">.tobytes()</span></code>;</p></li>
+<li><p>under US, SS, UL, SL, UV or SV, a value that is not an integer (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">float</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">an</span> <span class="pre">integer,</span> <span class="pre">and</span> <span class="pre">US</span> <span class="pre">holds</span> <span class="pre">integers</span></code>), or an integer outside the VR’s range (<code class="docutils literal notranslate"><span class="pre">an</span> <span class="pre">int</span> <span class="pre">outside</span> <span class="pre">US's</span> <span class="pre">range,</span> <span class="pre">0</span> <span class="pre">to</span> <span class="pre">65535</span></code>);</p></li>
+<li><p>under FL or FD, a value that is not a number (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">str</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">number,</span> <span class="pre">and</span> <span class="pre">FD</span> <span class="pre">holds</span> <span class="pre">numbers</span></code>), or one too large for the VR (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">float</span> <span class="pre">too</span> <span class="pre">large</span> <span class="pre">for</span> <span class="pre">FL</span></code>);</p></li>
+<li><p>under AT, a value that is not a tag (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">float</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">tag,</span> <span class="pre">and</span> <span class="pre">AT</span> <span class="pre">holds</span> <span class="pre">tags</span></code>). An integer from 0 to 0xFFFFFFFF, a group-0000 tag included, is written as the tag it spells;</p></li>
+<li><p>under any of these VRs, and under IS and DS, a numpy value that is not a number, such as a <code class="docutils literal notranslate"><span class="pre">timedelta64</span></code>, a <code class="docutils literal notranslate"><span class="pre">datetime64</span></code>, a complex or masked value, or an array (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">timedelta64</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">value</span> <span class="pre">IS</span> <span class="pre">can</span> <span class="pre">hold</span></code>);</p></li>
+<li><p>under a text VR, a number (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">int</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">text,</span> <span class="pre">and</span> <span class="pre">LO</span> <span class="pre">holds</span> <span class="pre">text</span></code>), a subclass of one such as an <code class="docutils literal notranslate"><span class="pre">IntEnum</span></code> included, and a list member that holds a backslash (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">member</span> <span class="pre">holding</span> <span class="pre">a</span> <span class="pre">backslash</span> <span class="pre">is</span> <span class="pre">several</span> <span class="pre">values,</span> <span class="pre">and</span> <span class="pre">LO</span> <span class="pre">holds</span> <span class="pre">one</span> <span class="pre">per</span> <span class="pre">member</span></code>);</p></li>
+<li><p>under AE, AS, CS, DA, DT, TM, UI or UR, a <code class="docutils literal notranslate"><span class="pre">str</span></code> that holds a character above U+00FF (<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">str</span> <span class="pre">holding</span> <span class="pre">a</span> <span class="pre">character</span> <span class="pre">above</span> <span class="pre">U+00FF</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">text</span> <span class="pre">CS</span> <span class="pre">can</span> <span class="pre">hold</span></code>), and <code class="docutils literal notranslate"><span class="pre">bytes</span></code> that do not decode as UTF-8 to text that the VR can hold (<code class="docutils literal notranslate"><span class="pre">bytes</span> <span class="pre">that</span> <span class="pre">do</span> <span class="pre">not</span> <span class="pre">decode</span> <span class="pre">as</span> <span class="pre">UTF-8</span> <span class="pre">to</span> <span class="pre">text</span> <span class="pre">CS</span> <span class="pre">can</span> <span class="pre">hold</span></code>): bytes that are not UTF-8, and UTF-8 whose text holds a character above U+00FF. pydicom writes these eight VRs in ISO 8859-1, whatever Specific Character Set <code class="docutils literal notranslate"><span class="pre">(0008,0005)</span></code> says. A source file that states OB for such a tag brings <code class="docutils literal notranslate"><span class="pre">bytes</span></code> in (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1063">#1063</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1078">#1078</a>).</p></li>
+</ul>
+<p>Under those eight VRs, <code class="docutils literal notranslate"><span class="pre">bytes</span></code> whose UTF-8 text is at or below U+00FF are written as that text in ISO 8859-1 (<code class="docutils literal notranslate"><span class="pre">WX\xc3\x85</span></code> is written <code class="docutils literal notranslate"><span class="pre">WX\xc5</span></code>), with no row. Under LO, LT, PN, SH, ST, UC and UT, <code class="docutils literal notranslate"><span class="pre">bytes</span></code> are written as held, and pydicom writes <code class="docutils literal notranslate"><span class="pre">?</span></code> for each character of a <code class="docutils literal notranslate"><span class="pre">str</span></code> that the file’s character set cannot encode, with no row (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1212">#1212</a>). A private element whose recorded VR is one of the eight, and whose value that VR cannot hold in this way, is not written either, under a <code class="docutils literal notranslate"><span class="pre">PRIVATE</span></code> <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row, which grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p>
+<p>A row about an element in a sequence item names the sequence, outermost first: <code class="docutils literal notranslate"><span class="pre">Tag</span> <span class="pre">(0088,0200)</span> <span class="pre">&gt;</span> <span class="pre">0008,0060</span> <span class="pre">not</span> <span class="pre">exported</span> <span class="pre">(data</span> <span class="pre">loss):</span> <span class="pre">…</span></code>. Two items of one sequence that lose the same tag for the same reason give one row. An instance’s own copy of a tag that its owner writes into every file (Patient’s Name, Patient ID, Study Date, Study and Series Instance UID) has no row, whatever its value: the file holds the owner’s value, never the copy (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1029">#1029</a>).</p>
+<p>A value that a source file wrote under IS or DS for a text element is written as the file’s own text, under the dictionary’s VR, with no row. <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">[]</span></code> are written as the element with no value, under every VR. A <code class="docutils literal notranslate"><span class="pre">bytearray</span></code> is written as the <code class="docutils literal notranslate"><span class="pre">bytes</span></code> it equals. <code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> writes a <code class="docutils literal notranslate"><span class="pre">memoryview</span></code> as the <code class="docutils literal notranslate"><span class="pre">bytes</span></code> it views, from a copy of that instance; the graph keeps the <code class="docutils literal notranslate"><span class="pre">memoryview</span></code>. The session’s save refuses a <code class="docutils literal notranslate"><span class="pre">memoryview</span></code>, so <code class="docutils literal notranslate"><span class="pre">session.export()</span></code> never meets one (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1079">#1079</a>).</p>
+</li>
+<li><p><strong>A private element whose value no longer fits the VR recorded for it at ingest</strong> (after a <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code>, typically) is written under a VR that holds it. One <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row per instance names the tags and both VRs.</p></li>
+<li><p><strong>Icon images.</strong> Nothing scans or redacts a small preview image (an Icon Image Sequence item), so the export removes the ones that could show redacted pixels. An instance’s own icon is removed from that instance’s file when the instance was redacted or has redaction zones applied by this export. Every other nested icon is removed from every file once any instance in the store was redacted, or a loaded rule’s zones match a series in the store. One example is an icon under Referenced Image Sequence, which is a thumbnail of a different image. A <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> rule matches every series, with a Device Serial Number or without. A rule for a scanner the store does not hold removes nothing. Each removal writes a <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row and grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p>
+<p>An Icon Image Sequence item whose Pixel Data ingest could not hold (a decode that failed, or bytes too few for its descriptors) is not exported either: its descriptors without its pixels describe no image. Ingest’s row names the item, and the export writes one <code class="docutils literal notranslate"><span class="pre">DATA_LOSS</span></code> row naming it, in STANDARD scope, which does not cost PASS (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1082">#1082</a>).</p>
+</li>
+<li><p><strong>Pixels held elsewhere.</strong> An instance with no pixel element that names a Pixel Data Provider URL <code class="docutils literal notranslate"><span class="pre">(0028,7FE0)</span></code> at the top level, or is under a JPIP Referenced syntax, is refused at ingest. A store filled by 1.0.x can still hold one: its export writes no file and leaves one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row, which never quotes the URL (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1097">#1097</a>). <a class="reference internal" href="../codecs/"><span class="std std-doc">Codecs</span></a> has the detail.</p></li>
+<li><p><strong>An instance that <code class="docutils literal notranslate"><span class="pre">redact()</span></code> could not redact.</strong> When the redaction of one instance ended a fresh worker process alone, did not finish within <a class="reference internal" href="../environment/"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code></span></a> twice, or was never run because no worker process could start, <code class="docutils literal notranslate"><span class="pre">redact()</span></code> skips it and marks it (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/668">#668</a>). While a loaded rule’s zone covers its series, the export withholds it: no file is written, one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row names it (<code class="docutils literal notranslate"><span class="pre">…</span> <span class="pre">withheld</span> <span class="pre">instance</span> <span class="pre">&lt;UID&gt;:</span> <span class="pre">redact()</span> <span class="pre">could</span> <span class="pre">not</span> <span class="pre">redact</span> <span class="pre">it</span> <span class="pre">(ended</span> <span class="pre">its</span> <span class="pre">worker),</span> <span class="pre">and</span> <span class="pre">a</span> <span class="pre">configured</span> <span class="pre">zone</span> <span class="pre">covers</span> <span class="pre">it.</span> <span class="pre">Run</span> <span class="pre">redact()</span> <span class="pre">again</span> <span class="pre">to</span> <span class="pre">redact</span> <span class="pre">it.</span></code>), and the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row counts it (<code class="docutils literal notranslate"><span class="pre">;</span> <span class="pre">1</span> <span class="pre">more</span> <span class="pre">withheld</span> <span class="pre">because</span> <span class="pre">redact()</span> <span class="pre">could</span> <span class="pre">not</span> <span class="pre">redact</span> <span class="pre">them</span></code>). Once no rule’s zone covers its series, it is written like any instance no rule covers. A later <code class="docutils literal notranslate"><span class="pre">redact()</span></code> that redacts it removes the mark. Like every result of <code class="docutils literal notranslate"><span class="pre">redact()</span></code>, the mark reaches the store only through <code class="docutils literal notranslate"><span class="pre">save()</span></code>. An instance whose OCR boxes were not blanked is withheld by the <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> record instead, as <a class="reference internal" href="#check-burned-in-true"><code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code></a> describes.</p></li>
+<li><p><strong>A worker process that dies.</strong> An instance whose export ends its worker process is written again alone, on a fresh worker process, after a trivial task. Every other instance is written. When the instance ends that worker too, it is not written, it is in <code class="docutils literal notranslate"><span class="pre">ExportSummary.failures</span></code> in its plan position, and one <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row keyed on its SOP Instance UID gives the exit code. A worker that died after it renamed its file into place leaves the whole file: the file is read back by its SOP Instance UID <code class="docutils literal notranslate"><span class="pre">(0008,0018)</span></code>, and the instance counts as written with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row when the UID matches, as for a worker <a class="reference internal" href="../environment/"><span class="std std-doc">stopped at the time limit</span></a>. If two fresh worker processes in a row cannot run the trivial task (a script without the <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code> guard, for example), every instance left gets its own <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row, and the call returns.</p></li>
+<li><p><strong>Recoverable identities.</strong> When reversible anonymization locked identities into the Encrypted Attributes Sequence <code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code>, the export keeps them and logs a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> with the count. Anyone who holds the key can read the identities from the exported files.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">DicomExporter.write_tree()</span></code> writes a graph as it stands. It applies the same owner tags and the same Type 1 check, and raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> for an instance that fails that check. It applies none of the export’s other checks, redaction zones or markers. It keeps a source’s Longitudinal Temporal Information Modified <code class="docutils literal notranslate"><span class="pre">(0028,0303)</span></code> as the graph holds it, so a source <code class="docutils literal notranslate"><span class="pre">UNMODIFIED</span></code> is written beside a date this store shifted (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1040">#1040</a>). <code class="docutils literal notranslate"><span class="pre">session.export()</span></code> is the way to write de-identified output.</p>
+</section>
+<section id="check_burned_intrue">
+<span id="check-burned-in-true"></span><h2><code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code><a class="headerlink" href="#check_burned_intrue" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">export(folder,</span> <span class="pre">check_burned_in=True)</span></code> runs <code class="docutils literal notranslate"><span class="pre">audit()</span></code> first. It then withholds every instance that still carries an identifier under the policy in force, on itself or on its patient, study or series. On a session that has not run <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, that is every instance carrying a value any rule acts on.</p>
+<p>Without a <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code></span></a> policy, it checks tags, not pixels. Burned-in text is then handled by redaction zones, and found by <code class="docutils literal notranslate"><span class="pre">scan_pixel_content()</span></code> (<a class="reference internal" href="../ocr/"><span class="std std-doc">Burned-in text (OCR)</span></a>).</p>
+<p><strong>With a <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy, it also reads the pixels</strong> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1108">#1108</a>). Every planned instance in the policy’s <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">scope</span></code></span></a> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1121">#1121</a>) is read with OCR as it is about to be written, after the configured zones. That read decides the instance, whatever the last <code class="docutils literal notranslate"><span class="pre">redact()</span></code> recorded. Under a narrowed <a class="reference internal" href="../configuration/#burned-in-text"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">target</span></code></span></a>, “text” is text read as one of its kinds. A target that names <code class="docutils literal notranslate"><span class="pre">names</span></code> needs the <code class="docutils literal notranslate"><span class="pre">nlp</span></code> extra and its model. Without them, the export raises <code class="docutils literal notranslate"><span class="pre">NlpUnavailableError</span></code> before the tag scan. An instance out of scope is not read and is written with no row:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>The read</p></th>
+<th class="head text-left"><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></th>
+<th class="head text-left"><p><code class="docutils literal notranslate"><span class="pre">redact</span></code></p></th>
+<th class="head text-left"><p><code class="docutils literal notranslate"><span class="pre">withhold</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>finds text</p></td>
+<td class="text-left"><p>written, with a row</p></td>
+<td class="text-left"><p>withheld, with a row</p></td>
+<td class="text-left"><p>withheld, with a row</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>finds nothing</p></td>
+<td class="text-left"><p>written</p></td>
+<td class="text-left"><p>written</p></td>
+<td class="text-left"><p>written</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>cannot read it in full</p></td>
+<td class="text-left"><p>written, with a row</p></td>
+<td class="text-left"><p>withheld, with a row</p></td>
+<td class="text-left"><p>withheld, with a row</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The rows are <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> rows naming the instance, the number of regions and their frames, never the text. The read changes nothing in the session. Under <code class="docutils literal notranslate"><span class="pre">redact</span></code>, the export does not redact, and its row names the remedy. <code class="docutils literal notranslate"><span class="pre">redact()</span></code> reads and redacts an instance it has not read under this policy, or whose recorded text no redaction has blanked. An instance whose read after redaction still found text keeps a current record, which a plain <code class="docutils literal notranslate"><span class="pre">redact()</span></code> does not read again. That instance needs <code class="docutils literal notranslate"><span class="pre">redact(force=True)</span></code>. Until a redaction blanks what the read finds, every <code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code> export withholds it. Under <code class="docutils literal notranslate"><span class="pre">withhold</span></code>, <code class="docutils literal notranslate"><span class="pre">redact()</span></code> changes no pixel and is no remedy. The instance is withheld while its text is found.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row counts the instances that the read withheld apart from the ones the tag scan withheld. Section 5 of the <a class="reference internal" href="../analytics/"><span class="std std-doc">report</span></a> gains one line per such export. The line says the policy’s <code class="docutils literal notranslate"><span class="pre">scope</span></code>, how many instances the read read and could not read, how many were out of scope, how many it found text on, and how many it withheld or wrote with a row. A read that found nothing costs no <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. With the <code class="docutils literal notranslate"><span class="pre">ocr</span></code> extra or the <code class="docutils literal notranslate"><span class="pre">tesseract</span></code> binary unavailable, <code class="docutils literal notranslate"><span class="pre">export(check_burned_in=True)</span></code> raises <code class="docutils literal notranslate"><span class="pre">OcrUnavailableError</span></code> before the tag scan, the save and any row. Plain <code class="docutils literal notranslate"><span class="pre">export()</span></code> needs no OCR, and reads each instance’s record instead.</p>
+<p>Each withheld instance writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> audit row that names the instance and the level that carried the identifier, never the value. So the report grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. “Instances Written” counts withheld instances as requested (“1 of 2 requested”). <code class="docutils literal notranslate"><span class="pre">ExportSummary.withheld</span></code> lists the SOP Instance UID of each instance the export withheld, in plan order: by this scan, by the <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy, or because <code class="docutils literal notranslate"><span class="pre">redact()</span></code> could not redact it while a configured zone covers it (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/572">#572</a>). No UID in it is in <code class="docutils literal notranslate"><span class="pre">written_uids</span></code> or <code class="docutils literal notranslate"><span class="pre">failures</span></code>. An export that withheld everything returns an <code class="docutils literal notranslate"><span class="pre">ExportSummary</span></code> with nothing written and every withheld instance in <code class="docutils literal notranslate"><span class="pre">withheld</span></code>, and does not raise. An instance outside <code class="docutils literal notranslate"><span class="pre">subset</span></code> is not withheld. It was never asked for.</p>
+</section>
+<section id="verify_readbacktrue">
+<span id="verify-readback-true"></span><h2><code class="docutils literal notranslate"><span class="pre">verify_readback=True</span></code><a class="headerlink" href="#verify_readbacktrue" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">export(folder,</span> <span class="pre">verify_readback=True)</span></code> decodes every file it writes through the same decoder <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> uses, and compares every pixel sample with what it meant to write. It also refuses:</p>
+<ul class="simple">
+<li><p>a Photometric Interpretation the file’s transfer syntax does not admit, for example <code class="docutils literal notranslate"><span class="pre">YBR_ICT</span></code> on an uncompressed file, or <code class="docutils literal notranslate"><span class="pre">YBR_PARTIAL_422</span></code> and <code class="docutils literal notranslate"><span class="pre">YBR_PARTIAL_420</span></code> under either syntax the export writes. The label is judged on a file with no pixel data too.</p></li>
+<li><p>a <code class="docutils literal notranslate"><span class="pre">YBR_FULL</span></code> image whose samples are 16-bit or signed 8-bit, which <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> cannot read back, because pydicom’s colour conversion takes unsigned 8-bit samples only.</p></li>
+</ul>
+<p>It compares values, not value representations: an element is not checked for the VR it was written under. A long value that the export writes as <code class="docutils literal notranslate"><span class="pre">UN</span></code> or <code class="docutils literal notranslate"><span class="pre">UC</span></code> (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/692">#692</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/901">#901</a>) passes, and so does a relabel by pydicom’s writer; none was found over 71 of pydicom’s bundled test files that export (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/694">#694</a>).</p>
+<p>An instance that fails verification is not delivered. It gets an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> audit row keyed on its UID, appears in <code class="docutils literal notranslate"><span class="pre">ExportSummary.failures</span></code>, and grades the run <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.</p>
+<p>Without verification, an inadmissible Photometric Interpretation is written as declared with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, which also grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. So turning verification on can cost you a file the default export would have delivered. The 16-bit or signed 8-bit <code class="docutils literal notranslate"><span class="pre">YBR_FULL</span></code> file is conformant DICOM, so the default export writes it, with an INFO line saying Isocenter cannot read it back and no audit row.</p>
+</section>
+<section id="wfdb">
+<h2>WFDB<a class="headerlink" href="#wfdb" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">session.export(folder,</span> <span class="pre">format=&quot;wfdb&quot;)</span></code> writes waveform instances as PhysioNet WFDB records instead. <a class="reference internal" href="../waveforms/"><span class="std std-doc">Waveforms &amp; WFDB</span></a> describes that output.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../analytics/"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Analytics &amp; Reporting</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../ocr/"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Burned-in text (OCR)</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-files-land">Where files land</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compression">Compression</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-export-changes-on-the-way-out">What the export changes on the way out</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-burned-in-true"><code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verify-readback-true"><code class="docutils literal notranslate"><span class="pre">verify_readback=True</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wfdb">WFDB</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/kvnlng/Isocenter/edit/main/docs/export-output.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Kevin Long.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
