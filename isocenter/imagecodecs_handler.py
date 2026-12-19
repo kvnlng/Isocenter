@@ -240,15 +240,13 @@ SUPPORTED_TRANSFER_SYNTAXES = [
 #: member is decoded with, by `_decode_frame`'s arm for it (#1092). This
 #: library's own table, read by syntax: never parsed out of an error's
 #: message (#623) and never read from imagecodecs' private `_ATTRIBUTES`
-#: (a test holds the two together). JPEG Baseline and Extended go
-#: through `imagecodecs.jpeg_decode`, a Python function that calls
-#: `jpeg8_decode`; its `ljpeg_decode` retry runs under
-#: `contextlib.suppress`, so `_jpeg8` is the one module that can fail it.
+#: (a test holds the two together). `_jpeg` was `_jpeg8` before
+#: imagecodecs 2026.11.11, which `install_requires` does not admit.
 CODEC_MODULES = {
     JPEGLossless: "_ljpeg",
     JPEGLosslessSV1: "_ljpeg",
-    JPEGBaseline: "_jpeg8",
-    JPEGExtended: "_jpeg8",
+    JPEGBaseline: "_jpeg",
+    JPEGExtended: "_jpeg",
     JPEGLSLossless: "_jpegls",
     JPEGLSLossy: "_jpegls",
     **{syntax: "_jpeg2k" for syntax in J2K_SYNTAXES},

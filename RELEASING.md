@@ -576,9 +576,13 @@ fixes, never features.
      small real map, and since #975 the three cases of
      `test_combine_names_the_data_file_it_could_not_read`) and
      `test_coverage_keeps_worker_data_under_chdir.py`'s one;
-   - 2 by platform: `test_the_store_location_advice.py`'s macOS test, and
+   - 3 by platform: `test_the_store_location_advice.py`'s macOS test;
+     since #1249, `test_a_real_folding_volume_keeps_both_records` in
+     `test_a_record_the_volume_treats_as_written_is_renamed.py` (#1036),
+     which needs a volume that folds letter case, as macOS's does and a
+     Linux runner's does not; and
      `test_redaction_names_its_strategy.py`'s free-threaded test, which
-     runs on 3.14t (so 1 there);
+     runs on 3.14t (so 2 there);
    - 17 on 3.14t only: every test of
      `test_burned_in_text_with_the_real_text_detector.py`. Since #1123
      `tests.yml` installs the `textdetect` extra (OpenCV) and sets
@@ -610,21 +614,25 @@ fixes, never features.
      `origin/main`), 1 in step 6's run from the tag (`origin/main` still
      does not, until step 8), none in a dispatch from `main`.
 
-   That is **23 in a rehearsal, 22 in the publish run and 21 in a
-   dispatch from `main`** on 3.12, 3.13 and 3.14, and **44, 43 and 42**
+   That is **24 in a rehearsal, 23 in the publish run and 22 in a
+   dispatch from `main`** on 3.12, 3.13 and 3.14, and **45, 44 and 43**
    on 3.14t (one fewer by platform, 17 more for the detector, 5 more for
-   the spaCy model). **The rehearsal's and the publish run's figures
-   have been seen on a runner:** v1.0.1's rehearsal (run 40485967799)
-   skipped 23 on each of 3.12, 3.13 and 3.14 and 44 on 3.14t, and
-   v1.0.0's publish run (40369374755) and v1.0.1's (40489415774) each
+   the spaCy model). **Only the 24 has been seen on a runner**, on each of
+   3.12, 3.13 and 3.14, in 1.1.0rc1's first rehearsal (run 50432941892).
+   **The other five are derived.** That run's 3.14t has no total: shard 9
+   was stopped by the 25-minute cap and printed no last line, and the
+   other eleven add up to 40. Before the folding-volume test each figure
+   was one lower, and those were seen: v1.0.1's rehearsal (run
+   40485967799) skipped 23 on each of 3.12, 3.13 and 3.14 and 44 on 3.14t,
+   and v1.0.0's publish run (40369374755) and v1.0.1's (40489415774) each
    skipped 22 and 43. v1.0.0's rehearsal (run 40364118394) ran before
    the tag existed, so the #782 test still skipped there: 24 on each of
    3.12, 3.13 and 3.14 and 45 on 3.14t, which are the figures before
-   v1.0.0, as 1.0.0rc22's runs also showed. **The dispatch's 21 and 42 are
-   still derived**: the last dispatch read (run 37846349518) skipped 19
+   v1.0.0, as 1.0.0rc22's runs also showed. **The dispatch's figures have
+   not been seen since #975**: the last dispatch read (run 37846349518) skipped 19
    on 3.12 and 18 on 3.14t, before #975 added three cases that need
-   `coverage`, #1123 the 17 and #1130 the 5, and before the #782 test
-   ran. **Any other
+   `coverage`, #1123 the 17, #1130 the 5 and #1249 the one, and before
+   the #782 test ran. **Any other
    number is a finding**: find the test (`pytest -rs` prints the reason;
    a runner's `-v` log prints only `SKIPPED`), and either it is a test
    that has stopped running, or this list is out of date and the same

@@ -60,7 +60,7 @@ from concurrent.futures.process import BrokenProcessPool
 
 import pydicom
 import numpy as np
-# Unguarded, at module scope: `imagecodecs>=2024.6.1` is a declared
+# Unguarded, at module scope: `imagecodecs>=2026.11.11` is a declared
 # dependency (`install_requires`) and drives both the decode side in
 # `imagecodecs_handler.py` and the JPEG 2000 encode here. Do not wrap it
 # in `try/except ImportError`: a guarded import whose absence turns into
@@ -10970,7 +10970,7 @@ class _J2kFrameRefusal(RuntimeError):
 #: `Pillow cannot decode 16-bit multi-sample data correctly`; ingest falls
 #: back to `imagecodecs` when pydicom cannot decode (`_decode_pixels`),
 #: which reads those frames bit-exactly, `uint16` and `int16`, at the
-#: install floor too (imagecodecs 2024.6.1, pydicom 3.0.2, numpy 2.2.6).
+#: install floor too (imagecodecs 2026.11.11; with pydicom 3.0.2, numpy 2.5.5).
 #: **Before narrowing** `_IMAGECODECS_FALLBACK_SYNTAXES` **to exclude JPEG
 #: 2000, remove this cell**, or the export writes a file ingest refuses.
 #:
