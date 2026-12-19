@@ -3245,7 +3245,7 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # pydicom's first (owner ruling 2026-12-19).
     #
     # **All but Pillow's**, which pydicom has for `.50` and `.51` only. It
-    # reads such a frame exactly, and the fallback refuses a signed, palette
+    # applies the point transform, and the fallback refuses a signed, palette
     # or colour file under those two, so not asking it would refuse files
     # every release has read (review of #1272). Under `.57`/`.70` there is
     # no plugin left to ask: raised inside the `try`, so the fallback's

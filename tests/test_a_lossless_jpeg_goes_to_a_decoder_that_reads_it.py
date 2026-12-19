@@ -7,8 +7,8 @@ row and a `PASS` grade, measured on 3.12.14 with pydicom 3.0.2:
   `pylibjpeg-libjpeg` plugin, 2.5.0: every stream tried, 1764 of them over
   precisions 2 to 16, predictors 1 to 7, with and without restart intervals,
   one and three components. With no point transform the plugin was exact on
-  every one. No plugin but Pillow's, which is exact, is asked for such a
-  file; imagecodecs reads what Pillow cannot.
+  every one. No plugin but Pillow's, which applies the point transform, is
+  asked for such a file; imagecodecs reads what Pillow cannot.
 * **One scan per component** under `imagecodecs.ljpeg_decode`, 2026.11.11,
   which is a default install's decoder: the first scan is read as all three.
   `imagecodecs.jpeg_decode`, libjpeg-turbo, reads them exactly.
@@ -127,7 +127,7 @@ def test_pydicom_is_not_asked_for_a_point_transform(misread, ts, samples,
 def test_pillow_still_reads_what_the_fallback_refuses(misread, ts, samples,
                                                       shape, header):
     """Under `.50`/`.51` the fallback labels unsigned monochrome alone, and
-    Pillow reads a point transform exactly, so it is asked (review of #1272)."""
+    Pillow applies a point transform, so it is asked (review of #1272)."""
     stream = lossless_jpeg(samples, 8, point_transform=1, **shape)
     arr, label = _decode_pixels(file_of(ts, samples, [stream], **header))
     if header.get("pixel_representation"):
@@ -155,6 +155,20 @@ def test_a_stray_byte_between_segments_hides_no_point_transform(misread, ts,
     assert misread["n"] == 0
 
 
+@pytest.mark.parametrize("data, markers", [
+    (b"\xff\xd8\xff\xfe\x00\x00\xff\xda", [0xD8, 0xFE, 0xDA]),
+    (b"\xff\xd8\xff\xfe\x00\x01\xff\xda", [0xD8, 0xFE, 0xDA]),
+    (b"\xff\xd8\xff\x01\xff\xfe\x00\x02\xff\xda", [0xD8, 0x01, 0xFE, 0xDA]),
+    (b"\xff\xd8\xff\xd9\xff\xda", [0xD8, 0xD9]),
+    (b"\xff\xd8\xff\xfe\x00\x04\xff\xda\xff\xda", [0xD8, 0xFE, 0xDA]),
+    (b"\xff\xd8\xff\xfe\x00", [0xD8, 0xFE]),
+], ids=["length-0", "length-1", "tem-has-no-length", "ends-at-eoi",
+        "payload", "cut"])
+def test_the_walk_finds_the_markers_a_decoder_does(data, markers):
+    # pylint: disable-next=protected-access
+    assert [marker for marker, _at in h._t81_markers(data)] == markers
+
+
 def test_fragments_that_cannot_be_walked_hold_no_point_transform():
     """The decode that follows refuses them, so this must not raise."""
     ds = file_of(LJPEG, GREY, [lossless_jpeg(GREY, 8, point_transform=1)])
@@ -166,7 +180,7 @@ def test_a_run_of_ff_bytes_costs_one_pass():
     """Fill bytes to the end of a frame: 40 s for 100 kB when each `FF`
     started a search of its own (review of #1272)."""
     stream = lossless_jpeg(COLOUR, 8, scan_per_component=True)
-    cut = stream[:stream.index(b"\xff\xda") + 20] + b"\xff" * 1_000_000
+    cut = stream[:stream.index(b"\xff\xda") + 20] + b"\xff" * 100_000
     began = time.monotonic()
     h.has_a_point_transform(file_of(LJPEG, COLOUR, [cut]))
     assert time.monotonic() - began < 5

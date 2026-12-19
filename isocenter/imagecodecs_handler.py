@@ -1797,8 +1797,8 @@ T81_SYNTAXES = frozenset({JPEGBaseline, JPEGExtended, JPEGLossless,
 #: A marker, wherever the search starts: `FF` and then anything but 00 (a
 #: stuffed byte of entropy-coded data), D0-D7 (a restart marker, which a
 #: scan continues across) and `FF` (a fill byte). ITU-T T.81 B.1.1.2 and
-#: B.1.1.5 leave entropy-coded data no other way to hold an `FF`. **No `+`
-#: on the `FF`**: with one, a frame padded with a long run of them is
+#: B.1.1.5 leave entropy-coded data no other way to hold an `FF`. No `+`
+#: on the `FF`: with one, a frame padded with a long run of them is
 #: searched again from each, 37 s for 100 kB (review of #1272).
 _T81_MARKER = re.compile(rb"\xff([^\x00\xff\xd0-\xd7])")
 
