@@ -16,8 +16,9 @@ and pin it here.
 one goes red because a codec started refusing corruption, that is good
 news: revisit `docs/codecs.md`'s decode limits and README's
 wording, then invert the test. What the docs do promise is pinned too: a
-truncated stream is refused, and JPEG-LS (CharLS) refuses all three
-corruptions.
+truncated stream is refused. JPEG-LS (CharLS) refuses these three
+corruptions, and not every one: see
+`test_jpeg_ls_reads_some_damage_as_wrong_samples`.
 
 The fixtures are the probe's (brief F, `p452`): a smooth 128x128 image
 with a little noise, so a flipped byte lands in entropy-coded data rather
@@ -235,11 +236,24 @@ def test_a_jpeg_stream_cut_short_and_closed_with_eoi_reads_with_grey_rows(
 
 
 @pytest.mark.parametrize("corrupt", [*CORRUPT, "truncated-half"])
-def test_jpeg_ls_refuses_every_corruption(tmp_path, corrupt):
-    """CharLS detects all three, so a JPEG-LS file is the one family covered."""
+def test_jpeg_ls_refuses_these_three(tmp_path, corrupt):
+    """CharLS detects all three. It does not detect every damage."""
     damage = {**CORRUPT, "truncated-half": _truncated_half}[corrupt]
     path = _file(tmp_path, JPEGLS, MONO16,
                  damage(imagecodecs.jpegls_encode(MONO16)))
     decoded = at_decode_pixels(path)
     assert isinstance(decoded, RuntimeError), decoded
     assert "Invalid JPEG-LS stream" in str(decoded), str(decoded)
+
+
+def test_jpeg_ls_reads_some_damage_as_wrong_samples():
+    """One bit changed, the EOI marker in place, and no error (#1273)."""
+    noise = np.random.default_rng(1273).integers(
+        0, 256, (64, 64)).astype(np.uint8)
+    stream = imagecodecs.jpegls_encode(noise)
+    at = len(stream) - 3881
+    stream = stream[:at] + bytes([stream[at] ^ 0x10]) + stream[at + 1:]
+    stream += b"\x00" * (len(stream) % 2)
+    arr, _label = through_the_fallback(dataset(
+        JPEGLS, [stream], rows=64, cols=64, bits_allocated=8))
+    assert arr.shape == noise.shape and not np.array_equal(arr, noise)

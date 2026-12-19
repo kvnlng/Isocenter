@@ -132,7 +132,8 @@ from .pixel_geometry import (
 )
 from .blob_kind import serialize_blob_kind
 from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
-                                  PYDICOM_NOT_ASKED, T81_SYNTAXES,
+                                  PYDICOM_NOT_ASKED, PYDICOM_NOT_ASKED_CUT,
+                                  T81_SYNTAXES,
                                   HEADER_REFUSED,
                                   _header_refusal,
                                   _j2k_irreversible,
@@ -144,6 +145,7 @@ from .imagecodecs_handler import (J2K_SYNTAXES, JPEGLS_SYNTAXES,
                                   frame_precisions,
                                   frame_count_mismatch_words,
                                   has_a_dct_frame_without_eoi,
+                                  has_a_jpeg_ls_frame_without_eoi,
                                   has_a_point_transform,
                                   native_trailing_words,
                                   offset_table_frame_count,
@@ -3096,8 +3098,10 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     pydicom is asked first. Where a frame is lossless JPEG with a point
     transform (`imagecodecs_handler.has_a_point_transform`), or DCT with no
     EOI marker (`has_a_dct_frame_without_eoi`), only its Pillow plugin is
-    asked, and under JPEG Lossless, which Pillow does not read,
-    the file goes straight to `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
+    asked. Pillow reads neither JPEG Lossless nor JPEG-LS: a lossless JPEG
+    file with a point transform, and a JPEG-LS file with a frame that has no
+    EOI marker (`has_a_jpeg_ls_frame_without_eoi`), go straight to
+    `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
     `RuntimeError` or `ValueError` from pydicom falls through to
     `imagecodecs` (`_decode_with_imagecodecs`, which refuses a decode that
     disagrees with the header), after the header has been validated in
@@ -3257,8 +3261,15 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # Pillow's alone too for a DCT frame with no EOI marker (#1271), which
     # that plugin fills in with no error. Not a refusal: Pillow reads one
     # that lost the marker alone, and refuses one that lost data.
+    #
+    # A JPEG-LS frame with no EOI marker is no plugin's (#1273): that plugin
+    # fills it in too, and CharLS, behind the fallback, refuses it.
     transformed = has_a_point_transform(ds)
-    not_asked = transformed and str(ts) not in _DCT_SYNTAXES
+    not_asked = None
+    if transformed and str(ts) not in _DCT_SYNTAXES:
+        not_asked = PYDICOM_NOT_ASKED
+    elif has_a_jpeg_ls_frame_without_eoi(ds):
+        not_asked = PYDICOM_NOT_ASKED_CUT
     if str(ts) in _DCT_SYNTAXES and (transformed
                                      or has_a_dct_frame_without_eoi(ds)):
         kwargs["decoding_plugin"] = "pillow"
@@ -3272,8 +3283,8 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
         # `as_array` pair; the path/file branch at `:1465` spells it
         # `arr, _ =`). The meta is the one place pydicom states the
         # returned array's colour space.
-        if not_asked:
-            raise _PydicomNotAsked(PYDICOM_NOT_ASKED)
+        if not_asked is not None:
+            raise _PydicomNotAsked(not_asked)
         arr, meta = get_decoder(ts).as_array(ds, **kwargs)
         photometric = meta["photometric_interpretation"]
     except StopIteration as exc:
@@ -3291,7 +3302,7 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
         # catch it.
         raise RuntimeError(_no_frame_boundary_words(ds)) from exc
     except (RuntimeError, ValueError) as exc:
-        # pydicom first, but for the one shape above, so a file pydicom
+        # pydicom first, but for the two shapes above, so a file pydicom
         # decodes keeps pydicom's bytes and label. `RuntimeError` covers
         # "all plugins are missing dependencies" and "raised by all
         # available plugins", and `_PydicomNotAsked` is one. `ValueError`
