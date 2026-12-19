@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **JPEG Baseline and Extended, with `pylibjpeg-libjpeg` installed:** the plugin returned an image for most frames of these cut short as well, with no error and no row, where a default install refuses them. pydicom is now asked for its Pillow plugin alone for a frame with no EOI marker, and `imagecodecs` after it, so the two installs answer alike. Such a frame is not refused for the missing marker itself, because Pillow reads one that lost only that, exactly, where padding follows (owner ruling 2026-12-19). Nothing changes on a default install.
   - **If a store may hold such a file,** ingest the source again into a new store: the file is refused there, and its row names it.
   - **Output:** such a file is refused where it was exported. No cohort member held one, so `synthetic:lossless_jpeg_cut_short` is added. No other member's output moves.
+- **With `pylibjpeg-libjpeg` installed, a JPEG-LS stream cut short is refused; it was ingested with made-up samples, no row and no error (#1273).** Isocenter does not install that plugin, and a default install refused such a file already. Measured on 3.12.14 with version 2.5.0: at 90% of an 8-bit monochrome stream, 9% of the samples were wrong, and at 30%, 68%. pydicom is no longer asked for a file under JPEG-LS Lossless or Near-lossless (`.80`, `.81`) that has a declared frame with no EOI marker. `imagecodecs` is, and it refuses a stream with no EOI marker (owner ruling 2026-12-19). The refusal now begins `pydicom was not asked to decode this file: a JPEG-LS frame in it has no end marker (EOI), so it was cut short`, on every install. A whole stream is still pydicom's first.
+  - **If a store may hold such a file,** ingested where the plugin was installed, ingest the source again into a new store: the file is refused there, and its row names it.
+  - **Not changed:** damage in the middle of a JPEG-LS stream that keeps its EOI marker. `imagecodecs` refuses it, and the plugin may read it with no error.
+  - **Output:** none on the golden cohort.
 
 ## [1.1.0rc1] - 2026-12-19
 
