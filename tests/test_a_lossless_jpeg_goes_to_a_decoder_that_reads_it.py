@@ -211,8 +211,7 @@ def test_a_header_pydicom_refuses_keeps_pydicoms_words(misread):
 @pytest.mark.parametrize("shape", [
     {}, {"restart_rows": 2}, {"point_transform": 2},
     {"restart_rows": 1, "point_transform": 1},
-    {"segments": JFIF}, {"segments": ADOBE_YCC},
-], ids=["plain", "restarts", "point-transform", "both", "jfif", "adobe-ycc"])
+], ids=["plain", "restarts", "point-transform", "both"])
 @pytest.mark.parametrize("samples, precision", [(COLOUR, 8), (COLOUR16, 16)],
                          ids=["8-bit", "16-bit"])
 def test_one_scan_per_component_is_exported_exactly(tmp_path, samples,
@@ -241,6 +240,23 @@ def test_one_scan_per_component_is_exported_exactly(tmp_path, samples,
     assert at_instance(path)[0].tolist() == samples.tolist()
 
 
+@pytest.mark.parametrize("segments", [JFIF, ADOBE_YCC],
+                         ids=["jfif", "adobe-ycc"])
+@pytest.mark.parametrize("samples, precision", [(COLOUR, 8), (COLOUR16, 16)],
+                         ids=["8-bit", "16-bit"])
+def test_a_marker_that_says_ycbcr_converts_nothing(samples, precision,
+                                                   segments):
+    """The header's RGB is kept, as `ljpeg_decode` keeps it for one scan.
+
+    libjpeg-turbo given no colour spaces refuses such a frame. Asked of
+    the fallback itself: pydicom with a plugin reads a JFIF marker as
+    YCbCr and converts (#1271).
+    """
+    ds = file_of(LJPEG, samples, [lossless_jpeg(
+        samples, precision, scan_per_component=True, segments=segments)])
+    assert same(h.decode_declared_frames(ds, 1), samples)
+
+
 def test_the_decoder_for_one_scan_holding_all_components_is_unchanged(
         monkeypatch):
     """Monochrome and interleaved colour stay with `ljpeg_decode`."""
@@ -251,12 +267,15 @@ def test_the_decoder_for_one_scan_holding_all_components_is_unchanged(
 
 
 def test_a_stream_cut_short_is_refused_not_filled():
-    """libjpeg-turbo returns an image for this one, with samples it never held."""
+    """libjpeg-turbo returns an image for this one, with samples it never held.
+
+    Asked of the fallback itself: an installed plugin decodes it (#1271).
+    """
     whole = lossless_jpeg(COLOUR, 8, scan_per_component=True)
     cut = whole[:len(whole) - 12]
     assert imagecodecs.jpeg_decode(cut).shape == COLOUR.shape
-    with pytest.raises(RuntimeError, match="ends without an EOI marker"):
-        _decode_pixels(file_of(LJPEG, COLOUR, [cut]))
+    with pytest.raises(ValueError, match="ends without an EOI marker"):
+        h.decode_declared_frames(file_of(LJPEG, COLOUR, [cut]), 1)
 
 
 def test_a_codec_module_that_does_not_load_is_the_one_named(monkeypatch):
