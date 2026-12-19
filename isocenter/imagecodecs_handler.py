@@ -1454,18 +1454,18 @@ def refusal_before_decode(ds, *, keeps_every_frame=True) -> Optional[str]:
     One function, so the door that raises it and the reader that must
     not mistake it for a missing decoder
     (`entities._missing_decoder_words`) ask the same question. Each of
-    the four is about what the file holds, and never raises.
+    the five is about what the file holds, and never raises.
 
     Args:
         ds (pydicom.Dataset): The dataset about to be decoded.
         keeps_every_frame (bool): False where the decode drops an excess
             (`allow_excess_frames=False`). pydicom then reads a native
             1-bit file's declared frames, so `bit_packed_excess_words`
-            is not asked (#1094); the other three are.
+            is not asked (#1094); the other four are.
 
     Returns:
         Optional[str]: The first of `signed_codestream_refusal`,
-        `bit_packed_excess_words`, `ragged_offset_table_words` and
+        `cut_lossless_jpeg_words`, `bit_packed_excess_words`, `ragged_offset_table_words` and
         `missing_lengths_words` that answers, or None.
     """
     # Signedness first, as it was when `_decode_pixels` asked the three
@@ -1475,6 +1475,7 @@ def refusal_before_decode(ds, *, keeps_every_frame=True) -> Optional[str]:
     # carry that shape (the writer derives PixelRepresentation and the
     # codestream's sign from one dtype), so the readback never trips it.
     return (signed_codestream_refusal(ds)
+            or cut_lossless_jpeg_words(ds)
             or (bit_packed_excess_words(ds) if keeps_every_frame else None)
             or ragged_offset_table_words(ds)
             or missing_lengths_words(ds))
@@ -2391,23 +2392,92 @@ def signed_codestream_refusal(ds) -> Optional[str]:
     return signed
 
 
-def _refuse_without_eoi(bitstream, filled_with):
-    """Refuse a JPEG stream cut short, which libjpeg-turbo would fill in.
+def cut_lossless_jpeg_words(ds) -> Optional[str]:
+    """The refusal for a lossless JPEG frame cut short, or None (#1271).
+
+    A frame is cut short when its frame header is SOF3 and no EOI marker
+    follows its first scan header. Asked **before pydicom**, of every
+    declared frame, because every decoder here may answer such a frame
+    with an image and no error: `ljpeg_decode` reads past the end of the
+    data as zero bits, which only some Huffman tables make an error, and
+    pydicom's `pylibjpeg-libjpeg` plugin and `jpeg_decode` fill the
+    missing part. Never raises.
 
     Args:
-        bitstream (bytes): One frame's codestream.
-        filled_with (str): What the missing part would hold, for the words.
+        ds (pydicom.Dataset): The dataset about to be decoded.
 
-    Raises:
-        ValueError: When the stream does not end in EOI.
+    Returns:
+        Optional[str]: The refusal, naming the first such frame where the
+        file declares more than one.
     """
-    # Trailing 0x00 and 0xFF are padding: an item is padded to even length,
-    # and DCMTK writes `ff d9 ff` (pydicom's `JPEG-lossy.dcm`).
-    if not bytes(bitstream).rstrip(b"\x00\xff").endswith(b"\xff\xd9"):
-        raise ValueError(
-            f"the JPEG stream ends without an EOI marker, so it was cut "
-            f"short: libjpeg-turbo would fill the missing rows with "
-            f"{filled_with}")
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in T81_SYNTAXES:
+        return None
+    try:
+        cut, frames = None, 0
+        for number, frame in enumerate(_declared_frames(ds), start=1):
+            frames = number
+            if cut is None and _without_eoi(frame) == 3:
+                cut = number
+    except Exception:  # pylint: disable=broad-except
+        # Fragments that cannot be walked: the decode refuses them.
+        return None
+    # Withheld only where pydicom refuses the header, and not where it
+    # could not be asked, for the reason `signed_codestream_refusal` gives.
+    if cut is None or _header_verdict(ds) == HEADER_REFUSED:
+        return None
+    which = f"frame {cut} of {frames}" if frames > 1 else "the frame"
+    return (f"the lossless JPEG stream of {which} has no end marker (EOI), "
+            f"so it was cut short: a decoder here would return an image "
+            f"with samples the file does not hold")
+
+
+def _without_eoi(codestream) -> Optional[int]:
+    """The frame type `n` (SOFn) of a JPEG stream with no EOI marker, or None.
+
+    None for a stream that holds an EOI marker after its first scan
+    header, and for one with no frame header to say what it is.
+    """
+    data = bytes(codestream)
+    kind = None
+    for marker, at in _t81_markers(data):
+        if (kind is None and 0xC0 <= marker <= 0xCF
+                and marker not in _JPEG_NOT_FRAME_HEADERS):
+            kind = marker - 0xC0
+        if marker == 0xD9:
+            # An EOI and no scan: malformed, and not cut short.
+            return None
+        if marker == 0xDA:
+            # Entropy-coded data cannot hold `FF D9` (T.81 B.1.1.5), so one
+            # after the scan header is the stream's own. Searched from the
+            # end, where it is, and whatever follows it: bytes after EOI
+            # are not a cut.
+            return None if data.rfind(b"\xff\xd9") > at else kind
+    return kind
+
+
+def has_a_dct_frame_without_eoi(ds) -> bool:
+    """Whether a declared frame under `.50`/`.51` is DCT with no EOI marker (#1271).
+
+    pydicom's `pylibjpeg-libjpeg` plugin returns an image for most such
+    frames, the missing part filled in, with no error. Pillow refuses one
+    that lost data, and reads one that lost the marker alone where padding
+    follows, so this picks who is asked and refuses nothing. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        bool: False too for fragments that cannot be walked.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in (JPEGBaseline, JPEGExtended):
+        return False
+    try:
+        return any(_without_eoi(frame) not in (None, 3)
+                   for frame in _declared_frames(ds))
+    except Exception:  # pylint: disable=broad-except
+        return False
 
 
 def _decode_scan_per_component(bitstream):
@@ -2415,6 +2485,7 @@ def _decode_scan_per_component(bitstream):
 
     `ljpeg_decode` reads the first scan as every component's and returns an
     image of the right shape and dtype (imagecodecs 2026.11.11, #1267).
+    A stream cut short never arrives: `cut_lossless_jpeg_words` refused it.
 
     Args:
         bitstream (bytes): One frame's codestream.
@@ -2423,10 +2494,8 @@ def _decode_scan_per_component(bitstream):
         np.ndarray: The samples as coded, with no colour conversion.
 
     Raises:
-        ValueError: For a stream that does not end in EOI.
         ImagecodecsUnavailable: When the `_jpeg` module did not load.
     """
-    _refuse_without_eoi(bitstream, "samples it does not hold")
     try:
         # Both colour spaces named, and the same, so nothing is converted:
         # with neither, a JFIF or Adobe marker saying YCbCr makes
@@ -2458,9 +2527,8 @@ def _decode_frame(transfer_syntax, bitstream, ds, beyond=None):
         np.ndarray: The frame.
 
     Raises:
-        ValueError: For a JPEG Baseline or Extended stream, or a lossless
-            one coded one scan per component, that does not end in EOI (it
-            was cut short).
+        ValueError: For a JPEG Baseline or Extended stream that does not
+            end in EOI (it was cut short).
         RuntimeError: For a syntax this handler does not decode; besides
             what the codecs, `_sign_extend` and
             `_against_pixel_representation` raise.
@@ -2512,7 +2580,13 @@ def _decode_frame(transfer_syntax, bitstream, ds, beyond=None):
         # A stream closed with EOI after data lost from its middle still
         # decodes with the fill; that is the mid-stream limit
         # `docs/codecs.md` states.
-        _refuse_without_eoi(bitstream, "mid-grey")
+        # Trailing 0x00 and 0xFF are padding: an item is padded to even
+        # length, and DCMTK writes `ff d9 ff` (pydicom's `JPEG-lossy.dcm`).
+        if not bytes(bitstream).rstrip(b"\x00\xff").endswith(b"\xff\xd9"):
+            raise ValueError(
+                "the JPEG stream ends without an EOI marker, so it was cut "
+                "short: libjpeg-turbo would fill the missing rows with "
+                "mid-grey")
         return imagecodecs.jpeg_decode(bitstream)
     if transfer_syntax in J2K_SYNTAXES:
         # HTJ2K included, through `jpeg2k_decode`: see `J2K_SYNTAXES`.

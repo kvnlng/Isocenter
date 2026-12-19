@@ -1751,6 +1751,21 @@ def lossless_jpeg_scan_per_component(out: Path):
         write(ds, out / f"{member}-{label}.dcm")
 
 
+def lossless_jpeg_cut_short(out: Path):
+    """Two JPEG Lossless (`.70`) files, each of its own patient: `-whole`
+    holds `_LOSSLESS_JPEG["plain"]`, and `-cut` the same stream without its
+    last 20 bytes, the EOI marker among them. `-cut` is refused at ingest
+    (#1271). `imagecodecs.ljpeg_decode` returns an image for it with no
+    error, so it was exported with samples the file does not hold and no
+    row. No other input holds a lossless JPEG with no EOI marker."""
+    member, stream = "lossless_jpeg_cut_short", _LOSSLESS_JPEG["plain"]
+    for n, (label, data) in enumerate((
+            ("whole", stream), ("cut", stream[:-20])), start=1):
+        write(_encapsulated(member, n, label, (data,), 1,
+                            "1.2.840.10008.1.2.4.70", False),
+              out / f"{member}-{label}.dcm")
+
+
 MEMBERS = {f.__name__: f for f in (
     longitudinal, private_nested, redacted, curve_overlay, implicit, ecg,
     lut_ambiguous, big_endian_words, float_pixels, no_study_date,
@@ -1772,7 +1787,7 @@ MEMBERS = {f.__name__: f for f in (
     text_the_file_cannot_encode, pixel_description_not_one_value,
     control_character_in_a_refusal, sop_uid_cannot_name_a_file,
     lossless_jpeg_restart_and_point_transform,
-    lossless_jpeg_scan_per_component)}
+    lossless_jpeg_scan_per_component, lossless_jpeg_cut_short)}
 
 
 def build(out: Path = COHORT, only=None) -> list:
