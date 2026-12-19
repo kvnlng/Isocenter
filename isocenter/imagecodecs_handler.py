@@ -1794,11 +1794,34 @@ T81_SYNTAXES = frozenset({JPEGBaseline, JPEGExtended, JPEGLossless,
                           JPEGLosslessSV1})
 
 
-#: A marker inside or after entropy-coded data: one or more `FF` and then
-#: anything but 00 (a stuffed byte of the data) and D0-D7 (a restart marker,
-#: which the scan continues across). ITU-T T.81 B.1.1.2 and B.1.1.5 leave
-#: the data no other way to hold an `FF`.
-_AFTER_A_SCAN = re.compile(rb"\xff+[^\x00\xff\xd0-\xd7]")
+#: A marker, wherever the search starts: `FF` and then anything but 00 (a
+#: stuffed byte of entropy-coded data), D0-D7 (a restart marker, which a
+#: scan continues across) and `FF` (a fill byte). ITU-T T.81 B.1.1.2 and
+#: B.1.1.5 leave entropy-coded data no other way to hold an `FF`. **No `+`
+#: on the `FF`**: with one, a frame padded with a long run of them is
+#: searched again from each, 37 s for 100 kB (review of #1272).
+_T81_MARKER = re.compile(rb"\xff([^\x00\xff\xd0-\xd7])")
+
+
+def _t81_markers(data):
+    """``(marker, at)`` for each marker of a T.81 stream, as a decoder finds them.
+
+    `at` is the index just after the marker. Where
+    `_jpeg_marker_segments` stops at the first byte that is not a marker,
+    this reads on to the next one, as lj92, libjpeg and libjpeg-turbo do:
+    across entropy-coded data, and across a stray byte between segments.
+    A segment is still stepped over by its length, so nothing inside a COM
+    or APPn payload is taken for a marker. Ends after EOI.
+    """
+    at = 0
+    while (found := _T81_MARKER.search(data, at)) is not None:
+        marker, at = found.group(1)[0], found.end()
+        yield marker, at
+        if marker == 0xD9:
+            return
+        # SOI and TEM have no segment; every other marker that is left has.
+        if marker not in (0xD8, 0x01):
+            at += max(2, int.from_bytes(data[at:at + 2], "big"))
 
 
 class LosslessScans(NamedTuple):
@@ -1822,8 +1845,10 @@ def _lossless_scans(codestream) -> Optional[LosslessScans]:
 
     None for a stream whose first frame header is not SOF3: in a DCT
     stream the same four bits are successive approximation, which every
-    progressive JPEG uses. None too where no scan header can be read; the
-    decode that follows refuses such a stream in its own words.
+    progressive JPEG uses. The other lossless types (SOF7, SOF11, SOF15:
+    differential or arithmetic) are None too: neither JPEG Lossless syntax
+    holds one, and none could be measured. None where the stream holds no
+    whole scan header.
 
     Args:
         codestream (bytes): One frame's codestream.
@@ -1833,23 +1858,18 @@ def _lossless_scans(codestream) -> Optional[LosslessScans]:
     """
     data = bytes(codestream)
     declared, read, per_component, transformed = None, 0, False, False
-    at = 2
-    while True:
-        # Walked, as every reader here walks, so a COM or APPn payload that
-        # holds `FF DA` is stepped over. Only an SOF3 header sets
-        # `declared`, so a stream of any other frame type ends here.
-        scan = None
-        for marker, pos in _jpeg_marker_segments(data, at):
-            if marker == 0xC3 and declared is None and pos + 9 < len(data):
-                declared = data[pos + 9]
-            if marker == 0xDA:
-                scan = pos
-        if scan is None or declared is None or scan + 4 >= len(data):
-            break
-        holds = data[scan + 4]
+    for marker, at in _t81_markers(data):
+        if (declared is None and 0xC0 <= marker <= 0xCF
+                and marker not in _JPEG_NOT_FRAME_HEADERS):
+            if marker != 0xC3 or at + 7 >= len(data):
+                return None
+            declared = data[at + 7]
+        if marker != 0xDA or declared is None or at + 2 >= len(data):
+            continue
+        holds = data[at + 2]
         # Ns component specifications of two bytes, then Ss, Se, and Ah and
         # Al in one byte (T.81 B.2.3).
-        last = scan + 5 + 2 * holds + 2
+        last = at + 3 + 2 * holds + 2
         if last >= len(data):
             break
         per_component = per_component or (read == 0 and holds < declared)
@@ -1859,10 +1879,6 @@ def _lossless_scans(codestream) -> Optional[LosslessScans]:
             # Nothing is left to code, so the data is not searched: the
             # common stream, one scan, costs only its headers.
             break
-        found = _AFTER_A_SCAN.search(data, last + 1)
-        if found is None:
-            break
-        at = found.start()
     return LosslessScans(per_component, transformed) if read else None
 
 

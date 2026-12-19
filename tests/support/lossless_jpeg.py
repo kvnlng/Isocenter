@@ -55,7 +55,7 @@ def under_declared_ljpeg(samples, precision):
 
 
 def lossless_jpeg(samples, precision, *, restart_rows=0, point_transform=0,
-                  scan_per_component=False, segments=b""):
+                  scan_per_component=False, scans=None, segments=b""):
     """`samples` as an SOF3 stream, predictor 1, from T.81 Annex H.
 
     Args:
@@ -70,6 +70,8 @@ def lossless_jpeg(samples, precision, *, restart_rows=0, point_transform=0,
             gives each component its own, which needs a scan for each.
         scan_per_component (bool): One scan for each component (T.81 calls
             it non-interleaved), where False writes one scan holding all.
+        scans (sequence): The components of each scan, such as
+            `((0, 1), (2,))`, in place of `scan_per_component`.
         segments (bytes): Marker segments to put straight after SOI.
 
     Returns:
@@ -81,7 +83,10 @@ def lossless_jpeg(samples, precision, *, restart_rows=0, point_transform=0,
     transforms = ([point_transform] * count if isinstance(point_transform, int)
                   else list(point_transform))
     assert len(transforms) == count
-    assert scan_per_component or len(set(transforms)) == 1
+    if scans is None:
+        scans = ([[k] for k in range(count)] if scan_per_component
+                 else [list(range(count))])
+    assert all(len({transforms[k] for k in scan}) == 1 for scan in scans)
     coded = [planes[..., k] >> transforms[k] for k in range(count)]
     # One Huffman table: each of the 17 difference categories is its own
     # number in 5 bits. None is all ones, which T.81 C.2 reserves.
@@ -120,8 +125,6 @@ def lossless_jpeg(samples, precision, *, restart_rows=0, point_transform=0,
         return packed.replace(b"\xff", b"\xff\x00")
 
     step = restart_rows or rows
-    scans = ([[k] for k in range(count)] if scan_per_component
-             else [list(range(count))])
     for components in scans:
         stream += b"\xff\xda" + struct.pack(">HB", 6 + 2 * len(components),
                                             len(components))

@@ -7,7 +7,8 @@ row and a `PASS` grade, measured on 3.12.14 with pydicom 3.0.2:
   `pylibjpeg-libjpeg` plugin, 2.5.0: every stream tried, 1764 of them over
   precisions 2 to 16, predictors 1 to 7, with and without restart intervals,
   one and three components. With no point transform the plugin was exact on
-  every one. pydicom is not asked for such a file; imagecodecs reads it.
+  every one. No plugin but Pillow's, which is exact, is asked for such a
+  file; imagecodecs reads what Pillow cannot.
 * **One scan per component** under `imagecodecs.ljpeg_decode`, 2026.11.11,
   which is a default install's decoder: the first scan is read as all three.
   `imagecodecs.jpeg_decode`, libjpeg-turbo, reads them exactly.
@@ -22,6 +23,7 @@ Names `isocenter.imagecodecs_handler`, `isocenter.io_handlers` and
 import concurrent.futures
 import io
 import sqlite3
+import time
 from contextlib import contextmanager
 
 import imagecodecs
@@ -52,6 +54,8 @@ COLOUR16 = (_RNG.integers(0, 16384, (9, 7, 3)) * 4).astype(np.uint16)
 JFIF = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
 #: Adobe's marker saying the components are YCbCr.
 ADOBE_YCC = b"\xff\xee\x00\x0eAdobe\x00\x64\x00\x00\x00\x00\x01"
+#: The same marker saying they are not, which Pillow needs to read them.
+ADOBE_RGB = ADOBE_YCC[:-1] + b"\x00"
 
 
 def file_of(ts, samples, streams, bits_stored=None, **header):
@@ -67,13 +71,17 @@ def file_of(ts, samples, streams, bits_stored=None, **header):
 def misread(monkeypatch):
     """pydicom answers every T.81 decode with wrong samples, and counts them.
 
+    Not one asked of Pillow's plugin by name, which is installed here and
+    answers for itself.
+
     An `ingest()` runs on a one-thread pool in this process, where the
     patch is, as `support.decode_doors.pydicom_cannot` arranges it.
     """
     real, calls = Decoder.as_array, {"n": 0}
 
     def wrong(self, src, **options):
-        if str(self.UID) not in h.T81_SYNTAXES:
+        if (str(self.UID) not in h.T81_SYNTAXES
+                or options.get("decoding_plugin") == "pillow"):
             return real(self, src, **options)
         calls["n"] += 1
         frames = int(src.get("NumberOfFrames", 1) or 1)
@@ -107,6 +115,61 @@ def test_pydicom_is_not_asked_for_a_point_transform(misread, ts, samples,
         file_of(ts, samples, [stream], bits_stored=precision))
     assert same(arr, samples)
     assert (label, misread["n"]) == ("MONOCHROME2", 0)
+
+
+@pytest.mark.parametrize("ts", [BASELINE, EXTENDED], ids=[".50", ".51"])
+@pytest.mark.parametrize("samples, shape, header", [
+    (GREY, {}, {"pixel_representation": 1}),
+    (GREY, {}, {"photometric": "PALETTE COLOR"}),
+    (COLOUR, {"segments": ADOBE_RGB}, {}),
+    (COLOUR, {"segments": ADOBE_RGB, "scan_per_component": True}, {}),
+], ids=["signed", "palette", "colour", "colour-scan-per-component"])
+def test_pillow_still_reads_what_the_fallback_refuses(misread, ts, samples,
+                                                      shape, header):
+    """Under `.50`/`.51` the fallback labels unsigned monochrome alone, and
+    Pillow reads a point transform exactly, so it is asked (review of #1272)."""
+    stream = lossless_jpeg(samples, 8, point_transform=1, **shape)
+    arr, label = _decode_pixels(file_of(ts, samples, [stream], **header))
+    if header.get("pixel_representation"):
+        arr = arr.view(np.uint8)
+    assert same(arr, samples)
+    assert label == header.get("photometric",
+                               "RGB" if samples.ndim == 3 else "MONOCHROME2")
+    assert misread["n"] == 0
+
+
+@pytest.mark.parametrize("ts", [LJPEG, EXTENDED], ids=[".57", ".51"])
+@pytest.mark.parametrize("where", ["after-soi", "before-sof", "before-soi"])
+def test_a_stray_byte_between_segments_hides_no_point_transform(misread, ts,
+                                                                where):
+    """The decoders skip it and read on, so the header walk does too."""
+    stream = lossless_jpeg(GREY12, 12, point_transform=1)
+    at = {"after-soi": 2, "before-sof": stream.index(b"\xff\xc3"),
+          "before-soi": 0}[where]
+    stray = stream[:at] + b"\x00\x00" + stream[at:]
+    assert h.has_a_point_transform(file_of(ts, GREY12, [stray], bits_stored=12))
+    if where != "before-soi":
+        arr, _label = _decode_pixels(
+            file_of(ts, GREY12, [stray], bits_stored=12))
+        assert same(arr, GREY12)
+    assert misread["n"] == 0
+
+
+def test_fragments_that_cannot_be_walked_hold_no_point_transform():
+    """The decode that follows refuses them, so this must not raise."""
+    ds = file_of(LJPEG, GREY, [lossless_jpeg(GREY, 8, point_transform=1)])
+    ds.PixelData = b"not a sequence of items"
+    assert h.has_a_point_transform(ds) is False
+
+
+def test_a_run_of_ff_bytes_costs_one_pass():
+    """Fill bytes to the end of a frame: 40 s for 100 kB when each `FF`
+    started a search of its own (review of #1272)."""
+    stream = lossless_jpeg(COLOUR, 8, scan_per_component=True)
+    cut = stream[:stream.index(b"\xff\xda") + 20] + b"\xff" * 1_000_000
+    began = time.monotonic()
+    h.has_a_point_transform(file_of(LJPEG, COLOUR, [cut]))
+    assert time.monotonic() - began < 5
 
 
 @pytest.mark.parametrize("door", ["ingest", "decode", "instance"])
@@ -242,8 +305,9 @@ def test_one_scan_per_component_is_exported_exactly(tmp_path, samples,
 
 @pytest.mark.parametrize("segments", [JFIF, ADOBE_YCC],
                          ids=["jfif", "adobe-ycc"])
-@pytest.mark.parametrize("samples, precision", [(COLOUR, 8), (COLOUR16, 16)],
-                         ids=["8-bit", "16-bit"])
+@pytest.mark.parametrize("samples, precision", [
+    (COLOUR, 8), (COLOUR16 // 16, 12), (COLOUR16, 16)],
+                         ids=["8-bit", "12-bit", "16-bit"])
 def test_a_marker_that_says_ycbcr_converts_nothing(samples, precision,
                                                    segments):
     """The header's RGB is kept, as `ljpeg_decode` keeps it for one scan.
@@ -255,6 +319,20 @@ def test_a_marker_that_says_ycbcr_converts_nothing(samples, precision,
     ds = file_of(LJPEG, samples, [lossless_jpeg(
         samples, precision, scan_per_component=True, segments=segments)])
     assert same(h.decode_declared_frames(ds, 1), samples)
+
+
+@pytest.mark.parametrize("scans", [((0, 1), (2,)), ((0,), (1, 2)),
+                                   ((2,), (1,), (0,))],
+                         ids=["2+1", "1+2", "reversed"])
+def test_any_split_into_scans_is_read_exactly(scans):
+    ds = file_of(LJPEG, COLOUR, [lossless_jpeg(COLOUR, 8, scans=scans)])
+    assert same(h.decode_declared_frames(ds, 1), COLOUR)
+
+
+def test_a_stray_byte_does_not_hide_a_scan_per_component():
+    stream = lossless_jpeg(COLOUR, 8, scan_per_component=True)
+    ds = file_of(LJPEG, COLOUR, [stream[:2] + b"\x00\x00" + stream[2:]])
+    assert same(h.decode_declared_frames(ds, 1), COLOUR)
 
 
 def test_the_decoder_for_one_scan_holding_all_components_is_unchanged(

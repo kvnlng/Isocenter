@@ -3092,9 +3092,10 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     records the inference or the override asks the predicate before
     calling this.
 
-    pydicom is asked first, unless a frame is lossless JPEG with a point
-    transform (`imagecodecs_handler.has_a_point_transform`), which goes
-    straight to `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
+    pydicom is asked first. Where a frame is lossless JPEG with a point
+    transform (`imagecodecs_handler.has_a_point_transform`) only its Pillow
+    plugin is asked, and under JPEG Lossless, which Pillow does not read,
+    the file goes straight to `imagecodecs`. For `_IMAGECODECS_FALLBACK_SYNTAXES` only, a
     `RuntimeError` or `ValueError` from pydicom falls through to
     `imagecodecs` (`_decode_with_imagecodecs`, which refuses a decode that
     disagrees with the header), after the header has been validated in
@@ -3236,15 +3237,25 @@ def _decode_pixels(ds, *, allow_excess_frames=None, as_rgb=None,
     # the extension is per frame, so a conformant frame behind a wider
     # frame 0 is extended at BitsStored, as the fallback extends it.
     wider = _t81_frames_wider(ds, ts)
-    # A lossless JPEG frame with a point transform goes to the fallback
-    # without pydicom being asked (#1267): pydicom's pylibjpeg-libjpeg
-    # plugin, which a user may have installed, returns other samples for it
-    # with no error, so there would be nothing to fall back from. Decided
-    # on the file alone, never on what is installed, so two machines read
-    # it alike. Every other file is still pydicom's first (owner ruling
-    # 2026-12-19). Raised inside the `try`, so the fallback's checks and
-    # words are the ones that run.
-    not_asked = has_a_point_transform(ds)
+    # A lossless JPEG frame with a point transform is kept from pydicom's
+    # plugins (#1267): pylibjpeg-libjpeg, which a user may have installed,
+    # returns other samples for it with no error, so there would be nothing
+    # to fall back from. Decided on the file alone, never on what is
+    # installed, so two machines read it alike. Every other file is still
+    # pydicom's first (owner ruling 2026-12-19).
+    #
+    # **All but Pillow's**, which pydicom has for `.50` and `.51` only. It
+    # reads such a frame exactly, and the fallback refuses a signed, palette
+    # or colour file under those two, so not asking it would refuse files
+    # every release has read (review of #1272). Under `.57`/`.70` there is
+    # no plugin left to ask: raised inside the `try`, so the fallback's
+    # checks and words are the ones that run.
+    not_asked = False
+    if has_a_point_transform(ds):
+        if str(ts) in _DCT_SYNTAXES:
+            kwargs["decoding_plugin"] = "pillow"
+        else:
+            not_asked = True
     if wider is not None:
         kwargs["correct_unused_bits"] = False
     try:
