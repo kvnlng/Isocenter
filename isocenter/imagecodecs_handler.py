@@ -1804,8 +1804,12 @@ T81_SYNTAXES = frozenset({JPEGBaseline, JPEGExtended, JPEGLossless,
 #: searched again from each, 37 s for 100 kB (review of #1272).
 _T81_MARKER = re.compile(rb"\xff([^\x00\xff\xd0-\xd7])")
 
+#: The same for JPEG-LS, whose scan data follows an `FF` with a 0 *bit*
+#: (ITU-T T.87 A.1), so `FF 00` to `FF 7F` are all data there (#1273).
+_T87_MARKER = re.compile(rb"\xff([\x80-\xcf\xd8-\xfe])")
 
-def _t81_markers(data):
+
+def _t81_markers(data, pattern=_T81_MARKER):
     """``(marker, at)`` for each marker of a T.81 stream, as a decoder finds them.
 
     `at` is the index just after the marker. Where
@@ -1813,10 +1817,11 @@ def _t81_markers(data):
     this reads on to the next one, as lj92, libjpeg and libjpeg-turbo do:
     across entropy-coded data, and across a stray byte between segments.
     A segment is still stepped over by its length, so nothing inside a COM
-    or APPn payload is taken for a marker. Ends after EOI.
+    or APPn payload is taken for a marker. Ends after EOI. A JPEG-LS
+    stream is walked with `_T87_MARKER`.
     """
     at = 0
-    while (found := _T81_MARKER.search(data, at)) is not None:
+    while (found := pattern.search(data, at)) is not None:
         marker, at = found.group(1)[0], found.end()
         yield marker, at
         if marker == 0xD9:
@@ -1889,6 +1894,12 @@ PYDICOM_NOT_ASKED = (
     "pydicom was not asked to decode this file: a lossless JPEG scan in it "
     "has a point transform, which a plugin pydicom can use "
     "(pylibjpeg-libjpeg) reads as other samples")
+
+#: The same, for a JPEG-LS stream cut short.
+PYDICOM_NOT_ASKED_CUT = (
+    "pydicom was not asked to decode this file: a JPEG-LS frame in it has "
+    "no end marker (EOI), so it was cut short, and a plugin pydicom can use "
+    "(pylibjpeg-libjpeg) fills in what is missing")
 
 
 def has_a_point_transform(ds) -> bool:
@@ -2433,7 +2444,7 @@ def cut_lossless_jpeg_words(ds) -> Optional[str]:
             f"with samples the file does not hold")
 
 
-def _without_eoi(codestream) -> Optional[int]:
+def _without_eoi(codestream, jpeg_ls=False) -> Optional[int]:
     """The frame type `n` (SOFn) of a JPEG stream with no EOI marker, or None.
 
     None for a stream that reaches an EOI marker, and for one with no
@@ -2444,12 +2455,15 @@ def _without_eoi(codestream) -> Optional[int]:
     no offset table; its EOI does not close the first. Damage that makes a
     marker segment out of scan data can step over the real EOI, and such a
     stream answers as a cut one, even where `ljpeg_decode` would ignore the
-    damage.
+    damage. With `jpeg_ls`, the frame header is SOF55 and the scan data is
+    read by T.87's escape rule.
     """
     kind = None
-    for marker, _at in _t81_markers(bytes(codestream)):
-        if (kind is None and 0xC0 <= marker <= 0xCF
-                and marker not in _JPEG_NOT_FRAME_HEADERS):
+    for marker, _at in _t81_markers(
+            bytes(codestream), _T87_MARKER if jpeg_ls else _T81_MARKER):
+        if kind is None and (marker == 0xF7 if jpeg_ls else (
+                0xC0 <= marker <= 0xCF
+                and marker not in _JPEG_NOT_FRAME_HEADERS)):
             kind = marker - 0xC0
         if marker == 0xD9:
             return None
@@ -2477,6 +2491,29 @@ def has_a_dct_frame_without_eoi(ds) -> bool:
         return False
     try:
         return any(_without_eoi(frame) not in (None, 3)
+                   for frame in _declared_frames(ds))
+    except Exception:  # pylint: disable=broad-except
+        return False
+
+
+def has_a_jpeg_ls_frame_without_eoi(ds) -> bool:
+    """Whether a declared frame is JPEG-LS with no EOI marker (#1273).
+
+    pydicom's `pylibjpeg-libjpeg` plugin fills in the missing part of such
+    a frame, with no error. CharLS, behind `imagecodecs`, refuses it, so
+    this picks who is asked and refuses nothing. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        bool: False too for fragments that cannot be walked.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in JPEGLS_SYNTAXES:
+        return False
+    try:
+        return any(_without_eoi(frame, jpeg_ls=True) is not None
                    for frame in _declared_frames(ds))
     except Exception:  # pylint: disable=broad-except
         return False
