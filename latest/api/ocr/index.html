@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -495,17 +495,18 @@ holds one <code class="docutils literal notranslate"><span class="pre">Discovery
 <dl class="py class">
 <dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult">
 <span class="sig-name descname"><span class="pre">DiscoveryResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.discovery.DiscoveryCandidate" title="isocenter.discovery.DiscoveryCandidate"><span class="pre">DiscoveryCandidate</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_sources</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult" title="Link to this definition">#</a></dt>
-<dd><p>Holds the raw results of a discovery scan and provides methods to filter
-and group them into actionable redaction zones.</p>
+<dd><p>Holds the raw results of a discovery scan. Its methods filter the
+results and group them into redaction zones.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult.filter">
 <span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">predicate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Callable</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#isocenter.discovery.DiscoveryResult" title="isocenter.discovery.DiscoveryResult"><span class="pre">DiscoveryResult</span></a></span></span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult.filter" title="Link to this definition">#</a></dt>
-<dd><p>Returns a new result with filtered candidates.</p>
+<dd><p>Returns a new result that holds the filtered candidates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>predicate</strong> – Either a float, the minimum confidence kept (default
-0.0, which keeps every candidate), or a callable that takes a
-<code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code> and returns True to keep it.</p>
+<dd class="field-odd"><p><strong>predicate</strong> – A float or a callable. A float is the minimum
+confidence that is kept. The default is 0.0, which keeps
+every candidate. A callable takes a <code class="docutils literal notranslate"><span class="pre">DiscoveryCandidate</span></code>
+and returns True to keep it.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The kept candidates, with the same source count.</p>
@@ -519,20 +520,23 @@ and group them into actionable redaction zones.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="isocenter.discovery.DiscoveryResult.to_zones">
 <span class="sig-name descname"><span class="pre">to_zones</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pad_x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_occurrence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.discovery.DiscoveryResult.to_zones" title="Link to this definition">#</a></dt>
-<dd><p>Groups candidates into suggested redaction zones.</p>
+<dd><p>Groups the candidates into suggested redaction zones.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>pad_x</strong> – Horizontal padding for merging (higher values merge words on same line).</p></li>
+<li><p><strong>pad_x</strong> – Horizontal padding for merging. A higher value merges
+words on the same line.</p></li>
 <li><p><strong>pad_y</strong> – Vertical padding.</p></li>
-<li><p><strong>min_occurrence</strong> – Fraction of valid sources (0.0-1.0) required to suggest a zone.</p></li>
+<li><p><strong>min_occurrence</strong> – The fraction of valid sources (0.0-1.0) that
+is necessary to suggest a zone.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>One dict per zone: <code class="docutils literal notranslate"><span class="pre">zone</span></code> as
-<code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code> (<code class="docutils literal notranslate"><span class="pre">LIKELY_NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">PROPER_NOUN</span></code> or
-<code class="docutils literal notranslate"><span class="pre">TEXT</span></code>), <code class="docutils literal notranslate"><span class="pre">occurrence</span></code>, mean <code class="docutils literal notranslate"><span class="pre">confidence</span></code>, and up to three
-<code class="docutils literal notranslate"><span class="pre">examples</span></code>. Zones 5 pixels or less wide or tall are dropped.</p>
+<dd class="field-even"><p>One dict per zone. Each dict holds <code class="docutils literal notranslate"><span class="pre">zone</span></code>
+as <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code> (<code class="docutils literal notranslate"><span class="pre">LIKELY_NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">PROPER_NOUN</span></code> or
+<code class="docutils literal notranslate"><span class="pre">TEXT</span></code>), <code class="docutils literal notranslate"><span class="pre">occurrence</span></code>, the mean <code class="docutils literal notranslate"><span class="pre">confidence</span></code>, and up to three
+<code class="docutils literal notranslate"><span class="pre">examples</span></code>. A zone that is 5 pixels or less wide or tall is
+dropped.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>List[Dict[str, Any]]</p>
@@ -562,7 +566,7 @@ and group them into actionable redaction zones.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="isocenter.discovery.DiscoveryCandidate">
 <span class="sig-name descname"><span class="pre">DiscoveryCandidate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">classification</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.discovery.DiscoveryCandidate" title="Link to this definition">#</a></dt>
-<dd><p>A single text region detected during discovery.</p>
+<dd><p>One text region that discovery detected.</p>
 <p class="rubric">Attributes:</p>
 <div class="pst-scrollable-table-container"><table class="ledger-attributes table">
 <thead>
@@ -574,21 +578,22 @@ and group them into actionable redaction zones.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text</span></code></p></td>
 <td><p><em>str</em></p></td>
-<td><p>The text OCR read.</p></td>
+<td><p>The text that OCR read.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">confidence</span></code></p></td>
 <td><p><em>float</em></p></td>
-<td><p>OCR confidence, 0 to 100.</p></td>
+<td><p>The OCR confidence, from 0 to 100.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">box</span></code></p></td>
 <td><p><em>List</em><em>[</em><em>int</em><em>]</em></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h]</span></code> in pixels. A redaction zone is
-spelled differently, <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>; <code class="docutils literal notranslate"><span class="pre">to_zones()</span></code> converts.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h]</span></code> in pixels. A redaction zone uses a
+different order, <code class="docutils literal notranslate"><span class="pre">[y1,</span> <span class="pre">y2,</span> <span class="pre">x1,</span> <span class="pre">x2]</span></code>. <code class="docutils literal notranslate"><span class="pre">to_zones()</span></code> converts.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">source_index</span></code></p></td>
 <td><p><em>int</em></p></td>
-<td><p>Which sampled instance it was read from,
-counting only the instances that could be read.</p></td>
+<td><p>The index of the sampled instance that the
+text was read from. Only the instances that could be read are
+counted.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">classification</span></code></p></td>
 <td><p><em>str</em></p></td>
@@ -603,19 +608,19 @@ counting only the instances that could be read.</p></td>
 <dl class="py class">
 <dt class="sig sig-object py" id="isocenter.discovery.ZoneDiscoverer">
 <span class="sig-name descname"><span class="pre">ZoneDiscoverer</span></span><a class="headerlink" href="#isocenter.discovery.ZoneDiscoverer" title="Link to this definition">#</a></dt>
-<dd><p>Utilities for analyzing text regions and classifying them.</p>
+<dd><p>Utilities that analyze text regions and classify them.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="isocenter.discovery.ZoneDiscoverer.group_boxes">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">group_boxes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">boxes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.discovery.ZoneDiscoverer.group_boxes" title="Link to this definition">#</a></dt>
-<dd><p>Groups boxes into overlapping clusters.</p>
+<dd><p>Groups boxes into clusters of boxes that overlap.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>boxes</strong> – Boxes as <code class="docutils literal notranslate"><span class="pre">[x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h]</span></code>.</p></li>
-<li><p><strong>padding</strong> – Padding on both axes, used where <code class="docutils literal notranslate"><span class="pre">pad_x</span></code> or <code class="docutils literal notranslate"><span class="pre">pad_y</span></code> is
-not given.</p></li>
-<li><p><strong>pad_x</strong> – Horizontal padding when testing overlap.</p></li>
-<li><p><strong>pad_y</strong> – Vertical padding when testing overlap.</p></li>
+<li><p><strong>padding</strong> – Padding on both axes. It is used where <code class="docutils literal notranslate"><span class="pre">pad_x</span></code> or
+<code class="docutils literal notranslate"><span class="pre">pad_y</span></code> is not given.</p></li>
+<li><p><strong>pad_x</strong> – Horizontal padding for the overlap test.</p></li>
+<li><p><strong>pad_y</strong> – Vertical padding for the overlap test.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -785,11 +790,11 @@ and <code class="docutils literal notranslate"><span class="pre">new_zone</span>
 </section>
 <section id="pixel-analysis">
 <span id="module-isocenter.pixel_analysis"></span><h2>Pixel analysis<a class="headerlink" href="#pixel-analysis" title="Link to this heading">#</a></h2>
-<p>OCR over pixel data: find burned-in text and where it sits.</p>
+<p>OCR over pixel data, to find burned-in text and its location.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="isocenter.pixel_analysis.TextRegion">
 <span class="sig-name descname"><span class="pre">TextRegion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.pixel_analysis.TextRegion" title="Link to this definition">#</a></dt>
-<dd><p>Represents a region of text detected within an image or frame.</p>
+<dd><p>One region of text that was detected in an image or frame.</p>
 <p class="rubric">Attributes:</p>
 <div class="pst-scrollable-table-container"><table class="ledger-attributes table">
 <thead>
@@ -801,19 +806,22 @@ and <code class="docutils literal notranslate"><span class="pre">new_zone</span>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text</span></code></p></td>
 <td><p><em>str</em></p></td>
-<td><p>The detected text string.</p></td>
+<td><p>The detected text.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">box</span></code></p></td>
 <td><p><em>Tuple</em><em>[</em><em>int</em><em>, </em><em>int</em><em>, </em><em>int</em><em>, </em><em>int</em><em>]</em></p></td>
-<td><p>The bounding box of the text region (x, y, w, h).</p></td>
+<td><p>The bounding box of the text
+region, as (x, y, w, h).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">confidence</span></code></p></td>
 <td><p><em>float</em></p></td>
-<td><p>The confidence score of the detection (0-100).</p></td>
+<td><p>The confidence score of the detection, from 0
+to 100.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_index</span></code></p></td>
 <td><p><em>int</em></p></td>
-<td><p>The index of the frame where the text was detected (default 0).</p></td>
+<td><p>The index of the frame in which the text was
+detected. The default is 0.</p></td>
 </tr>
 </tbody>
 </table>
@@ -824,20 +832,20 @@ and <code class="docutils literal notranslate"><span class="pre">new_zone</span>
 <dt class="sig sig-object py" id="isocenter.pixel_analysis.analyze_pixels">
 <span class="sig-name descname"><span class="pre">analyze_pixels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">instance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><span class="pre">Instance</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion"><span class="pre">TextRegion</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.pixel_analysis.analyze_pixels" title="Link to this definition">#</a></dt>
 <dd><p>Analyzes the pixel data of a DICOM Instance for burned-in text.</p>
-<p>A load or OCR failure is logged at ERROR and what was read is
-returned. A frame this call loaded is released before it returns, with
-<code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code>; one that was resident before the call is left as
-it was. A caller who wants the frame afterwards calls
-<code class="docutils literal notranslate"><span class="pre">instance.get_pixel_data()</span></code>.</p>
+<p>A load or OCR failure is logged at ERROR, and the function returns
+what was read. If this call loaded a frame, it releases that frame
+with <code class="docutils literal notranslate"><span class="pre">unload_pixel_data()</span></code> before it returns. A frame that was
+resident before the call stays as it was. A caller that wants the
+frame afterwards calls <code class="docutils literal notranslate"><span class="pre">instance.get_pixel_data()</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>instance</strong> (<a class="reference internal" href="../entities/#isocenter.entities.Instance" title="isocenter.entities.Instance"><em>Instance</em></a>) – The instance to read.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Raw findings, not filtered against any zone. Also
-<code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable or nothing could be read, so <code class="docutils literal notranslate"><span class="pre">[]</span></code>
-is not “no text”; the Session methods check availability first
-and report what this only logs.</p>
+<dd class="field-even"><p>Raw findings, not filtered against any zone. The
+result is also <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable or nothing could be
+read, so <code class="docutils literal notranslate"><span class="pre">[]</span></code> is not “no text”. The Session methods check
+availability first and report what this function only logs.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>List[<a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion">TextRegion</a>]</p>
@@ -848,20 +856,21 @@ and report what this only logs.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="isocenter.pixel_analysis.detect_text_regions">
 <span class="sig-name descname"><span class="pre">detect_text_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pixel_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_idx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion"><span class="pre">TextRegion</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#isocenter.pixel_analysis.detect_text_regions" title="Link to this definition">#</a></dt>
-<dd><p>Runs OCR on the provided pixel data and returns text regions with bounding boxes.</p>
+<dd><p>Runs OCR on the pixel data and returns text regions with bounding boxes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>pixel_data</strong> (<em>np.ndarray</em>) – The image data (should be 2D).</p></li>
-<li><p><strong>frame_idx</strong> (<em>int</em>) – The frame index associated with this data.</p></li>
+<li><p><strong>pixel_data</strong> (<em>np.ndarray</em>) – The image data, which should be 2D.</p></li>
+<li><p><strong>frame_idx</strong> (<em>int</em>) – The frame index of this data.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Detected text regions. Also <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is
-unavailable, and <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR raised (logged at ERROR), so <code class="docutils literal notranslate"><span class="pre">[]</span></code>
-here does not mean “no text”. <code class="docutils literal notranslate"><span class="pre">Session.scan_pixel_content()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code> check availability first and refuse
-instead, and report the failures this function only logs.</p>
+<dd class="field-even"><p>The detected text regions. The result is also
+<code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR is unavailable, and <code class="docutils literal notranslate"><span class="pre">[]</span></code> when OCR raised (logged at
+ERROR). Thus <code class="docutils literal notranslate"><span class="pre">[]</span></code> here does not mean “no text”.
+<code class="docutils literal notranslate"><span class="pre">Session.scan_pixel_content()</span></code> and <code class="docutils literal notranslate"><span class="pre">discover_redaction_zones()</span></code>
+check availability first and refuse instead. They also report the
+failures that this function only logs.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>List[<a class="reference internal" href="#isocenter.pixel_analysis.TextRegion" title="isocenter.pixel_analysis.TextRegion">TextRegion</a>]</p>

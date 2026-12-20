@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../_static/documentation_options.js?v=f2286800"></script>
+    <script src="../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.1.0rc2" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -544,7 +544,12 @@ python<span class="w"> </span>-m<span class="w"> </span>spacy<span class="w"> </
 <li><p>pydicom itself for RLE.</p></li>
 </ul>
 <p>Isocenter needs <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> 2026.11.11 or later. Earlier releases can read a JPEG Lossless file that has restart intervals or a point transform as wrong pixel values, with no error. The published <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code> wheels need macOS 12, or a Linux system with glibc 2.28, or later, and they need NumPy 2.1 or later.</p>
-<p>If one of pydicom’s own decoding plugins is installed for a syntax, that plugin is tried first. The exception is a lossless JPEG file that has a point transform, which <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code> 2.5.0 reads as wrong pixel values with no error. Isocenter does not give such a file to that plugin. Releases up to 1.1.0rc1 gave it to the plugin. If you used one of them with that plugin installed, ingest such files again into a new store (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1267">#1267</a>). A decode cannot catch every damaged stream. <a class="reference internal" href="../codecs/"><span class="std std-doc">Codec support</span></a> lists what reads each syntax, and the limits.</p>
+<p>If one of pydicom’s own decoding plugins is installed for a syntax, that plugin is tried first. The exceptions are files that <code class="docutils literal notranslate"><span class="pre">pylibjpeg-libjpeg</span></code> 2.5.0 reads as wrong pixel values with no error. Isocenter does not give that plugin:</p>
+<ul class="simple">
+<li><p>a lossless JPEG file that has a point transform (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1267">#1267</a>);</p></li>
+<li><p>a JPEG or JPEG-LS file in which a frame has no end marker, because it was cut short (<a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1271">#1271</a>, <a class="reference external" href="https://github.com/kvnlng/Isocenter/issues/1273">#1273</a>). Isocenter refuses such a file if it is lossless JPEG or JPEG-LS. If it is JPEG Baseline or Extended, Pillow is tried first, then <code class="docutils literal notranslate"><span class="pre">imagecodecs</span></code>.</p></li>
+</ul>
+<p>Releases up to 1.1.0rc1 gave all of these files to the plugin. If you used one of them with that plugin installed, ingest such files again into a new store. They could also read a lossless JPEG file that was cut short as wrong pixel values, with no error, when no plugin was installed. Ingest those again in any case. A decode cannot catch every damaged stream. <a class="reference internal" href="../codecs/"><span class="std std-doc">Codec support</span></a> lists what reads each syntax, and the limits.</p>
 </section>
 <section id="system-requirements">
 <h2>System requirements<a class="headerlink" href="#system-requirements" title="Link to this heading">#</a></h2>

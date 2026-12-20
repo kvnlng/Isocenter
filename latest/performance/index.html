@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -596,7 +596,7 @@
 <h3>Redaction runs in worker processes<a class="headerlink" href="#redaction-runs-in-worker-processes" title="Link to this heading">#</a></h3>
 <p>Pixel redaction loads full arrays and is the most memory-intensive step. It runs through a pool of half the CPUs, at most eight. That limit is a memory ceiling, not a throughput choice. Each worker loads the instance’s pixels, applies the zones, writes the result, and returns.</p>
 <p>On a free-threaded interpreter, the same dispatcher uses threads instead, because there is no GIL to escape. On a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store it always uses threads, because a process cannot share an in-memory database. The worker count, chunk size, and strategy are set by the environment variables in <a class="reference internal" href="../environment/"><span class="std std-doc">Environment Variables</span></a>.</p>
-<p>Export is the exception. It always runs in processes and recycles each worker after 25 tasks, on every interpreter. The reason is that the imaging C libraries leak, and a thread has no process to recycle. That bounds any growth inside an export worker to 25 tasks, and it is why <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code> does not reach <code class="docutils literal notranslate"><span class="pre">export()</span></code>.</p>
+<p>Export is the exception. It always runs in processes and recycles each worker after 25 tasks, on every interpreter. The reason is that the imaging C libraries leak, and a thread has no process to recycle. That bounds any growth inside an export worker to 25 tasks, and it is why <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code> does not reach <code class="docutils literal notranslate"><span class="pre">export()</span></code>. While a worker that has run its 25 tasks exits, its replacement can already be running, so an export can hold more worker processes than <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code>. A worker that exits at once adds one process for a moment; a worker that cannot exit stays for up to 10 s, until it is killed, and each one that stays adds one more (<a class="reference internal" href="../environment/#isocenter-max-tasks-per-child"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_TASKS_PER_CHILD</span></code></span></a> gives the measured peak) (#885). Under a low open-file limit (macOS’s default is 256) an export runs fewer workers than <code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code>, about 13 open files each, and logs one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> that names the limit (<a class="reference internal" href="../environment/#isocenter-max-workers"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">ISOCENTER_MAX_WORKERS</span></code></span></a>) (#1209). An export that runs in a thread other than the main thread must finish before the main thread returns: at interpreter exit Isocenter ends the export’s workers, and Python refuses new work for any process pool, so the export fails.</p>
 </section>
 <section id="ingest-streams-results-into-the-index">
 <h3>Ingest streams results into the index<a class="headerlink" href="#ingest-streams-results-into-the-index" title="Link to this heading">#</a></h3>

@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -485,18 +485,19 @@
 <!-- tutorial: inputs=CT_small.dcm -->
 <p>Isocenter writes DICOM and WFDB. If a recipient needs something else, you
 can register an <strong>exporter</strong> of your own and select it with
-<code class="docutils literal notranslate"><span class="pre">session.export(folder,</span> <span class="pre">format=...)</span></code>. This tutorial writes the smallest
-useful one: a CSV that lists each exported Patient ID. It runs the
-exporter over pydicom’s bundled <code class="docutils literal notranslate"><span class="pre">CT_small.dcm</span></code>. Then it reads what the
-report says about the export.</p>
-<div class="warning admonition">
-<p class="admonition-title">Provisional until 1.1</p>
-<p>The exporter registry (<code class="docutils literal notranslate"><span class="pre">Exporter</span></code>, <code class="docutils literal notranslate"><span class="pre">register()</span></code>, <code class="docutils literal notranslate"><span class="pre">get_exporter()</span></code>,
-<code class="docutils literal notranslate"><span class="pre">available_formats()</span></code>) is documented but internal, and 1.1 may
-replace it rather than extend it. Pin <code class="docutils literal notranslate"><span class="pre">isocenter&gt;=1.0,&lt;1.1</span></code> in a
-plugin written against 1.0. The terms are on
+<code class="docutils literal notranslate"><span class="pre">session.export(folder,</span> <span class="pre">format=...)</span></code>. This tutorial writes a small one:
+one JSON file per instance, which holds the Patient ID and the modality
+that the export carries. It runs the exporter over pydicom’s bundled
+<code class="docutils literal notranslate"><span class="pre">CT_small.dcm</span></code>. Then it reads what the report says about the export.</p>
+<div class="note admonition">
+<p class="admonition-title">Documented but internal</p>
+<p>The exporter contract (<code class="docutils literal notranslate"><span class="pre">Exporter</span></code>, <code class="docutils literal notranslate"><span class="pre">ExportItem</span></code>, <code class="docutils literal notranslate"><span class="pre">register()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">get_exporter()</span></code>, <code class="docutils literal notranslate"><span class="pre">available_formats()</span></code>) can change in a minor release,
+with a <code class="docutils literal notranslate"><span class="pre">Breaking</span></code> CHANGELOG entry. 1.1 replaced the 1.0 registry: an
+exporter written for 1.0, with <code class="docutils literal notranslate"><span class="pre">export(session,</span> <span class="pre">folder,</span> <span class="pre">**options)</span></code>,
+does not register on 1.1. The terms are on
 <a class="reference internal" href="../../api/exporters/"><span class="std std-doc">Exporter registry</span></a> and
-<a class="reference internal" href="../../api/stability/#the-exporter-registry-provisional-until-1-1"><span class="std std-ref">API stability</span></a>.</p>
+<a class="reference internal" href="../../api/stability/#the-exporter-contract"><span class="std std-ref">API stability</span></a>.</p>
 </div>
 <div class="tip admonition">
 <p class="admonition-title">Run it yourself</p>
@@ -509,7 +510,11 @@ tutorial’s folder changes what it prints. The first block below
 copies the input file from pydicom into <code class="docutils literal notranslate"><span class="pre">input/</span></code>.</p></li>
 <li><p>Paste the blocks into a Python prompt or a notebook. In a <code class="docutils literal notranslate"><span class="pre">.py</span></code>
 script, put them under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code>
-(<a class="reference internal" href="../../quickstart/#initialize-a-session"><span class="std std-ref">why</span></a>).</p></li>
+(<a class="reference internal" href="../../quickstart/#initialize-a-session"><span class="std std-ref">why</span></a>). The exporter class
+is the exception: it stays in its own file, <code class="docutils literal notranslate"><span class="pre">patient_id_json.py</span></code>,
+never under that line. A worker process does not run the block under
+it, so a class defined there is missing in the worker, and
+<code class="docutils literal notranslate"><span class="pre">register()</span></code> refuses it.</p></li>
 <li><p>In a block with <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>, type what follows each <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>. The lines
 under it are what Python prints. A <code class="docutils literal notranslate"><span class="pre">...</span></code> inside a printed value
 stands for a part that differs on every run, such as a pseudonym or
@@ -528,145 +533,124 @@ lines as it works. They are not shown here.
 <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">pydicom</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_testdata_file</span><span class="p">(</span><span class="s2">"CT_small.dcm"</span><span class="p">),</span> <span class="s2">"input"</span><span class="p">)</span>
 </pre></div>
 </div>
-<section id="1-write-the-exporter">
-<span id="write-the-exporter"></span><h2>1. Write the exporter<a class="headerlink" href="#1-write-the-exporter" title="Link to this heading">#</a></h2>
-<p>An exporter is a class with an <code class="docutils literal notranslate"><span class="pre">export(self,</span> <span class="pre">session,</span> <span class="pre">folder,</span> <span class="pre">**options)</span></code>
-method. It reads the session’s graph, writes files under <code class="docutils literal notranslate"><span class="pre">folder</span></code>, and
-returns what it wrote:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<section id="1-write-the-exporter-in-a-file">
+<span id="write-the-exporter-in-a-file"></span><h2>1. Write the exporter in a file<a class="headerlink" href="#1-write-the-exporter-in-a-file" title="Link to this heading">#</a></h2>
+<p>An exporter is a class with a <code class="docutils literal notranslate"><span class="pre">write(self,</span> <span class="pre">dataset,</span> <span class="pre">item,</span> <span class="pre">folder,</span> <span class="pre">**options)</span></code> method. The export calls it once for each instance, in an
+export worker process. A worker process imports the class by its module
+and name, so the class must be in a file, not in a notebook cell or at
+the prompt. Save this as <code class="docutils literal notranslate"><span class="pre">patient_id_json.py</span></code> in your folder:</p>
+<!-- tutorial: file=patient_id_json.py -->
+<div class="highlight-py notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">exporters</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">isocenter.entities</span><span class="w"> </span><span class="kn">import</span> <span class="n">exported_patient_id</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">PatientIdCsv</span><span class="p">(</span><span class="n">exporters</span><span class="o">.</span><span class="n">Exporter</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Write one CSV row per patient: the Patient ID the export carries."""</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PatientIdJson</span><span class="p">(</span><span class="n">exporters</span><span class="o">.</span><span class="n">Exporter</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Write one JSON file per instance: its Patient ID and modality."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">export</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
-        <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="s2">"patients.csv"</span><span class="p">)</span>
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
-            <span class="n">writer</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">writer</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
-            <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">([</span><span class="s2">"PatientID"</span><span class="p">])</span>
-            <span class="k">for</span> <span class="n">patient</span> <span class="ow">in</span> <span class="n">session</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">patients</span><span class="p">:</span>
-                <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">([</span><span class="n">exported_patient_id</span><span class="p">(</span><span class="n">patient</span><span class="p">)])</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">path</span><span class="p">]</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataset</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="o">*</span><span class="n">item</span><span class="o">.</span><span class="n">folder_names</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">sop_instance_uid</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">({</span><span class="s2">"PatientID"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">patient_id</span><span class="p">,</span>
+                       <span class="s2">"Modality"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">Modality</span><span class="p">)},</span> <span class="n">handle</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span>
 </pre></div>
 </div>
 <p>Three choices in it follow the
 <a class="reference internal" href="../../api/exporters/#rules-for-an-exporter-author"><span class="std std-ref">rules for an exporter author</span></a>:</p>
 <ul class="simple">
-<li><p><strong>It reads and never writes the graph.</strong> Export is a read.</p></li>
-<li><p><strong>It writes <code class="docutils literal notranslate"><span class="pre">exported_patient_id(patient)</span></code>, not <code class="docutils literal notranslate"><span class="pre">patient.patient_id</span></code>.</strong>
-A patient whose files carry no Patient ID is held under a key that must
-never reach an output. <code class="docutils literal notranslate"><span class="pre">exported_patient_id()</span></code> returns the value that
-the patient’s files should carry. That value is the patient’s ID, or
-<code class="docutils literal notranslate"><span class="pre">''</span></code> for that key.</p></li>
-<li><p><strong>It returns the paths it wrote.</strong> A caller can then tell an export
-that wrote nothing from one that worked.</p></li>
+<li><p><strong>It writes from <code class="docutils literal notranslate"><span class="pre">dataset</span></code> and <code class="docutils literal notranslate"><span class="pre">item</span></code> only.</strong> <code class="docutils literal notranslate"><span class="pre">dataset</span></code> is the
+instance as the DICOM export would write it, after every gate:
+configured redaction zones, the drop of nested icons, the owner
+stamps and the de-identification markers. The exporter never gets the
+session.</p></li>
+<li><p><strong>It writes <code class="docutils literal notranslate"><span class="pre">item.patient_id</span></code>.</strong> That is the Patient ID the export
+carries, <code class="docutils literal notranslate"><span class="pre">''</span></code> for a subject with none.</p></li>
+<li><p><strong>It gives each instance its own file and returns its path.</strong> A caller
+can then tell an export that wrote nothing from one that worked.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">export()</span></code> does not create <code class="docutils literal notranslate"><span class="pre">folder</span></code> before calling an exporter, so the
-exporter does.</p>
 </section>
-<section id="2-register-it">
-<span id="register-it"></span><h2>2. Register it<a class="headerlink" href="#2-register-it" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">register(name,</span> <span class="pre">cls)</span></code> makes the class selectable by name:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">exporters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"patient-ids"</span><span class="p">,</span> <span class="n">PatientIdCsv</span><span class="p">)</span>
+<section id="2-import-it-and-register-it">
+<span id="import-it-and-register-it"></span><h2>2. Import it and register it<a class="headerlink" href="#2-import-it-and-register-it" title="Link to this heading">#</a></h2>
+<p>The worker processes start with the <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> of your session. So the
+folder that holds <code class="docutils literal notranslate"><span class="pre">patient_id_json.py</span></code> goes on <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> before you
+import the class:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>  <span class="c1"># the folder that holds patient_id_json.py</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">exporters</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">patient_id_json</span><span class="w"> </span><span class="kn">import</span> <span class="n">PatientIdJson</span>
+
+<span class="n">exporters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"patient-ids"</span><span class="p">,</span> <span class="n">PatientIdJson</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">exporters</span><span class="o">.</span><span class="n">available_formats</span><span class="p">()</span>
 <span class="go">['dicom', 'patient-ids', 'wfdb']</span>
 </pre></div>
 </div>
-<p>If you register under a name that is already taken, your class replaces
-what was there. This includes the built-in <code class="docutils literal notranslate"><span class="pre">dicom</span></code> and <code class="docutils literal notranslate"><span class="pre">wfdb</span></code>. Then
-<code class="docutils literal notranslate"><span class="pre">format=&quot;dicom&quot;</span></code> would run your class, without any of the built-in
-format’s gates.</p>
+<p><code class="docutils literal notranslate"><span class="pre">register()</span></code> refuses the names <code class="docutils literal notranslate"><span class="pre">dicom</span></code> and <code class="docutils literal notranslate"><span class="pre">wfdb</span></code>, which are the
+built-in formats’. It also refuses a class that a worker cannot import.</p>
 </section>
-<section id="3-de-identify-export-and-read-the-csv">
-<span id="de-identify-export-and-read-the-csv"></span><h2>3. De-identify, export, and read the CSV<a class="headerlink" href="#3-de-identify-export-and-read-the-csv" title="Link to this heading">#</a></h2>
-<p>A plugin runs on the graph as it stands, so de-identify first. No
-configuration is loaded here. So <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> applies the session’s
-default policy:</p>
+<section id="3-de-identify-export-and-read-the-files">
+<span id="de-identify-export-and-read-the-files"></span><h2>3. De-identify, export, and read the files<a class="headerlink" href="#3-de-identify-export-and-read-the-files" title="Link to this heading">#</a></h2>
+<p>No configuration is loaded here. So <code class="docutils literal notranslate"><span class="pre">audit()</span></code> and <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> apply
+the session’s default policy:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">isocenter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
 
 <span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">"tutorial.db"</span><span class="p">)</span>
 <span class="n">session</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">audit</span><span class="p">()</span>
 <span class="n">session</span><span class="o">.</span><span class="n">anonymize</span><span class="p">()</span>
-<span class="n">written</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"patient-ids"</span><span class="p">)</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"export"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"patient-ids"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">export()</span></code> returns what the exporter returned:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">written</span>
-<span class="go">['export/patients.csv']</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"export/patients.csv"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">rows</span><span class="p">:</span>
-<span class="gp">... </span>    <span class="n">rows</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-<span class="go">['PatientID', 'ANON_...']</span>
+<p><code class="docutils literal notranslate"><span class="pre">export()</span></code> returns an <code class="docutils literal notranslate"><span class="pre">ExportSummary</span></code>, as it does for <code class="docutils literal notranslate"><span class="pre">dicom</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">summary</span><span class="o">.</span><span class="n">written</span><span class="p">,</span> <span class="n">summary</span><span class="o">.</span><span class="n">failures</span>
+<span class="go">(1, [])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">glob</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"export/**/*.json"</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">handle</span><span class="p">)</span>
+<span class="go">{'PatientID': 'ANON_...', 'Modality': 'CT'}</span>
 </pre></div>
 </div>
-<p>The CSV holds the patient’s pseudonym, not the source ID <code class="docutils literal notranslate"><span class="pre">1CT1</span></code>.</p>
+<p>The file holds the patient’s pseudonym, not the source ID <code class="docutils literal notranslate"><span class="pre">1CT1</span></code>.</p>
 </section>
 <section id="4-read-the-report">
 <span id="read-the-report"></span><h2>4. Read the report<a class="headerlink" href="#4-read-the-report" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">generate_report</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The helpers below print the grade line and the rows of section 4,
-<strong>Exceptions &amp; Errors</strong>, as the
+<p>The helper below prints the grade line, as the
 <a class="reference internal" href="../select-part-of-a-cohort/"><span class="std std-doc">cohort-selection tutorial</span></a> does:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">grade_line</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">report_file</span>
                     <span class="k">if</span> <span class="s2">"Validation Status"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">)</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">exceptions</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">report_file</span><span class="p">:</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="n">report_file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-    <span class="n">section</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"## 4. Exceptions &amp; Errors"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">## "</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">" | "</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">" |"</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">section</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"| 20"</span><span class="p">)]</span>
-    <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="s2">"row(s)"</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">grade_line</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">))</span>
-<span class="go">| **Validation Status** | **REVIEW_REQUIRED** |</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">exceptions</span><span class="p">(</span><span class="s2">"report.md"</span><span class="p">)</span>
-<span class="go">1 row(s)</span>
-<span class="go">Export to export in format 'patient-ids' ran ...PatientIdCsv, an exporter Isocenter does not ship: its output is not attested by Isocenter. None of the export gates ran for it (...), so this report does not know what it wrote.</span>
+<span class="go">| **Validation Status** | **PASS** |</span>
 </pre></div>
 </div>
-<p>This is by design. It is the same for every exporter that Isocenter does
-not ship, however well it behaves. The export gates live inside the two
-built-in formats. These gates are the burned-in re-audit, the redaction
-zones, the de-identification markers and the rest. So none of them ran
-for <code class="docutils literal notranslate"><span class="pre">PatientIdCsv</span></code>.</p>
-<p>Before it called the exporter, <code class="docutils literal notranslate"><span class="pre">export()</span></code> wrote one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row that
-says so. A <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row grades the report <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>
-(condition 2 of
-<a class="reference internal" href="../../analytics/#how-the-grade-is-decided"><span class="std std-ref">How the grade is decided</span></a>).
-In 1.0, no third-party export grades <code class="docutils literal notranslate"><span class="pre">PASS</span></code>.
-<a class="reference internal" href="../../api/exporters/#what-a-third-party-exporter-receives"><span class="std std-ref">What a third-party exporter receives</span></a>
-lists every gate it runs without.</p>
-<p>The report also carries the note that it was generated before any
-export. The reason is that only the built-in formats record an <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code>
-row. Ignore the note’s advice to regenerate the report after you export.
-With an exporter of your own and no built-in export, every report of
-this store carries this note.</p>
+<p>The export ran behind the same gates as a <code class="docutils literal notranslate"><span class="pre">dicom</span></code> export, so it can
+grade <code class="docutils literal notranslate"><span class="pre">PASS</span></code>. Its <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> audit row names your class: <code class="docutils literal notranslate"><span class="pre">patient-ids</span> <span class="pre">export</span> <span class="pre">to</span> <span class="pre">export</span> <span class="pre">by</span> <span class="pre">patient_id_json.PatientIdJson:</span> <span class="pre">wrote</span> <span class="pre">1</span> <span class="pre">of</span> <span class="pre">1</span> <span class="pre">planned</span> <span class="pre">instances</span> <span class="pre">from</span> <span class="pre">1</span> <span class="pre">patients.</span></code></p>
+<p>Isocenter vouches for what it handed <code class="docutils literal notranslate"><span class="pre">write()</span></code>. It does not read back
+what <code class="docutils literal notranslate"><span class="pre">write()</span></code> wrote, so a class that adds an identifier of its own is
+not caught.</p>
 </section>
-<section id="5-save-before-you-close">
-<span id="save-before-you-close"></span><h2>5. Save before you close<a class="headerlink" href="#5-save-before-you-close" title="Link to this heading">#</a></h2>
-<p>Both built-in formats save the session before they write. A plugin’s
-export does not, so <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>’s changes are still only in memory.
-Save them, then close:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<section id="5-close">
+<span id="close"></span><h2>5. Close<a class="headerlink" href="#5-close" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">export()</span></code> saved the session before it wrote, as it does for every
+format. Close it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>Without the <code class="docutils literal notranslate"><span class="pre">save()</span></code>, <code class="docutils literal notranslate"><span class="pre">close()</span></code> warns that instances hold unsaved
-changes, and the store keeps the source values.</p>
 </section>
 </section>
 
@@ -717,11 +701,11 @@ changes, and the store keeps the source values.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#write-the-exporter">1. Write the exporter</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#register-it">2. Register it</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#de-identify-export-and-read-the-csv">3. De-identify, export, and read the CSV</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#write-the-exporter-in-a-file">1. Write the exporter in a file</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#import-it-and-register-it">2. Import it and register it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#de-identify-export-and-read-the-files">3. De-identify, export, and read the files</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-the-report">4. Read the report</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#save-before-you-close">5. Save before you close</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#close">5. Close</a></li>
 </ul>
   </nav></div>
 

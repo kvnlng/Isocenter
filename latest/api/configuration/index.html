@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -579,7 +579,11 @@ and layout of an existing file.</p>
     (#731). If <code class="docutils literal notranslate"><span class="pre">config_path</span></code> is a file that declares a newer
     <code class="docutils literal notranslate"><span class="pre">version</span></code> minor than this library’s (#784). If
     <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> holds a policy that the loader would
-    refuse in a file (#1108). In each case, nothing is written.</p></li>
+    refuse in a file (#1108). If <code class="docutils literal notranslate"><span class="pre">uid_root</span></code> is a root the
+    loader would refuse (#858). If <code class="docutils literal notranslate"><span class="pre">profile_options</span></code> is a list
+    the loader would refuse, or names options over <code class="docutils literal notranslate"><span class="pre">none</span></code> or
+    an external profile, or Full Dates beside a <code class="docutils literal notranslate"><span class="pre">date_jitter</span></code>
+    (#1135). In each case, nothing is written.</p></li>
 <li><p><strong>OSError</strong> – The write’s own error, unchanged.</p></li>
 </ul>
 </dd>
@@ -698,12 +702,13 @@ its surrounding spaces are stripped.</p></li>
 <code class="docutils literal notranslate"><span class="pre">SHIFT</span></code>, <code class="docutils literal notranslate"><span class="pre">JITTER</span></code> (<code class="docutils literal notranslate"><span class="pre">JITTER</span></code> is <code class="docutils literal notranslate"><span class="pre">SHIFT</span></code>) or <code class="docutils literal notranslate"><span class="pre">SCRUB</span></code>.</p></li>
 <li><p><strong>value</strong> (<em>str</em><em>, </em><em>optional</em>) – The value that <code class="docutils literal notranslate"><span class="pre">REPLACE</span></code> writes. It is
 stored as the rule’s <code class="docutils literal notranslate"><span class="pre">value</span></code>, the key that a file spells it
-with. An empty value, or another value that is false in
-Python (<code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">False</span></code>), is no value, on every tag.
-<code class="docutils literal notranslate"><span class="pre">value=&quot;&quot;</span></code>
-stores no <code class="docutils literal notranslate"><span class="pre">value</span></code> key, so on a UI tag the rule writes the
-keyed replacement UID. But a file’s <code class="docutils literal notranslate"><span class="pre">value:</span> <span class="pre">''</span></code> on a UI tag
-is refused (#883).</p></li>
+with. <code class="docutils literal notranslate"><span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> are no value, on every tag: they
+store no <code class="docutils literal notranslate"><span class="pre">value</span></code> key, so on a UI tag <code class="docutils literal notranslate"><span class="pre">value=&quot;&quot;</span></code> makes the
+rule write the keyed replacement UID. But a file’s
+<code class="docutils literal notranslate"><span class="pre">value:</span> <span class="pre">''</span></code> on a UI tag is refused (#883). Every other value
+is validated: a value that is not a string (<code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">False</span></code>)
+raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> under REPLACE, and any value raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> under another action (#1174).</p></li>
 <li><p><strong>target</strong> (<em>Sequence</em><em>[</em><em>str</em><em>]</em><em>, </em><em>optional</em>) – The kinds that <code class="docutils literal notranslate"><span class="pre">SCRUB</span></code>
 removes. It is stored as the rule’s <code class="docutils literal notranslate"><span class="pre">target</span></code>, the key that a
 file spells it with. It is a list or tuple of

@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -573,12 +573,22 @@ that and the call fails. See that variable on the
 Environment Variables page.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">isocenter.key</span></code> in the working directory is
+<dd class="field-even"><ul class="simple">
+<li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">isocenter.key</span></code> in the working directory is
     empty, is not a Fernet key, or is not a regular file (a
     directory, a FIFO). The message names its absolute path.
     The threads that the session had started are released
     before the error is raised, as they are for any exception
-    from construction.</p>
+    from construction. Also raised when a stored instance row
+    has a shape this library did not write; the message names
+    the store, the instance and the key, never the value
+    (#608).</p></li>
+<li><p><strong>RuntimeError</strong> – If the store was written by a newer Isocenter
+    (its format number is higher than this release reads).
+    Nothing is written to it (#743).</p></li>
+<li><p><strong>sqlite3.Error</strong> – If the database cannot be read while the store
+    is loaded (#743).</p></li>
+</ul>
 </dd>
 </dl>
 <dl class="py method">
@@ -595,7 +605,35 @@ value, because a run that rejected files completes normally.</p>
 <p>A file can be refused after its pixels or waveform samples were read
 (<code class="docutils literal notranslate"><span class="pre">Linkage</span> <span class="pre">Failed</span></code>). Such a file may leave them in the sidecar as dead
 space until <code class="docutils literal notranslate"><span class="pre">compact()</span></code>, which reclaims them in a store that holds
-at least one instance (#943).</p>
+at least one instance (#943). Such a file has no row but its
+<code class="docutils literal notranslate"><span class="pre">ERROR</span></code>, and nothing of it is in the session: the rows its header
+owes (a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> for HighBit other than BitsStored - 1, say) are
+written only for a file that is linked (#997, #995).</p>
+<p><strong>An ingest that raises.</strong> Ctrl-C, or a failure of the worker
+pool that is not a dead worker, raises out of this call. The files
+it had linked before that are saved first, with their rows, and one
+<code class="docutils literal notranslate"><span class="pre">WARNING</span></code> line names the exception and the count. Then the same
+exception is raised (#666). Call <code class="docutils literal notranslate"><span class="pre">ingest()</span></code> on the folder again to
+read the rest: the files already in the store are skipped. When the
+call had linked nothing, nothing is saved or logged. When the save
+fails, the exception is raised with a note that names the failure,
+and the files are not saved. No audit row is written for an
+interruption. An interrupt can leave these:</p>
+<ul class="simple">
+<li><p>A Ctrl-C between the moment a file’s rows are written and the
+moment it is linked: the rows of a file the store does not hold.
+They bar a <code class="docutils literal notranslate"><span class="pre">PASS</span></code> grade, and the next ingest reads the file and
+writes its rows again.</p></li>
+<li><p>A Ctrl-C after a file is linked and before it is counted: when
+this call counted another file, the save stores this one too,
+with its rows. Otherwise nothing is saved, and <code class="docutils literal notranslate"><span class="pre">close()</span></code> drops
+it with a <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>.</p></li>
+<li><p>A Ctrl-C while a file’s study moves from a patient with no
+Patient ID onto one with that ID: the save can store a patient
+with no studies.</p></li>
+<li><p>The frame of a file read and not linked stays in the sidecar
+until <code class="docutils literal notranslate"><span class="pre">compact()</span></code>.</p></li>
+</ul>
 <p><strong>A file linked by something that is not one text value.</strong> A file
 is linked by its SOP Instance UID, Study Instance UID, Series
 Instance UID and Patient ID. A file is rejected as above when it
@@ -683,8 +721,18 @@ and the reason.</p>
 <dd class="field-odd"><p><a class="reference internal" href="../results/#isocenter.io_handlers.IngestSummary" title="isocenter.io_handlers.IngestSummary">IngestSummary</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>RuntimeError</strong> – If the ingest cannot start within 180 s because a
-    <code class="docutils literal notranslate"><span class="pre">compact()</span></code> is still saving or rewriting the sidecar.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If the ingest cannot start within 180 s because a
+    <code class="docutils literal notranslate"><span class="pre">compact()</span></code> is still saving or rewriting the sidecar.</p></li>
+<li><p><strong>ValueError</strong> – From the closing save, in the cases <code class="docutils literal notranslate"><span class="pre">save()</span></code> lists,
+    when the session already held an instance or owner the save
+    refuses, such as two instances with one SOP Instance UID
+    (#993) or a key that is empty or blank (#994). Ingest itself
+    gives a file with no key a key of its own (#584).</p></li>
+<li><p><strong>Exception</strong> – A failure of the worker pool that is not a dead
+    worker, as the pool raised it, after the files this call
+    linked are saved (see “An ingest that raises”).</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -711,6 +759,15 @@ store grades <code class="docutils literal notranslate"><span class="pre">REVIEW
 synchronous save first waits for the persistence manager’s
 queue, and never returns early: a background save that
 does not finish blocks it.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – With <code class="docutils literal notranslate"><span class="pre">sync=True</span></code>, before anything is stored, when
+    an instance with unsaved changes holds a SOP Instance UID
+    that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code> (#721); when a Patient ID, Study
+    Instance UID or Series Instance UID is not a <code class="docutils literal notranslate"><span class="pre">str</span></code> (#949),
+    or is a <code class="docutils literal notranslate"><span class="pre">str</span></code> that is empty or blank (#994); or when two
+    instances, saved or not, hold one SOP Instance UID (#993).
+    The message gives counts and no value.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -833,13 +890,22 @@ with <code class="docutils literal notranslate"><span class="pre">to_dataframe()
     cannot honour. With no <code class="docutils literal notranslate"><span class="pre">config_path</span></code>, if
     <code class="docutils literal notranslate"><span class="pre">configuration.date_jitter</span></code> is a range that the loader would
     refuse in a file (#731). In each case, it is raised before
-    a project secret is created.</p></li>
+    a project secret is created. Also, after the entry drain and
+    before anything is scanned, if any instance’s
+    <code class="docutils literal notranslate"><span class="pre">sop_instance_uid</span></code> is not a <code class="docutils literal notranslate"><span class="pre">str</span></code> (None, or a value of
+    another type); the message gives the count (#1038).</p></li>
 <li><p><strong>RuntimeError</strong> – If patients that share a Patient ID were
     de-identified under different date-offset schemes, so they
     cannot be merged. It is raised after the policy is
     validated, and before anything is scanned or a project
     secret is created. Also on a store that holds dates shifted
-    under a project secret that it no longer has.</p></li>
+    under a project secret that it no longer has.
+    Also, after the scan began, if one patient’s scan ran past
+    <code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code> (600 s by default) in worker
+    processes: every worker is stopped, and nothing is
+    recorded, so every status stays as it was. The message
+    names the bound, not the patient. Threads (the default on
+    a free-threaded build) are not stopped.</p></li>
 <li><p><strong>Exception</strong> – If a background <code class="docutils literal notranslate"><span class="pre">save()</span></code> failed and still fails. The
     entry drain runs that save again and raises what it raises
     (the store’s named <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, an
@@ -900,6 +966,16 @@ a value that belongs to the live patient that holds it (this store’s
 pseudonym, and an offset seeded on that patient under its own
 scheme). Otherwise the finding declines. The findings passed are not
 modified.</p>
+<p>A finding whose end state is already there, with the record that a
+remediation left it there, is satisfied: it writes no row, is not
+counted, and no later finding on the same attribute runs in that
+pass. So a report handed a second time writes nothing and returns
+0. Two cases are read on equality alone, with no record: a value
+inside a sequence that holds exactly what the finding writes, and
+a patient, study or series field whose tag no instance holds. The
+findings are settled against the session’s last <code class="docutils literal notranslate"><span class="pre">audit()</span></code>
+when there is one, so a report from an earlier or a different
+audit can leave an entity IDENTIFIED until the next <code class="docutils literal notranslate"><span class="pre">audit()</span></code>.</p>
 <p>A patient, study or instance edited after its last scan and before
 this pass is not stamped by the pass. It keeps the status that the
 scan left, and still reads <code class="docutils literal notranslate"><span class="pre">UNSCANNED</span></code> afterwards. So it grades
@@ -915,7 +991,7 @@ other is removed from <code class="docutils literal notranslate"><span class="pr
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>How many remediations were applied. Failures are logged and
 excluded, so a caller can tell a clean run from a partial
-one.</p>
+one, and so are findings already satisfied.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>int</p>
@@ -924,7 +1000,12 @@ one.</p>
 <dd class="field-even"><ul class="simple">
 <li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">configuration.date_jitter</span></code> is a range that the
     loader would refuse in a file (#731). It is raised first,
-    before anything is scanned or shifted.</p></li>
+    before anything is scanned or shifted. Also, given
+    <code class="docutils literal notranslate"><span class="pre">findings</span></code> (an empty one included), if any instance’s
+    <code class="docutils literal notranslate"><span class="pre">sop_instance_uid</span></code> is not a <code class="docutils literal notranslate"><span class="pre">str</span></code> (None, or a value of
+    another type); the message gives the count, and it is
+    raised before the project secret is read. With no
+    <code class="docutils literal notranslate"><span class="pre">findings</span></code>, the starting <code class="docutils literal notranslate"><span class="pre">audit()</span></code> raises it (#1038).</p></li>
 <li><p><strong>RuntimeError</strong> – If two patients left holding one Patient ID
     were de-identified under different date-offset schemes.
     It is raised at the merge, after the remediations are
@@ -986,7 +1067,11 @@ the same <code class="docutils literal notranslate"><span class="pre">persist</s
 when the patient cannot be locked as asked:</p>
 <ul class="simple">
 <li><p>A remediation wrote a value that the lock would capture
-(<code class="docutils literal notranslate"><span class="pre">ANONYMIZED</span></code>, <code class="docutils literal notranslate"><span class="pre">ANON_...</span></code>, a rule’s <code class="docutils literal notranslate"><span class="pre">value:</span></code>, a shifted date).</p></li>
+(<code class="docutils literal notranslate"><span class="pre">ANONYMIZED</span></code>, <code class="docutils literal notranslate"><span class="pre">ANON_...</span></code>, a rule’s <code class="docutils literal notranslate"><span class="pre">value:</span></code>, a shifted date).
+Where other instances still hold an original in a tag that the
+message drops (a series ingested after the pass), the message
+counts both. On a first lock it says that the lock it names
+stashes those tags for none of them; a re-lock names no lock.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> emptied or removed a tag that the lock names, on
 any of the patient’s instances. The message names the
 <code class="docutils literal notranslate"><span class="pre">tags_to_lock</span></code> that works without that tag. Where other instances
@@ -1294,6 +1379,78 @@ or logs them.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="isocenter.session.DicomSession.discard_identity_tokens">
+<span class="sig-name descname"><span class="pre">discard_identity_tokens</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">patient_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="headerlink" href="#isocenter.session.DicomSession.discard_identity_tokens" title="Link to this definition">#</a></dt>
+<dd><p>Remove from one patient’s instances every identity token of ours
+that this session’s key does not open. The identities those tokens
+held are lost. Use it when the key a patient was locked with is
+gone, so that <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> can lock the patient again.</p>
+<p><strong>Which tokens are removed.</strong> A token of ours is decided by its
+shape, with no key and no decrypt: an Encrypted Attributes Sequence
+<code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code> whose first item holds, in <code class="docutils literal notranslate"><span class="pre">(0400,0520)</span></code> (or in
+<code class="docutils literal notranslate"><span class="pre">(0400,0510)</span></code> in the layout before 1.0), a value whose first 12
+characters are base64url and decode to a first byte of <code class="docutils literal notranslate"><span class="pre">0x80</span></code>,
+Fernet’s version byte. The rest of the value is not checked, so a
+value of that shape is ours even when it is not a whole token. This
+call removes a token
+that another key wrote, a token that opens to no identity record,
+and a token in the layout that releases before 1.0 wrote. When no
+key file is at the path given to <code class="docutils literal notranslate"><span class="pre">enable_reversible_anonymization()</span></code>,
+no token can be opened, so it removes every token of ours on the
+patient, a token that a later release wrote included. With a key
+file, it keeps a token that this key opens, including a token that
+a later release wrote. It always keeps an Encrypted Attributes
+Sequence that this library did not write.</p>
+<p><strong>What it changes.</strong> It removes the whole sequence from each such
+instance, writes the change to the store in this call, and keeps the
+PHI status each instance carried. It touches no other patient. It
+creates no key file. A call that removes a token writes one
+<code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, which holds counts only and grades the run
+<code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. The row’s entity is the SOP Instance UID of the
+instance when one token is removed, and <code class="docutils literal notranslate"><span class="pre">MULTIPLE</span></code> when more than
+one is, as for the export’s rows. A call that removes nothing writes no row and
+returns 0. A file exported after the call carries no <code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code>
+for those instances.</p>
+<p>Since 1.1.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>patient_id</strong> (<em>str</em>) – The Patient ID of the patient whose tokens to
+remove.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The number of instances whose token was removed.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If reversibility is not enabled.</p></li>
+<li><p><strong>ValueError</strong> – If no patient in this session holds <code class="docutils literal notranslate"><span class="pre">patient_id</span></code>. Also
+    if the key file is empty, is not a Fernet key, or is not a
+    regular file. Nothing is removed.</p></li>
+<li><p><strong>sqlite3.Error</strong> – If the store write fails. The store writes its own
+    <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row, and this call writes no <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row. The
+    tokens are already removed in memory and are not put back;
+    the instances still hold unsaved changes, so the next
+    <code class="docutils literal notranslate"><span class="pre">save()</span></code> writes them.</p></li>
+<li><p><strong>RuntimeError</strong> – Also if the store holds no row for the SOP
+    Instance UID of an instance whose token was removed (a
+    graph built by hand and never saved, or a UID that
+    <code class="docutils literal notranslate"><span class="pre">regenerate_uid()</span></code> moved since the last save). The store
+    rolls the write back and writes its own <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row; as for
+    <code class="docutils literal notranslate"><span class="pre">sqlite3.Error</span></code>, this call writes no <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row and the
+    removal stays in memory.</p></li>
+<li><p><strong>Exception</strong> – If a background <code class="docutils literal notranslate"><span class="pre">save()</span></code> failed and still fails. The
+    drain on entry runs that save again and raises what it
+    raises, before any token is removed, as for
+    <code class="docutils literal notranslate"><span class="pre">lock_identities()</span></code> (#941).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="isocenter.session.DicomSession.redact">
 <span class="sig-name descname"><span class="pre">redact</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#isocenter.session.DicomSession.redact" title="Link to this definition">#</a></dt>
 <dd><p>Apply the configured pixel redaction zones to every matching image.</p>
@@ -1371,7 +1528,14 @@ that instance is never counted. Zero means that nothing was
 redacted: no rules loaded and no <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy, no
 image matched one, every match was already redacted under
 this configuration, no zone landed, or the policy’s action is
-<code class="docutils literal notranslate"><span class="pre">report</span></code> or <code class="docutils literal notranslate"><span class="pre">withhold</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">report</span></code> or <code class="docutils literal notranslate"><span class="pre">withhold</span></code>. An instance skipped because its
+redaction ended a fresh worker process alone, did not finish
+within <code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code> twice, or was never run because
+no worker process could start, is not counted. It gets one
+<code class="docutils literal notranslate"><span class="pre">ERROR</span></code> row keyed on its SOP Instance UID and a mark that
+<code class="docutils literal notranslate"><span class="pre">export()</span></code> reads to withhold it while a configured zone covers
+it. A skip alone raises nothing. In threads (a free-threaded
+build, a <code class="docutils literal notranslate"><span class="pre">:memory:</span></code> store) nothing is isolated or stopped.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>int</p>
@@ -1379,6 +1543,8 @@ this configuration, no zone landed, or the policy’s action is
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><a class="reference internal" href="../results/#isocenter.services.RedactionError" title="isocenter.services.RedactionError"><strong>RedactionError</strong></a> – If any instance’s zone could not be applied.
+    A skipped instance is then listed in <code class="docutils literal notranslate"><span class="pre">.failures</span></code> and in the
+    count too.
     It is raised at the <em>end</em> of the pass, not at the first
     failure. By then the instances that could be redacted are
     redacted, the failures are already <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> rows in the audit
@@ -1401,7 +1567,10 @@ this configuration, no zone landed, or the policy’s action is
     that drain.</p></li>
 <li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> was assigned in code to a policy
     that <code class="docutils literal notranslate"><span class="pre">load_config()</span></code> would refuse in a file. It is raised
-    before the drain.</p></li>
+    before the drain. Also, before the drain and before the
+    no-rules return, if any instance’s <code class="docutils literal notranslate"><span class="pre">sop_instance_uid</span></code> is not
+    a <code class="docutils literal notranslate"><span class="pre">str</span></code> (None, or a value of another type); the message
+    gives the count, and nothing is redacted (#1038).</p></li>
 <li><p><strong>OcrUnavailableError</strong> – A <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. It is raised when a
     <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy is configured and a reader that the
     policy needs cannot run: tesseract (the <code class="docutils literal notranslate"><span class="pre">ocr</span></code> extra and the
@@ -1518,7 +1687,10 @@ scanned nor a failure. A worker process runs the
     <code class="docutils literal notranslate"><span class="pre">pixel_analysis.PixelScanError</span></code>, which carries <code class="docutils literal notranslate"><span class="pre">.failures</span></code>
     and <code class="docutils literal notranslate"><span class="pre">.attempted</span></code>, if at least one instance failed and none
     could be read. It is raised after the pass, the audit rows
-    and the warning.</p>
+    and the warning. A plain <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>, after the scan
+    began, if one image’s read ran past <code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code>
+    (600 s by default) in worker processes: every worker is
+    stopped, and nothing is returned.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1560,7 +1732,12 @@ runs the caller’s <code class="docutils literal notranslate"><span class="pre"
     before the graph is read. <code class="docutils literal notranslate"><span class="pre">pixel_analysis.PixelScanError</span></code>,
     which carries <code class="docutils literal notranslate"><span class="pre">.failures</span></code> and <code class="docutils literal notranslate"><span class="pre">.attempted</span></code>, if at least one
     sampled instance failed and none could be read. It is raised
-    after the pass, the audit rows and the warning.</p>
+    after the pass, the audit rows and the warning. A plain
+    <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> if, in worker processes, one image’s read
+    runs past <code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code> (600 s by default):
+    every worker process is stopped and nothing is returned.
+    On threads (a free-threaded build, <code class="docutils literal notranslate"><span class="pre">ISOCENTER_FORCE_THREADS</span></code>,
+    or a <code class="docutils literal notranslate"><span class="pre">&quot;:memory:&quot;</span></code> store) the read is not bounded.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1622,8 +1799,8 @@ each instance’s record of the last <code class="docutils literal notranslate">
 OCR. It loads each frame once to check that the record names the
 pixels that the instance holds now. With <code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code>, it
 reads with the policy’s reader the pixels that it is about to write
-instead (see
-<code class="docutils literal notranslate"><span class="pre">_export_dicom</span></code>). These rules apply to an instance that holds
+instead (see <code class="docutils literal notranslate"><span class="pre">check_burned_in</span></code> under “DICOM export options” on the
+Session API page). These rules apply to an instance that holds
 pixels:</p>
 <ul class="simple">
 <li><p>If it was never checked under the policy’s threshold and zones,
@@ -1636,21 +1813,28 @@ has landed. Under <code class="docutils literal notranslate"><span class="pre">r
 <p>Each of these writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, and the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row counts
 the withheld instances apart. An instance with no pixels is neither
 read nor gated.</p>
+<p>An instance that <code class="docutils literal notranslate"><span class="pre">redact()</span></code> skipped (its redaction ended a fresh
+worker process alone, did not finish within
+<code class="docutils literal notranslate"><span class="pre">ISOCENTER_TASK_TIMEOUT</span></code> twice, or was never run) is withheld while
+a loaded rule’s zone covers its series, with one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> row, and
+the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row counts it apart. Once no rule’s zone covers it, it
+is written like any instance no rule covers.</p>
 <p>Either format also writes one <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> audit row, and logs one
 <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> line, when <code class="docutils literal notranslate"><span class="pre">patient_ids</span></code> names an ID that no patient in
 the session holds. The row and the log line count such IDs by
 position and never name them, and the report then grades
 <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>. The
-patients that match are exported as asked, and nothing raises. The
-<code class="docutils literal notranslate"><span class="pre">dicom</span></code> format does the same for a <code class="docutils literal notranslate"><span class="pre">subset</span></code> value that names
-nothing in the session at any level.</p>
-<p>A format served by any exporter other than the two built-in classes
-(one registered through <code class="docutils literal notranslate"><span class="pre">exporters.register</span></code>, a subclass of a
-built-in, or another class registered as <code class="docutils literal notranslate"><span class="pre">dicom</span></code>) writes one
-<code class="docutils literal notranslate"><span class="pre">WARNING</span></code> audit row before it runs. The row says that its output is
-not attested by Isocenter, so the report grades <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code>.
-None of the export gates runs for it, and it writes no <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code>
-row. The registry is provisional until 1.1. See
+patients that match are exported as asked, and nothing raises.
+Every format does the same for a <code class="docutils literal notranslate"><span class="pre">subset</span></code> value that names
+nothing in the session at any level (<code class="docutils literal notranslate"><span class="pre">wfdb</span></code> since 1.1, #783).</p>
+<p>A format registered through <code class="docutils literal notranslate"><span class="pre">exporters.register</span></code> is a plugin. It
+runs behind every gate above, as <code class="docutils literal notranslate"><span class="pre">dicom</span></code> does, with the options
+<code class="docutils literal notranslate"><span class="pre">patient_ids</span></code>, <code class="docutils literal notranslate"><span class="pre">subset</span></code>, <code class="docutils literal notranslate"><span class="pre">check_burned_in</span></code>, <code class="docutils literal notranslate"><span class="pre">check_reversibility</span></code>
+and <code class="docutils literal notranslate"><span class="pre">show_progress</span></code>, and the options its class names. Its class’s
+<code class="docutils literal notranslate"><span class="pre">write</span></code> is called once per instance, in an export worker process,
+with the dataset that the <code class="docutils literal notranslate"><span class="pre">dicom</span></code> format would write, before
+compression, and never with the session. Its <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row names
+the class, and the export can grade <code class="docutils literal notranslate"><span class="pre">PASS</span></code> (#783). See
 <a class="reference internal" href="../exporters/#module-isocenter.exporters" title="isocenter.exporters"><code class="xref py py-mod docutils literal notranslate"><span class="pre">Exporter</span> <span class="pre">registry</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1665,10 +1849,15 @@ options” on the Session API page.</p></li>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The selected format’s own result object. The DICOM
-exporter returns an
+exporter, and a plugin, return an
 <a class="reference internal" href="../results/#isocenter.io_handlers.ExportSummary" title="isocenter.io_handlers.ExportSummary"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExportSummary</span></code></a>.
 Its <code class="docutils literal notranslate"><span class="pre">written</span></code> counts the files that reached disk, and its
-<code class="docutils literal notranslate"><span class="pre">failures</span></code> names the instances that did not. <code class="docutils literal notranslate"><span class="pre">written</span></code> is
+<code class="docutils literal notranslate"><span class="pre">failures</span></code> names the instances that did not. Its
+<code class="docutils literal notranslate"><span class="pre">written_uids</span></code> and <code class="docutils literal notranslate"><span class="pre">failures</span></code> are in plan order: the store’s
+patient, study, series and instance order (#999). An instance
+whose export ends a fresh worker process alone, after the one
+it was first given died, is in <code class="docutils literal notranslate"><span class="pre">failures</span></code> with its exit code;
+every other instance is written (#668). <code class="docutils literal notranslate"><span class="pre">written</span></code> is
 counted over <em>de-duplicated</em> UIDs, because the UID names the
 output file. Two instances that share one UID are two
 successful write operations and one file, because the second
@@ -1683,8 +1872,8 @@ none raises instead.</p>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">format</span></code> is not a registered export format.
-    Also on <code class="docutils literal notranslate"><span class="pre">dicom</span></code>, before anything is written, for a <code class="docutils literal notranslate"><span class="pre">subset</span></code>
-    query that does not run, or a <code class="docutils literal notranslate"><span class="pre">subset</span></code> DataFrame with none of
+    Also, on every format that takes <code class="docutils literal notranslate"><span class="pre">subset</span></code>, before anything
+    is written, for a <code class="docutils literal notranslate"><span class="pre">subset</span></code> query that does not run, or a <code class="docutils literal notranslate"><span class="pre">subset</span></code> DataFrame with none of
     SOPInstanceUID, SeriesInstanceUID, StudyInstanceUID and
     PatientID. Also, on both formats, from the save that an
     export begins with, if an instance with unsaved changes holds
@@ -1695,16 +1884,21 @@ none raises instead.</p>
     Series Instance UID that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>, with a count per
     level (#949: <code class="docutils literal notranslate"><span class="pre">None</span></code> was sqlite’s <code class="docutils literal notranslate"><span class="pre">IntegrityError</span></code>, and for
     any other type the save returned and the store lost the
-    rows).</p></li>
+    rows). The same applies if one of those three keys is a
+    <code class="docutils literal notranslate"><span class="pre">str</span></code> that is empty or blank (#994), and if two instances,
+    saved or not, hold one SOP Instance UID, with the counts of
+    instances and of UIDs (#993): the store keys each row by
+    that text, so such rows were saved as one row.</p></li>
 <li><p><strong>TypeError</strong> – For an option name that the selected exporter does
     not recognise. Then nothing is written. The two formats do
     not accept the same options, so a caller that forwards one
     dict to both must split it. Also, on both formats and before
     anything is written, for a <code class="docutils literal notranslate"><span class="pre">patient_ids</span></code> that is a bare
     <code class="docutils literal notranslate"><span class="pre">str</span></code> (wrap one ID in a list), is bytes-like, is not
-    iterable, or holds an element that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>. Also on
-    <code class="docutils literal notranslate"><span class="pre">dicom</span></code>, for a <code class="docutils literal notranslate"><span class="pre">subset</span></code> that is bytes-like, is not iterable,
-    or holds an element that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>.</p></li>
+    iterable, or holds an element that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>. Also, on
+    every format that takes <code class="docutils literal notranslate"><span class="pre">subset</span></code>, for a <code class="docutils literal notranslate"><span class="pre">subset</span></code> that is
+    bytes-like, is not iterable, or holds an element that is not
+    a <code class="docutils literal notranslate"><span class="pre">str</span></code>.</p></li>
 <li><p><strong>OcrUnavailableError</strong> – On <code class="docutils literal notranslate"><span class="pre">dicom</span></code> with <code class="docutils literal notranslate"><span class="pre">check_burned_in=True</span></code>
     under a <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy, if a reader that the policy
     needs cannot run (#1108): tesseract (the <code class="docutils literal notranslate"><span class="pre">ocr</span></code> extra and the
@@ -1798,7 +1992,10 @@ conversion. It is the same frame for either format.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>expand_metadata</strong> (<em>bool</em>) – If True, add a column for every DICOM
-attribute.</p></li>
+attribute. A multi-valued attribute is a <code class="docutils literal notranslate"><span class="pre">list</span></code> of its
+values, whether the graph holds a pydicom <code class="docutils literal notranslate"><span class="pre">MultiValue</span></code> (as
+ingested) or a <code class="docutils literal notranslate"><span class="pre">list</span></code> (as reloaded), so a frame reads the
+same before and after a reopen (#737).</p></li>
 <li><p><strong>patient_ids</strong> (<em>Iterable</em><em>[</em><em>str</em><em>]</em><em>, </em><em>optional</em>) – Restrict the report to
 these Patient IDs, read exactly as <code class="docutils literal notranslate"><span class="pre">export()</span></code> reads its
 <code class="docutils literal notranslate"><span class="pre">patient_ids</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> means every patient in the session. An
@@ -1894,6 +2091,11 @@ that instance’s patient, study or instance.</p></li>
 </ul>
 <p>It does not mean “<code class="docutils literal notranslate"><span class="pre">anonymize()</span></code> ran” (a clean input reads True after
 <code class="docutils literal notranslate"><span class="pre">audit()</span></code> alone), and it says nothing about burned-in pixel text.</p>
+<p>Each item’s <code class="docutils literal notranslate"><span class="pre">phi_policy</span></code> and <code class="docutils literal notranslate"><span class="pre">phi_policy_base</span></code> name the policy that
+the patient’s, the study’s and the instance’s current statuses were
+all recorded under, which need not be the policy in force (#724).
+Both are <code class="docutils literal notranslate"><span class="pre">null</span></code> when any of the three holds no current status, or
+the three name different policies.</p>
 <p>After <code class="docutils literal notranslate"><span class="pre">anonymize()</span></code>, the UIDs listed are the replacements, beside
 each instance’s source file path. So the manifest maps source files
 to exported UIDs. Keep it with the store, not with an export.</p>
@@ -1951,10 +2153,17 @@ on local SSD. A <code class="docutils literal notranslate"><span class="pre">clo
 a compaction longer than 30 s reports that worker as wedged.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>RuntimeError</strong> – In three cases: while a <code class="docutils literal notranslate"><span class="pre">redact()</span></code> or <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – In three cases: while a <code class="docutils literal notranslate"><span class="pre">redact()</span></code> or <code class="docutils literal notranslate"><span class="pre">ingest()</span></code>
     pass is open on this store, when a save is still queued on
     the persistence manager after the leading save, or when the
-    sidecar lock cannot be taken within 180 s.</p>
+    sidecar lock cannot be taken within 180 s.</p></li>
+<li><p><strong>ValueError</strong> – From the leading save, before anything is
+    rewritten, in the cases <code class="docutils literal notranslate"><span class="pre">save()</span></code> lists: a key or SOP
+    Instance UID that is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>, a key that is empty or
+    blank (#994), or two instances holding one SOP Instance UID
+    (#993).</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -2041,8 +2250,10 @@ identifier, but never the value. So the report grades
 <code class="docutils literal notranslate"><span class="pre">REVIEW_REQUIRED</span></code> and lists these instances in section 4.
 Withheld instances count as requested and not written (“1
 of 2 requested”), and the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> row says how many were
-withheld. An export that withheld everything returns an
-empty summary and does not raise, because nothing failed.
+withheld. An export that withheld everything returns a
+summary with nothing written and does not raise, because
+nothing failed. <code class="docutils literal notranslate"><span class="pre">ExportSummary.withheld</span></code> names each
+withheld instance, from every gate (#572).
 An instance outside <code class="docutils literal notranslate"><span class="pre">subset</span></code> is not withheld, because it
 was never asked for. Under a <code class="docutils literal notranslate"><span class="pre">burned_in_text</span></code> policy
 (#1108), the export also reads with the policy’s reader
@@ -2152,6 +2363,12 @@ does not ask whether the samples are really in the colour
 space that the label names. <code class="docutils literal notranslate"><span class="pre">RGB</span></code> over YBR samples passes,
 and so does a file under a transfer syntax that the check
 has no row for.</p>
+<p>It compares values, not value representations: an element
+is not checked for the VR it was written under (#694). A
+long value that the export writes as <code class="docutils literal notranslate"><span class="pre">UN</span></code> or <code class="docutils literal notranslate"><span class="pre">UC</span></code> (issues
+692 and 901) passes, and so does a relabel by pydicom’s
+writer; none was found over 71 of pydicom’s bundled test
+files that export.</p>
 <p>An unreadable or undecodable file, or any mismatch, fails
 that instance’s export. The instance is counted out of
 “Instances Written”, gets an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> audit row, and takes
@@ -2166,8 +2383,9 @@ checks.</p>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>What reached disk and what did not. It is empty
-when nothing was attempted.</p>
+<dd class="field-even"><p>What reached disk, what did not, and what the
+export withheld (<code class="docutils literal notranslate"><span class="pre">withheld</span></code>, #572). It is empty when nothing
+was planned and nothing was withheld.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../results/#isocenter.io_handlers.ExportSummary" title="isocenter.io_handlers.ExportSummary">ExportSummary</a></p>
@@ -2267,6 +2485,7 @@ when nothing was attempted.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.lock_identities"><code class="docutils literal notranslate"><span class="pre">lock_identities</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.lock_identities_batch"><code class="docutils literal notranslate"><span class="pre">lock_identities_batch</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.recover_patient_identity"><code class="docutils literal notranslate"><span class="pre">recover_patient_identity</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.discard_identity_tokens"><code class="docutils literal notranslate"><span class="pre">discard_identity_tokens</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.redact"><code class="docutils literal notranslate"><span class="pre">redact</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.redact_by_machine"><code class="docutils literal notranslate"><span class="pre">redact_by_machine</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#isocenter.session.DicomSession.scan_pixel_content"><code class="docutils literal notranslate"><span class="pre">scan_pixel_content</span></code></a></li>

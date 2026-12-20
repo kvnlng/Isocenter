@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../_static/documentation_options.js?v=c8e69ae7"></script>
+    <script src="../_static/documentation_options.js?v=25d39d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://kvnlng.github.io/Isocenter/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.1" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -575,82 +575,86 @@
 <td class="text-left"><p>“dropped data”, “lost data”</p></td>
 </tr>
 <tr class="row-even"><td class="text-left"><p><strong>de-identification markers</strong></p></td>
-<td class="text-left"><p>The elements <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span></code>, <code class="docutils literal notranslate"><span class="pre">(0012,0063)</span></code> and <code class="docutils literal notranslate"><span class="pre">(0028,0303)</span></code> that the export writes.</p></td>
+<td class="text-left"><p>The elements <code class="docutils literal notranslate"><span class="pre">(0012,0062)</span></code>, <code class="docutils literal notranslate"><span class="pre">(0012,0063)</span></code>, <code class="docutils literal notranslate"><span class="pre">(0012,0064)</span></code> and <code class="docutils literal notranslate"><span class="pre">(0028,0303)</span></code> that the export writes.</p></td>
 <td class="text-left"><p>stamps, flags</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>owner stamp</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>profile option</strong></p></td>
+<td class="text-left"><p>One of the PS3.15 Annex E options that <code class="docutils literal notranslate"><span class="pre">profile_options</span></code> applies over a profile, such as Retain Device Identity.</p></td>
+<td class="text-left"><p>option profile, add-on</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>owner stamp</strong></p></td>
 <td class="text-left"><p>A Patient, Study or Series field that the export writes into each file.</p></td>
 <td class="text-left"><p>—</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>export</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>export</strong></p></td>
 <td class="text-left"><p>Write de-identified copies to a folder. Used as a verb and as the name of the step. “Write” is the act at the level of one file: “the worker writes the file”.</p></td>
 <td class="text-left"><p>write out, save, output</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>export folder</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>export folder</strong></p></td>
 <td class="text-left"><p>The folder that the export writes into.</p></td>
 <td class="text-left"><p>output directory, destination</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>ingest</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>ingest</strong></p></td>
 <td class="text-left"><p>Read source files into the store.</p></td>
 <td class="text-left"><p>import, load, index</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>configuration</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>configuration</strong></p></td>
 <td class="text-left"><p>The YAML policy file and the object that holds it. <code class="docutils literal notranslate"><span class="pre">config</span></code> appears only in code.</p></td>
 <td class="text-left"><p>config file, settings</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>profile</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>profile</strong></p></td>
 <td class="text-left"><p>A pinned rule table, such as <code class="docutils literal notranslate"><span class="pre">basic&#64;2026c</span></code>. Also “privacy profile”.</p></td>
 <td class="text-left"><p>template, preset</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>policy</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>policy</strong></p></td>
 <td class="text-left"><p>What a PHI status is recorded under: the tag rules, <code class="docutils literal notranslate"><span class="pre">remove_private_tags</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_VERSION</span></code>. A policy is not a configuration.</p></td>
 <td class="text-left"><p>—</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>redaction zone</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>redaction zone</strong></p></td>
 <td class="text-left"><p>A rectangle of pixels that a configuration tells <code class="docutils literal notranslate"><span class="pre">redact()</span></code> to blank. “Region” and “box” are used only for what OCR or the text detector finds.</p></td>
 <td class="text-left"><p>region, mask, box</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>redact</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>redact</strong></p></td>
 <td class="text-left"><p>Blank pixels.</p></td>
 <td class="text-left"><p>mask, black out, burn</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>burned-in text</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>burned-in text</strong></p></td>
 <td class="text-left"><p>Text drawn into the pixels. The hyphen is used when the term comes before a noun. The verb phrase is fine: “text burned in by the modality”.</p></td>
 <td class="text-left"><p>burnt-in, burned in (before a noun)</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>date shift</strong>, <strong>shift</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>date shift</strong>, <strong>shift</strong></p></td>
 <td class="text-left"><p>The per-patient offset that moves dates. “Jitter” appears only in the key <code class="docutils literal notranslate"><span class="pre">date_jitter</span></code> and the action <code class="docutils literal notranslate"><span class="pre">JITTER</span></code>.</p></td>
 <td class="text-left"><p>jitter</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>pseudonym</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>pseudonym</strong></p></td>
 <td class="text-left"><p>An <code class="docutils literal notranslate"><span class="pre">ANON_…</span></code> value.</p></td>
 <td class="text-left"><p>alias, token</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>key file</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>key file</strong></p></td>
 <td class="text-left"><p>The file that holds the key for reversible anonymization, for example <code class="docutils literal notranslate"><span class="pre">isocenter.key</span></code>. “Fernet key” is used only where the format matters.</p></td>
 <td class="text-left"><p>secret</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>project secret</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>project secret</strong></p></td>
 <td class="text-left"><p>The per-project HMAC secret that the store holds. It is not the key file, and it is never called a key.</p></td>
 <td class="text-left"><p>key, salt</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>identity token</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>identity token</strong></p></td>
 <td class="text-left"><p>The encrypted identity in <code class="docutils literal notranslate"><span class="pre">(0400,0500)</span></code>. The first mention on a page is “identity token”, not “token” alone.</p></td>
 <td class="text-left"><p>token (first mention)</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>cohort</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>cohort</strong></p></td>
 <td class="text-left"><p>A set of patients that are processed together. “Dataset” is used for a pydicom <code class="docutils literal notranslate"><span class="pre">Dataset</span></code> and for MIDI-B’s own datasets.</p></td>
 <td class="text-left"><p>dataset, collection</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>the graph</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>the graph</strong></p></td>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">Patient</span> <span class="pre">→</span> <span class="pre">Study</span> <span class="pre">→</span> <span class="pre">Series</span> <span class="pre">→</span> <span class="pre">Instance</span></code> in memory. The first mention on a page is “the in-memory object graph”.</p></td>
 <td class="text-left"><p>model, tree</p></td>
 </tr>
-<tr class="row-even"><td class="text-left"><p><strong>instance</strong></p></td>
+<tr class="row-odd"><td class="text-left"><p><strong>instance</strong></p></td>
 <td class="text-left"><p>The object for one DICOM file. “File” means the bytes on disk.</p></td>
 <td class="text-left"><p>file (for the object), object</p></td>
 </tr>
-<tr class="row-odd"><td class="text-left"><p><strong>tag</strong>, <strong>element</strong></p></td>
+<tr class="row-even"><td class="text-left"><p><strong>tag</strong>, <strong>element</strong></p></td>
 <td class="text-left"><p>A tag is the identifier, <code class="docutils literal notranslate"><span class="pre">gggg,eeee</span></code>. An element (data element) is the item in a file. “Attribute” is used for <code class="docutils literal notranslate"><span class="pre">attributes</span></code> and in quotations from the standard.</p></td>
 <td class="text-left"><p>attribute</p></td>
 </tr>
