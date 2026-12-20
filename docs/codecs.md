@@ -9,8 +9,8 @@ Every read of a compressed frame goes through one decode: `ingest()`, `Instance.
 | Transfer syntax | UID | Decoded by |
 | :--- | :--- | :--- |
 | JPEG Baseline, JPEG Extended | `1.2.840.10008.1.2.4.50`, `.51` | Pillow. Monochrome, unsigned files Pillow cannot read (12-bit JPEG Extended, for example) go through `imagecodecs`. |
-| JPEG Lossless | `1.2.840.10008.1.2.4.57`, `.70` | pydicom's plugins where one is installed, otherwise `imagecodecs`. `imagecodecs` alone for a file with a point transform |
-| JPEG-LS | `1.2.840.10008.1.2.4.80`, `.81` | pydicom's plugins where one is installed, otherwise `imagecodecs` |
+| JPEG Lossless | `1.2.840.10008.1.2.4.57`, `.70` | pydicom's plugins where one is installed, otherwise `imagecodecs`. `imagecodecs` alone for a file with a point transform. A frame with no EOI marker is refused |
+| JPEG-LS | `1.2.840.10008.1.2.4.80`, `.81` | pydicom's plugins where one is installed, otherwise `imagecodecs`. `imagecodecs` alone for a frame with no EOI marker, which it refuses |
 | JPEG 2000 | `1.2.840.10008.1.2.4.90`, `.91` | pydicom's plugins where one is installed, otherwise `imagecodecs` |
 | High-Throughput JPEG 2000 | `1.2.840.10008.1.2.4.201`, `.202`, `.203` | `imagecodecs` (openjpeg) |
 | RLE Lossless | `1.2.840.10008.1.2.5` | pydicom's own decoder |
