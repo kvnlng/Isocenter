@@ -81,7 +81,12 @@ The decoders for every compressed transfer syntax that Isocenter reads install w
 
 Isocenter needs `imagecodecs` 2026.11.11 or later. Earlier releases can read a JPEG Lossless file that has restart intervals or a point transform as wrong pixel values, with no error. The published `imagecodecs` wheels need macOS 12, or a Linux system with glibc 2.28, or later, and they need NumPy 2.1 or later.
 
-If one of pydicom's own decoding plugins is installed for a syntax, that plugin is tried first. The exception is a lossless JPEG file that has a point transform, which `pylibjpeg-libjpeg` 2.5.0 reads as wrong pixel values with no error. Isocenter does not give such a file to that plugin. Releases up to 1.1.0rc1 gave it to the plugin. If you used one of them with that plugin installed, ingest such files again into a new store ([#1267](https://github.com/kvnlng/Isocenter/issues/1267)). A decode cannot catch every damaged stream. [Codec support](codecs.md) lists what reads each syntax, and the limits.
+If one of pydicom's own decoding plugins is installed for a syntax, that plugin is tried first. The exceptions are files that `pylibjpeg-libjpeg` 2.5.0 reads as wrong pixel values with no error. Isocenter does not give that plugin:
+
+- a lossless JPEG file that has a point transform ([#1267](https://github.com/kvnlng/Isocenter/issues/1267));
+- a JPEG or JPEG-LS file in which a frame has no end marker, because it was cut short ([#1271](https://github.com/kvnlng/Isocenter/issues/1271), [#1273](https://github.com/kvnlng/Isocenter/issues/1273)). Isocenter refuses such a file if it is lossless JPEG or JPEG-LS. If it is JPEG Baseline or Extended, Pillow is tried first, then `imagecodecs`.
+
+Releases up to 1.1.0rc1 gave all of these files to the plugin. If you used one of them with that plugin installed, ingest such files again into a new store. They could also read a lossless JPEG file that was cut short as wrong pixel values, with no error, when no plugin was installed. Ingest those again in any case. A decode cannot catch every damaged stream. [Codec support](codecs.md) lists what reads each syntax, and the limits.
 
 ## System requirements
 
