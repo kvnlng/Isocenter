@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0rc2] - 2026-12-20
+
 ### Fixed
 
 - **A lossless JPEG with a point transform is read exactly whatever pydicom plugin is installed (#1267).** With `pylibjpeg-libjpeg` installed, which Isocenter does not do, pydicom decoded such a file with that plugin, which returns other samples than the file encodes, with no error. The wrong pixels were ingested and exported with no `WARNING`, `DATA_LOSS` or `ERROR` row, and the report graded `PASS`. 1.1.0rc1 stated this as a limit, with uninstalling the plugin as the workaround; that is no longer needed. A file with such a frame is no longer given to that plugin, and `imagecodecs` reads it (owner ruling 2026-12-19: these files only, so every other file keeps its decoder).
