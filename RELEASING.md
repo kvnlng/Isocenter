@@ -296,14 +296,16 @@ fixes, never features.
      line" says.
 
    **On 3.14t, as on 3.12, the full run is plain `pytest`, without
-   coverage, split into shards** (owner ruling, 2026-10-27):
+   coverage, split into shards** (owner rulings of 2026-10-27, for 1.0.1, and
+   2026-12-18, for 1.1.0; followed at every cut since the first):
    `PYTHON_GIL=0 python -m pytest -v --shard=I/N; echo "exit=$?"` for
    each I from 1 to N, recording every shard's last test line and
    `exit=`. Four shards per interpreter, all eight at once, took about 31
    minutes at the 1.1.0rc2 cut on an 18-core machine. Up to v1.0.0 the
-   3.14t run was the map build below. It was replaced because the build
-   ended with no map at cut after cut, on a quiet machine too, and #1188
-   is open to build the map another way.
+   3.14t run was to be the map build below, with plain shards as the
+   fallback when it hung (v1.0.0rc1 to rc5, for example). It was replaced
+   because the build ended with no map at cut after cut, on a quiet
+   machine too, and #1188 is open to build the map another way.
 
    A stall shows as the conftest watchdog's
    `ISOCENTER STALL WATCHDOG: nothing has happened for Ns (#250)` banner,
@@ -329,8 +331,8 @@ fixes, never features.
      `coverage combine` left unread (or says that none was written),
      writes nothing, and leaves any `.test-map.json` already there as it
      was. It exits with the suite's status, or with 9 when the suite
-     passed, so `exit=1` is always the suite's. Keep the previous map, or
-     build again on a quiet machine.
+     passed, so `exit=1` is always the suite's. Keep the previous map.
+     Building again may not help, even on a quiet machine (#1188).
    - **If it hangs**, kill only its processes. It hung in the dead-worker
      tests at the rc1 cut and after the rc5 cut (#796, fixed; #886).
 
