@@ -5,7 +5,46 @@ All notable changes to the "Isocenter" project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-20
+
+1.1.0 holds the changes of 1.1.0rc1 and 1.1.0rc2, and nothing else in the library. This summary is for a reader who upgrades from 1.0.x. Most items name their issue. The full entry is below, in the section of the candidate that made the change. The files of this release differ from 1.1.0rc2's only in documentation, in the CI shard timings and in the version.
+
+### Before you upgrade
+
+- **Run `audit()` and `anonymize()` again on an existing store before you export from it.** `CONFIG_VERSION` is 2.1, where 1.0.x had 2.0, and it is part of the recorded policy. (The 1.1.0rc1 entries that say it stays 2.0 speak of their own change only.) Without a new pass, an export of statuses that 1.0.x recorded writes a `WARNING` row, and the report grades `REVIEW_REQUIRED`. The row stays in the store, so every later report of it grades `REVIEW_REQUIRED` too. A configuration file written for 2.0 loads, unless a `REPLACE` value for a DS or IS element is one that the element cannot hold (#920, #1217). `save()` and `create_config()` now write `version: "2.1"`, which 1.0.x refuses.
+- **If `burned_in_text` names a `target` other than `any`, run `redact()` again.** Until then, `export()` withholds the images that 1.0.x read, under the actions `redact` and `withhold`. The kind `ids` also finds less than before: it no longer takes a decimal, or short parts joined by `_` or `-`, for an ID (#1151).
+- **`imagecodecs>=2026.11.11` is required.** It needs NumPy 2.1 or later, and its wheels need macOS 12, or glibc 2.28, or later.
+- **Check whether you hold JPEG files that an earlier release read wrongly.** 1.0.x could read the files below as wrong pixel values with no error, and the report could grade `PASS`. The store holds the wrong pixels, so export from it again does not help. Ingest the source files again into a new store. The source files were never changed.
+  - JPEG Lossless with restart intervals or a point transform, read with an older `imagecodecs` (2026.8.16 was measured).
+  - Colour JPEG Lossless coded as one scan per component (#1267).
+  - JPEG Lossless that was cut short (#1271). 1.1.0 refuses it.
+  - With `pylibjpeg-libjpeg` installed, which Isocenter does not do: JPEG Lossless with a point transform (#1267), and JPEG or JPEG-LS that was cut short (#1271, #1273). For #1273, a cut JPEG-LS stream was measured on 1.0.0, 1.0.1 and 1.1.0rc1 with version 2.5.0 of the plugin, and each ingested it with wrong samples. 1.1.0 refuses it.
+- **A third-party exporter must be changed.** The exporter registry, which was provisional in 1.0, is replaced. An exporter implements `write(dataset, item, folder, **options)`, which is called once per instance, and `register()` refuses the 1.0 shape with a `TypeError` (#783).
+
+### Breaking, in brief
+
+- **A time limit on each task.** `ISOCENTER_TASK_TIMEOUT` is 600 seconds by default, and `0` means no limit. A file or an instance that runs past it twice is refused, with an `ERROR` row, and the rest of the call goes on. `audit()`, `scan_pixel_content()` and `discover_redaction_zones()` raise at the first. Set it higher if one instance, or the audit of one patient, takes longer than 10 minutes. It does not apply in threads (a free-threaded build) or to `format="wfdb"` (#673, #1210).
+- **`export()` withholds an instance that `redact()` could not redact** because its worker process died or ran out of time, while a redaction zone covers that instance. Run `redact()` again to export it. `redact()` no longer raises `RedactionError` for a worker that died (#668).
+- **The store refuses what it cannot keep apart.** `save()`, `export()`, `compact()` and `ingest()` raise `ValueError` for two instances with one SOP Instance UID (#993), and for a blank Patient ID, Study Instance UID or Series Instance UID (#994). Only keys that your code assigned, or a store from before 1.0, reach this: a source file with no Patient ID is ingested as before. `audit()`, `anonymize()` and `redact()` raise it for a SOP Instance UID that is not a `str` (#1038).
+- **`Session()` refuses a store that it cannot read whole**, where it could open one empty or in part, and the next save could remove rows. It raises `ValueError` for a row that this library did not write (#608), and the `sqlite3.Error` that it met, such as `database is locked`. It also refuses a store in a newer format (#743).
+- **`anonymize()` returns the number of changes it made.** The same report applied a second time gives 0 (#636).
+- **More exports grade `REVIEW_REQUIRED`, and more files are refused at ingest.** An Encapsulated Document written without its document grades `REVIEW_REQUIRED` (#946). So does a file that holds several whole compressed images under one declared frame: the first is kept, with a `DATA_LOSS` row, and `Instance.get_pixel_data()` on the source file raises (#1088). An image whose pixels are held elsewhere, such as at a Pixel Data Provider URL, is refused (#1097).
+- **A WFDB signal is never named by a local code,** which can hold text that an operator typed. It is named by a published code, else by a label that is a known lead name, else `ch<N>` (#973).
+- **Smaller changes to shapes:** the manifest has two policy columns (#724), and its HTML form escapes every value (#1021). `set_phi_tag()` validates a `value` such as `0` (#1174). Only under `profile_options` (below), a finding can propose `REMOVE_ITEM` (#1139), and an export can write `(0012,0064)` items and `(0028,0303)` `UNMODIFIED` (#1135).
+
+### Added, in brief
+
+- **PS3.15 Annex E options.** `profile_options` applies options over the profile, and an export names in `(0012,0064)` each one that was applied whole: `clean_descriptors`, `retain_long_full_dates`, `retain_patient_characteristics`, `retain_device_identity` (#1135) and `clean_structured_content`, which keeps the content tree of a structured report and cleans each item (#1139).
+- **`uid_root`** sets the root of the replacement UIDs (#858).
+- **`Session.discard_identity_tokens()`** removes one patient's identity tokens that the session's key cannot open, so that the patient can be locked again. The identities in them are lost. With no key file, it removes all of that patient's tokens (#629).
+- **`ExportSummary.withheld`** lists the instances that an export withheld (#572).
+- **Export formats.** A plugin export runs behind every export gate and can grade `PASS`, and `format="wfdb"` accepts `subset` and `check_burned_in` (#783).
+
+### Fixed, in brief
+
+- **A worker process that dies in `export()` or `redact()` costs one instance, not the call.** `export()` names the instance that ended its worker and writes the others (#668). An `ingest()` that is interrupted keeps the files it had linked (#666).
+- **A value that its element cannot hold costs the element, not the file** (#1018, #1063).
+- **Two WFDB records of one export no longer overwrite each other** on a volume that ignores letter case, as macOS's does by default. 1.0.x could write two subjects to one file, under `PASS`, when their exported Patient IDs differ only in letter case, or on APFS only in Unicode composition. Now the second record gets a `_2` suffix, and a `WARNING` row makes the report grade `REVIEW_REQUIRED` (#1036). If you exported such subjects with `format="wfdb"`, export them again into a new folder. A record that an earlier export left in the folder is still overwritten.
 
 ## [1.1.0rc2] - 2026-12-20
 
