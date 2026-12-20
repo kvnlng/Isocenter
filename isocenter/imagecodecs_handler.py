@@ -69,6 +69,7 @@ names the frames, and pydicom reads by it.
 # ingest refuses, and a mismatch refusal inside the decoder would turn an
 # excess ingest means to drop into a rejected file.
 import copy
+import re
 import struct
 import sys
 from io import BytesIO
@@ -237,7 +238,10 @@ SUPPORTED_TRANSFER_SYNTAXES = [
 
 
 #: The imagecodecs extension module each `SUPPORTED_TRANSFER_SYNTAXES`
-#: member is decoded with, by `_decode_frame`'s arm for it (#1092). This
+#: member is decoded with, by `_decode_frame`'s arm for it (#1092). One
+#: frame shape leaves its syntax's row: a JPEG Lossless frame coded one scan
+#: per component is read with `_jpeg`, and `_decode_scan_per_component`
+#: names that module itself (#1267). This
 #: library's own table, read by syntax: never parsed out of an error's
 #: message (#623) and never read from imagecodecs' private `_ATTRIBUTES`
 #: (a test holds the two together). `_jpeg` was `_jpeg8` before
@@ -251,6 +255,28 @@ CODEC_MODULES = {
     JPEGLSLossy: "_jpegls",
     **{syntax: "_jpeg2k" for syntax in J2K_SYNTAXES},
 }
+
+
+def _delayed_import_error():
+    """imagecodecs' `DelayedImportError`, or `()` where it has none to catch.
+
+    imagecodecs imports its codec modules lazily, at the first call of a
+    codec function, and a module that cannot load (a missing shared
+    library) raises this, an `ImportError`, from that call. It is the
+    installation at fault, not the file, so it gets the installation's
+    refusal (#1092).
+
+    Returns:
+        type or tuple: Something an `except` clause accepts.
+    """
+    # Read with `getattr`, and used only when it is an exception class: a
+    # test may set `imagecodecs` to a mock, whose attribute is no class,
+    # and an `except` naming one raises `TypeError` in place of the codec's
+    # own error.
+    delayed = getattr(imagecodecs, "DelayedImportError", None)
+    if isinstance(delayed, type) and issubclass(delayed, BaseException):
+        return delayed
+    return ()
 
 
 def _codec_module_unavailable(transfer_syntax) -> ImagecodecsUnavailable:
@@ -1428,19 +1454,20 @@ def refusal_before_decode(ds, *, keeps_every_frame=True) -> Optional[str]:
     One function, so the door that raises it and the reader that must
     not mistake it for a missing decoder
     (`entities._missing_decoder_words`) ask the same question. Each of
-    the four is about what the file holds, and never raises.
+    the five is about what the file holds, and never raises.
 
     Args:
         ds (pydicom.Dataset): The dataset about to be decoded.
         keeps_every_frame (bool): False where the decode drops an excess
             (`allow_excess_frames=False`). pydicom then reads a native
             1-bit file's declared frames, so `bit_packed_excess_words`
-            is not asked (#1094); the other three are.
+            is not asked (#1094); the other four are.
 
     Returns:
         Optional[str]: The first of `signed_codestream_refusal`,
-        `bit_packed_excess_words`, `ragged_offset_table_words` and
-        `missing_lengths_words` that answers, or None.
+        `cut_lossless_jpeg_words`, `bit_packed_excess_words`,
+        `ragged_offset_table_words` and `missing_lengths_words` that
+        answers, or None.
     """
     # Signedness first, as it was when `_decode_pixels` asked the three
     # in turn: Pillow decodes a signed codestream under
@@ -1449,6 +1476,7 @@ def refusal_before_decode(ds, *, keeps_every_frame=True) -> Optional[str]:
     # carry that shape (the writer derives PixelRepresentation and the
     # codestream's sign from one dtype), so the readback never trips it.
     return (signed_codestream_refusal(ds)
+            or cut_lossless_jpeg_words(ds)
             or (bit_packed_excess_words(ds) if keeps_every_frame else None)
             or ragged_offset_table_words(ds)
             or missing_lengths_words(ds))
@@ -1766,6 +1794,139 @@ def _jpeg_precision(codestream) -> Optional[int]:
 #: Lossless.
 T81_SYNTAXES = frozenset({JPEGBaseline, JPEGExtended, JPEGLossless,
                           JPEGLosslessSV1})
+
+
+#: A marker, wherever the search starts: `FF` and then anything but 00 (a
+#: stuffed byte of entropy-coded data), D0-D7 (a restart marker, which a
+#: scan continues across) and `FF` (a fill byte). ITU-T T.81 B.1.1.2 and
+#: B.1.1.5 leave entropy-coded data no other way to hold an `FF`. No `+`
+#: on the `FF`: with one, a frame padded with a long run of them is
+#: searched again from each, 37 s for 100 kB (review of #1272).
+_T81_MARKER = re.compile(rb"\xff([^\x00\xff\xd0-\xd7])")
+
+#: The same for JPEG-LS, whose scan data follows an `FF` with a 0 *bit*
+#: (ITU-T T.87 A.1), so `FF 00` to `FF 7F` are all data there (#1273).
+_T87_MARKER = re.compile(rb"\xff([\x80-\xcf\xd8-\xfe])")
+
+
+def _t81_markers(data, pattern=_T81_MARKER):
+    """``(marker, at)`` for each marker of a T.81 stream, as a decoder finds them.
+
+    `at` is the index just after the marker. Where
+    `_jpeg_marker_segments` stops at the first byte that is not a marker,
+    this reads on to the next one, as lj92, libjpeg and libjpeg-turbo do:
+    across entropy-coded data, and across a stray byte between segments.
+    A segment is still stepped over by its length, so nothing inside a COM
+    or APPn payload is taken for a marker. Ends after EOI. A JPEG-LS
+    stream is walked with `_T87_MARKER`.
+    """
+    at = 0
+    while (found := pattern.search(data, at)) is not None:
+        marker, at = found.group(1)[0], found.end()
+        yield marker, at
+        if marker == 0xD9:
+            return
+        # SOI and TEM have no segment; every other marker that is left has.
+        if marker not in (0xD8, 0x01):
+            at += max(2, int.from_bytes(data[at:at + 2], "big"))
+
+
+class LosslessScans(NamedTuple):
+    """What an SOF3 stream's scan headers state; see `_lossless_scans`."""
+
+    per_component: bool
+    point_transform: bool
+
+
+def _lossless_scans(codestream) -> Optional[LosslessScans]:
+    """How a lossless (SOF3) JPEG stream codes its components, or None.
+
+    Two facts a decoder gets wrong in silence (#1267):
+
+    * ``per_component``: the first scan holds fewer components than the
+      frame header declares, so the rest follow in scans of their own
+      (T.81 calls it non-interleaved).
+    * ``point_transform``: a scan header states a point transform (its
+      `Al`) other than 0. **Every scan is read**, because each component's
+      scan states its own.
+
+    None for a stream whose first frame header is not SOF3: in a DCT
+    stream the same four bits are successive approximation, which every
+    progressive JPEG uses. The other lossless types (SOF7, SOF11, SOF15:
+    differential or arithmetic) are None too: neither JPEG Lossless syntax
+    holds one, and none could be measured. None where the stream holds no
+    whole scan header.
+
+    Args:
+        codestream (bytes): One frame's codestream.
+
+    Returns:
+        Optional[LosslessScans]: The two facts.
+    """
+    data = bytes(codestream)
+    declared, read, per_component, transformed = None, 0, False, False
+    for marker, at in _t81_markers(data):
+        if (declared is None and 0xC0 <= marker <= 0xCF
+                and marker not in _JPEG_NOT_FRAME_HEADERS):
+            if marker != 0xC3 or at + 7 >= len(data):
+                return None
+            declared = data[at + 7]
+        if marker != 0xDA or declared is None or at + 2 >= len(data):
+            continue
+        holds = data[at + 2]
+        # Ns component specifications of two bytes, then Ss, Se, and Ah and
+        # Al in one byte (T.81 B.2.3).
+        last = at + 3 + 2 * holds + 2
+        if last >= len(data):
+            break
+        per_component = per_component or (read == 0 and holds < declared)
+        transformed = transformed or bool(data[last] & 0x0F)
+        read += max(holds, 1)
+        if read >= declared:
+            # Nothing is left to code, so the data is not searched: the
+            # common stream, one scan, costs only its headers.
+            break
+    return LosslessScans(per_component, transformed) if read else None
+
+
+#: What `_decode_pixels` says in pydicom's place where pydicom is not asked.
+PYDICOM_NOT_ASKED = (
+    "pydicom was not asked to decode this file: a lossless JPEG scan in it "
+    "has a point transform, which a plugin pydicom can use "
+    "(pylibjpeg-libjpeg) reads as other samples")
+
+#: The same, for a JPEG-LS stream cut short.
+PYDICOM_NOT_ASKED_CUT = (
+    "pydicom was not asked to decode this file: a JPEG-LS frame in it has "
+    "no end marker (EOI), so it was cut short, and a plugin pydicom can use "
+    "(pylibjpeg-libjpeg) fills in what is missing")
+
+
+def has_a_point_transform(ds) -> bool:
+    """Whether a declared frame is lossless JPEG with a point transform (#1267).
+
+    pydicom's `pylibjpeg-libjpeg` plugin, where a user installed it, decodes
+    such a frame to other samples with no error (2.5.0, every stream
+    measured), and reads every lossless stream without one exactly.
+
+    Under any T.81 syntax, not only JPEG Lossless: the plugin takes a
+    lossless frame in a file labelled Baseline or Extended as well.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        bool: False too for fragments that cannot be walked, which the
+        decode that follows refuses in its own words.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in T81_SYNTAXES:
+        return False
+    try:
+        scans = [_lossless_scans(frame) for frame in _declared_frames(ds)]
+    except Exception:  # pylint: disable=broad-except
+        return False
+    return any(scan is not None and scan.point_transform for scan in scans)
 
 
 def _stream_precision(transfer_syntax, frame) -> Tuple[Optional[str], Optional[int]]:
@@ -2243,6 +2404,151 @@ def signed_codestream_refusal(ds) -> Optional[str]:
     return signed
 
 
+def cut_lossless_jpeg_words(ds) -> Optional[str]:
+    """The refusal for a lossless JPEG frame cut short, or None (#1271).
+
+    A frame is cut short when its frame header is SOF3 and its markers
+    reach no EOI (`_without_eoi`). Asked **before pydicom**, of every
+    declared frame, because every decoder here may answer such a frame
+    with an image and no error: `ljpeg_decode` reads past the end of the
+    data as zero bits, which only some Huffman tables make an error, and
+    pydicom's `pylibjpeg-libjpeg` plugin and `jpeg_decode` fill the
+    missing part. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        Optional[str]: The refusal, naming the first such frame where the
+        file declares more than one.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in T81_SYNTAXES:
+        return None
+    try:
+        cut, frames = None, 0
+        for number, frame in enumerate(_declared_frames(ds), start=1):
+            frames = number
+            if cut is None and _without_eoi(frame) == 3:
+                cut = number
+    except Exception:  # pylint: disable=broad-except
+        # Fragments that cannot be walked: the decode refuses them.
+        return None
+    # Withheld only where pydicom refuses the header, and not where it
+    # could not be asked, for the reason `signed_codestream_refusal` gives.
+    if cut is None or _header_verdict(ds) == HEADER_REFUSED:
+        return None
+    which = f"frame {cut} of {frames}" if frames > 1 else "the frame"
+    return (f"the lossless JPEG stream of {which} has no end marker (EOI), "
+            f"so it was cut short: a decoder here would return an image "
+            f"with samples the file does not hold")
+
+
+def _without_eoi(codestream, jpeg_ls=False) -> Optional[int]:
+    """The frame type `n` (SOFn) of a JPEG stream with no EOI marker, or None.
+
+    None for a stream that reaches an EOI marker, and for one with no
+    frame header to say what it is. The markers are walked, never searched
+    for: `FF D9` inside a segment, between two scans too, is that
+    segment's content. An SOI after the frame header is another stream's,
+    which pydicom joins on where a file has more fragments than frames and
+    no offset table; its EOI does not close the first. Damage that makes a
+    marker segment out of scan data can step over the real EOI, and such a
+    stream answers as a cut one, even where `ljpeg_decode` would ignore the
+    damage. With `jpeg_ls`, the frame header is SOF55 and the scan data is
+    read by T.87's escape rule.
+    """
+    kind = None
+    for marker, _at in _t81_markers(
+            bytes(codestream), _T87_MARKER if jpeg_ls else _T81_MARKER):
+        if kind is None and (marker == 0xF7 if jpeg_ls else (
+                0xC0 <= marker <= 0xCF
+                and marker not in _JPEG_NOT_FRAME_HEADERS)):
+            kind = marker - 0xC0
+        if marker == 0xD9:
+            return None
+        if marker == 0xD8 and kind is not None:
+            return kind
+    return kind
+
+
+def has_a_dct_frame_without_eoi(ds) -> bool:
+    """Whether a declared frame under `.50`/`.51` is DCT with no EOI marker (#1271).
+
+    pydicom's `pylibjpeg-libjpeg` plugin returns an image for most such
+    frames, the missing part filled in, with no error. Pillow refuses one
+    that lost data, and reads one that lost the marker alone where padding
+    follows, so this picks who is asked and refuses nothing. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        bool: False too for fragments that cannot be walked.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in (JPEGBaseline, JPEGExtended):
+        return False
+    try:
+        return any(_without_eoi(frame) not in (None, 3)
+                   for frame in _declared_frames(ds))
+    except Exception:  # pylint: disable=broad-except
+        return False
+
+
+def has_a_jpeg_ls_frame_without_eoi(ds) -> bool:
+    """Whether a declared frame is JPEG-LS with no EOI marker (#1273).
+
+    pydicom's `pylibjpeg-libjpeg` plugin fills in the missing part of such
+    a frame, with no error. CharLS, behind `imagecodecs`, refuses it, so
+    this picks who is asked and refuses nothing. Never raises.
+
+    Args:
+        ds (pydicom.Dataset): The dataset about to be decoded.
+
+    Returns:
+        bool: False too for fragments that cannot be walked.
+    """
+    ts = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+    if ts not in JPEGLS_SYNTAXES:
+        return False
+    try:
+        return any(_without_eoi(frame, jpeg_ls=True) is not None
+                   for frame in _declared_frames(ds))
+    except Exception:  # pylint: disable=broad-except
+        return False
+
+
+def _decode_scan_per_component(bitstream):
+    """A lossless JPEG frame coded one scan per component, by libjpeg-turbo.
+
+    `ljpeg_decode` reads the first scan as every component's and returns an
+    image of the right shape and dtype (imagecodecs 2026.11.11, #1267).
+    A stream cut short never arrives: `cut_lossless_jpeg_words` refused it.
+
+    Args:
+        bitstream (bytes): One frame's codestream.
+
+    Returns:
+        np.ndarray: The samples as coded, with no colour conversion.
+
+    Raises:
+        ImagecodecsUnavailable: When the `_jpeg` module did not load.
+    """
+    try:
+        # Both colour spaces named, and the same, so nothing is converted:
+        # with neither, a JFIF or Adobe marker saying YCbCr makes
+        # libjpeg-turbo ask for a conversion lossless mode does not have,
+        # and the frame is refused. The name is not a claim about the
+        # samples; `_FALLBACK_PHOTOMETRICS` decides the label.
+        return imagecodecs.jpeg_decode(bitstream, colorspace="RGB",
+                                       outcolorspace="RGB")
+    except _delayed_import_error():
+        # The module this arm uses, which is not the one `CODEC_MODULES`
+        # gives for the file's syntax.
+        raise _codec_module_unavailable(JPEGBaseline) from None
+
+
 def _decode_frame(transfer_syntax, bitstream, ds, beyond=None):
     """One frame's codestream to an array, by the codec its syntax names.
 
@@ -2289,7 +2595,11 @@ def _decode_frame(transfer_syntax, bitstream, ds, beyond=None):
         bits_stored = int(getattr(ds, "BitsStored", 0) or 0)
         width = (precision if precision is not None
                  and precision > bits_stored else None)
-        raw = _in_declared_container(imagecodecs.ljpeg_decode(bitstream), ds)
+        scans = _lossless_scans(bitstream)
+        raw = _in_declared_container(
+            _decode_scan_per_component(bitstream)
+            if scans is not None and scans.per_component
+            else imagecodecs.ljpeg_decode(bitstream), ds)
         if beyond is not None:
             _masked_beyond_precision(raw, ds, precision, width, beyond)
         return _sign_extend(raw, ds, width)
@@ -2306,11 +2616,11 @@ def _decode_frame(transfer_syntax, bitstream, ds, beyond=None):
         # fills the rest of the image with mid-grey -- 128, or 2048 at 12
         # bits -- so a file cut short would decode to rows it never held,
         # pass every check after the decode, and be stored with no row.
-        # Trailing 0x00 and 0xFF are padding: an item is padded to even
-        # length, and DCMTK writes `ff d9 ff` (pydicom's `JPEG-lossy.dcm`).
         # A stream closed with EOI after data lost from its middle still
         # decodes with the fill; that is the mid-stream limit
         # `docs/codecs.md` states.
+        # Trailing 0x00 and 0xFF are padding: an item is padded to even
+        # length, and DCMTK writes `ff d9 ff` (pydicom's `JPEG-lossy.dcm`).
         if not bytes(bitstream).rstrip(b"\x00\xff").endswith(b"\xff\xd9"):
             raise ValueError(
                 "the JPEG stream ends without an EOI marker, so it was cut "
@@ -2428,17 +2738,6 @@ def decode_declared_frames(ds, number_of_frames, beyond=None, held=None):
     if not is_available():
         raise _unavailable() from None
     transfer_syntax = ds.file_meta.TransferSyntaxUID
-    # imagecodecs imports its codec modules lazily, at the first call of
-    # a codec function, and a module that cannot load (a missing shared
-    # library) raises `DelayedImportError`, an `ImportError`, from that
-    # call. It is the installation at fault, not the file, so it gets
-    # the installation's refusal (#1092). Read with `getattr`, and used
-    # only when it is an exception class: a test may set `imagecodecs` to
-    # a mock, whose attribute is no class, and an `except` naming one
-    # raises `TypeError` in place of the codec's own error.
-    delayed = getattr(imagecodecs, "DelayedImportError", None)
-    if not (isinstance(delayed, type) and issubclass(delayed, BaseException)):
-        delayed = ()
     try:
         frames = [_decode_frame(transfer_syntax, bitstream, ds, beyond)
                   for bitstream in islice(
@@ -2449,7 +2748,7 @@ def decode_declared_frames(ds, number_of_frames, beyond=None, held=None):
                                       number_of_frames=held or number_of_frames,
                                       extended_offsets=extended_offsets(ds)),
                       number_of_frames)]
-    except delayed:
+    except _delayed_import_error():
         if transfer_syntax not in CODEC_MODULES:
             raise
         raise _codec_module_unavailable(transfer_syntax) from None

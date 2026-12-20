@@ -240,10 +240,16 @@ COMMITTED = {
     "longitudinal": ["longitudinal-s1-1.dcm", "longitudinal-s1-2.dcm",
                      "longitudinal-s1-3.dcm", "longitudinal-s2-1.dcm",
                      "longitudinal-s2-2.dcm", "longitudinal-s2-3.dcm"],
+    "lossless_jpeg_cut_short": ["lossless_jpeg_cut_short-cut.dcm",
+                                "lossless_jpeg_cut_short-whole.dcm"],
     "lossless_jpeg_restart_and_point_transform": [
         "lossless_jpeg_restart_and_point_transform-plain.dcm",
         "lossless_jpeg_restart_and_point_transform-point-transform.dcm",
         "lossless_jpeg_restart_and_point_transform-restart.dcm"],
+    "lossless_jpeg_scan_per_component": [
+        "lossless_jpeg_scan_per_component-each-point-transform.dcm",
+        "lossless_jpeg_scan_per_component-each.dcm",
+        "lossless_jpeg_scan_per_component-one-scan.dcm"],
     "lut_ambiguous": ["lut_ambiguous-1.dcm"],
     "lut_unusable_descriptor": ["lut_unusable_descriptor-empty-explicit.dcm",
                                 "lut_unusable_descriptor-empty-implicit.dcm",

@@ -287,7 +287,7 @@ def test_a_truncated_8_bit_ybr_full_jpeg_ls_file_changes_no_label(doors):
     assert got["ingest"][0] == 0, got["ingest"]
     exc = got["decode_pixels"]
     assert isinstance(exc, RuntimeError), exc
-    assert "imagecodecs could not decode it either" in str(exc), str(exc)
+    assert "imagecodecs could not decode it: " in str(exc), str(exc)
     for door, label in (("bare", None), ("labelled", "YBR_FULL")):
         exc, inst_label, moved = got[door]
         assert isinstance(exc, RuntimeError), f"{door}: {exc!r}"
