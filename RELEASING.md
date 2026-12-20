@@ -53,7 +53,7 @@ minor's work. A PR with neither is the next unreleased line's work.
    that cover what the change touched: `pytest -v --changed` on each
    interpreter (a patch: `--changed-base=release/X.Y`, with the `=`). It
    prints the rule behind each part of its selection before it runs.
-   With a map (`.test-map.json`; "Cutting a release", step 1 builds one),
+   With a map (`.test-map.json`; "Cutting a release", step 1 says how to build one),
    a changed function selects the tests that ran it, plus, for code a
    spawned worker runs, the tests of the functions that hand that worker
    to a pool (every `run_parallel(...)` and pool call in `isocenter/`),
@@ -289,83 +289,50 @@ fixes, never features.
      hung shard (#843, #844) was the first, killed at about 8.5 minutes,
      before this rule set 10.
    - **The ruling covers one.** If the rerun is red, or a second failure
-     or hang turns up in the run, on either interpreter, it is a failure
-     (a plain sharded run that replaces a hung map build counts its own,
-     below), handled as the procedure you are following says for that
+     or hang turns up in the run, on either interpreter, it is a failure,
+     handled as the procedure you are following says for that
      run: step 1's is fixed on `main` and step 1 starts again; step 3's as
      step 3 says; a later release's as "Later releases on an existing
      line" says.
-   - **A hang of the 3.14t map build** is the fallback case below (#796),
-     not this one (owner ruling on #856, 2026-09-29): the plain sharded
-     run replaces the build and has its own allowance of one, apart from
-     the rest of the run's, and the build's hang counts toward neither.
 
-   **On 3.14t the full run is the map build** (#707):
-   `PYTHON_GIL=0 python -m scripts.test_map build; echo "exit=$?"` in a
-   clean checkout at that SHA (it needs the `dev` extra for `coverage`).
-   It runs the whole suite under per-test coverage and exits with the
-   suite's status. It also leaves `.test-map.json`, which every
-   `pytest --changed` after it reads. Measured on 2026-09-21: 1899 s,
-   against about 1450 s for the same suite without coverage, so 1.3x.
-   Record its last test line and `exit=` as you would a plain run. The map
-   is gitignored and never edited. Rebuild it on demand, by the same
-   command, when `--changed` keeps falling back to `TARGETS` rows. An old
-   map selects more, toward those rows. What it misses is a call path
-   added *across* modules since the build, which is the rows' own bound
-   and this step's to find.
+   **On 3.14t, as on 3.12, the full run is plain `pytest`, without
+   coverage, split into shards** (owner ruling, 2026-10-27):
+   `PYTHON_GIL=0 python -m pytest -v --shard=I/N; echo "exit=$?"` for
+   each I from 1 to N, recording every shard's last test line and
+   `exit=`. Four shards per interpreter, all eight at once, took about 31
+   minutes at the 1.1.0rc2 cut on an 18-core machine. Up to v1.0.0 the
+   3.14t run was the map build below. It was replaced because the build
+   ended with no map at cut after cut, on a quiet machine too, and #1188
+   is open to build the map another way.
 
-   **Start no other heavy run while the map build runs** (#975): not
-   the 3.12 shards, not a fingerprint `check`, not another agent's gate.
-   Each test's coverage is written by its own processes as small sqlite
-   files, tens of thousands of them, and on a machine at load 80 the
-   1.0.0rc14 build ended with one of them unreadable (`Couldn't use data
-   file '…': database disk image is malformed … 1 file errored`).
-   `coverage combine` exits 0 over such a file, and until #975 the build
-   wrote a map without that process's data and exited 0 too.
-
-   **If the build ends `no map written`**, it has refused to do that: it
-   names the data files `coverage combine` left unread, writes nothing,
-   leaves any `.test-map.json` already there as it was, and exits with
-   the suite's status, or with 9 when the suite passed. The same ending
-   covers a `coverage combine` that itself exits non-zero, which it does
-   over a data file with a table missing (`no such table:
-   other_db.context`; it then leaves every data file, and the line names
-   them after `coverage combine exited 1 and left`) and when no data
-   file was written at all (`No data to combine`; the line says
-   `coverage combine exited 1 and left no data file`). So a build's
-   `exit=1` is always the suite's: no ending of the map step exits 1 on
-   a green suite. Then:
-   - **the suite's result stands.** The line `the suite exited N` and the
-     last test line above it are the 3.14t integration result, recorded
-     as usual with the `exit=` the build gave: `the suite exited 0` with
-     `exit=9` is a green integration run and no map. It is not a failure
-     or a hang under the rerun rule above, and the suite is not run
-     again for it;
-   - **the map is not part of the release.** Keep the previous one (an
-     older map selects more, toward the `TARGETS` rows; what it can miss
-     is said above), or build it again outside the
-     release path, on a quiet machine, by the same command;
-   - say which in the release-commit PR.
-
-   **If the map build hangs**, step 1's 3.14t run is plain `pytest`,
-   without coverage, split into shards (owner ruling on #796,
-   2026-09-24): `PYTHON_GIL=0 python -m pytest -v --shard=I/N; echo
-   "exit=$?"` for each I from 1 to N, recording every shard's last test
-   line and `exit=`. Rebuild the map afterwards, outside the release
-   path. The integration runs of v1.0.0rc1 to v1.0.0rc5 were this
-   fallback: the build hung in the dead-worker tests
-   (`test_a_dead_ingest_worker_costs_the_file_it_was_reading.py`) at the
-   rc1 cut and again after the rc5 cut. When a pool worker died, CPython
-   sent the other workers SIGTERM and waited for each with no timeout,
-   and coverage's own SIGTERM handler could keep one of them running for
-   good. Since #796 was fixed, a worker still running 10 s after its pool
-   is found broken is sent SIGKILL, and since #886 `.coveragerc` no longer
-   installs that handler; this fallback stays for whatever else hangs a
-   build. A stall shows as the conftest watchdog's
+   A stall shows as the conftest watchdog's
    `ISOCENTER STALL WATCHDOG: nothing has happened for Ns (#250)` banner,
    repeated every 120 s. It never ends the run, so kill only that run's
    processes. faulthandler's `Timeout (0:05:00)!` dump is printed once
    per arming, so its absence after the first does not mean progress.
+
+   **The test map is not part of the release** (#707). `.test-map.json`
+   is what `pytest --changed` reads. It is gitignored and never edited.
+   Build it outside the release path, when `--changed` keeps falling back
+   to `TARGETS` rows, in a clean checkout, on 3.14t with the `dev` extra
+   (for `coverage`):
+   `PYTHON_GIL=0 python -m scripts.test_map build; echo "exit=$?"`.
+   It runs the whole suite under per-test coverage. An old map selects
+   more, toward the rows. What it misses is a call path added *across*
+   modules since the build, which is the rows' own bound and this step's
+   run to find.
+   - **Start no other heavy run while it runs** (#975): each test's
+     coverage is written by its own processes as small sqlite files, tens
+     of thousands of them, and on a machine at load 80 the 1.0.0rc14
+     build ended with one of them unreadable.
+   - **If it ends `no map written`**, it names the data files that
+     `coverage combine` left unread (or says that none was written),
+     writes nothing, and leaves any `.test-map.json` already there as it
+     was. It exits with the suite's status, or with 9 when the suite
+     passed, so `exit=1` is always the suite's. Keep the previous map, or
+     build again on a quiet machine.
+   - **If it hangs**, kill only its processes. It hung in the dead-worker
+     tests at the rc1 cut and after the rc5 cut (#796, fixed; #886).
 
    Also run `python -m scripts.output_fingerprint check --jobs 4 --report
    fp-X.Y.Z-<interpreter>.txt; echo "exit=$?"` on **3.12 and 3.14t** at
